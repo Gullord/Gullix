@@ -1,0 +1,57 @@
+#!/bin/sh
+
+# Grow partition 2 to the end of the SD card, then grow the mounted filesystem
+# after the kernel has reread the new partition table on the next boot.
+
+ROOT_DEV=$(awk '$2 == "/" { print $1; exit }' /proc/mounts)
+case "$ROOT_DEV" in
+	/dev/mmcblk*p2) ;;
+	*) exit 0 ;;
+esac
+
+DISK=${ROOT_DEV%p2}
+DISK_NAME=${DISK##*/}
+PART_NAME=${ROOT_DEV##*/}
+DISK_SIZE_FILE="/sys/class/block/$DISK_NAME/size"
+PART_START_FILE="/sys/class/block/$PART_NAME/start"
+PART_SIZE_FILE="/sys/class/block/$PART_NAME/size"
+PENDING=/var/lib/v3s/rootfs-grow.pending
+
+[ -r "$DISK_SIZE_FILE" ] || exit 0
+[ -r "$PART_START_FILE" ] || exit 0
+[ -r "$PART_SIZE_FILE" ] || exit 0
+
+DISK_SECTORS=$(cat "$DISK_SIZE_FILE")
+PART_START=$(cat "$PART_START_FILE")
+PART_SECTORS=$(cat "$PART_SIZE_FILE")
+TARGET_SECTORS=$((DISK_SECTORS - PART_START))
+CURRENT_END=$((PART_START + PART_SECTORS))
+TARGET_END=$((PART_START + TARGET_SECTORS))
+
+if [ "$TARGET_SECTORS" -le "$PART_SECTORS" ]; then
+	if [ -e "$PENDING" ]; then
+		echo "Growing root filesystem on $ROOT_DEV..."
+		if resize2fs "$ROOT_DEV"; then
+			rm -f "$PENDING"
+			echo "Root filesystem now uses the full SD card."
+		else
+			echo "Root filesystem resize will be retried on the next boot."
+		fi
+	fi
+	exit 0
+fi
+
+if [ ! -e "$PENDING" ]; then
+	mkdir -p /var/lib/v3s
+	echo "Expanding root partition to the end of $DISK..."
+	if sfdisk --no-reread -N 2 "$DISK" <<EOF
+start=$PART_START, size=$TARGET_SECTORS, type=83
+EOF
+	then
+		touch "$PENDING"
+		sync
+		echo "Partition expanded. Rebooting once to resize the filesystem."
+		reboot -f
+	fi
+fi
+

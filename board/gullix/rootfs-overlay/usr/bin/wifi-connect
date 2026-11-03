@@ -1,0 +1,71 @@
+#!/bin/sh
+
+CONFIG=/etc/wpa_supplicant/wpa_supplicant-wlan0.conf
+TMP="${CONFIG}.tmp"
+
+if [ "$#" -ge 1 ]; then
+	SSID=$1
+else
+	printf 'WiFi SSID: '
+	read -r SSID
+fi
+
+if [ -z "$SSID" ]; then
+	echo "SSID cannot be empty."
+	exit 1
+fi
+
+if [ "$#" -ge 2 ]; then
+	PASSWORD=$2
+else
+	printf 'WiFi password: '
+	stty -echo
+	read -r PASSWORD
+	stty echo
+	printf '\n'
+fi
+
+mkdir -p /etc/wpa_supplicant /run/wpa_supplicant
+umask 077
+{
+	printf '%s\n' 'ctrl_interface=/run/wpa_supplicant'
+	printf '%s\n' 'update_config=0'
+	printf '%s\n' 'country=CN'
+	wpa_passphrase "$SSID" "$PASSWORD" | sed '/^[[:space:]]*#psk=/d'
+} > "$TMP" || {
+	stty echo 2>/dev/null || true
+	rm -f "$TMP"
+	exit 1
+}
+mv "$TMP" "$CONFIG"
+
+wpa_cli -i wlan0 terminate >/dev/null 2>&1 || true
+killall wpa_supplicant >/dev/null 2>&1 || true
+ip link set wlan0 up || exit 1
+wpa_supplicant -B -D nl80211 -i wlan0 -c "$CONFIG" || exit 1
+
+state=SCANNING
+i=0
+while [ "$i" -lt 20 ]; do
+	state=$(wpa_cli -i wlan0 status 2>/dev/null | sed -n 's/^wpa_state=//p')
+	[ "$state" = COMPLETED ] && break
+	sleep 1
+	i=$((i + 1))
+done
+
+if [ "$state" != COMPLETED ]; then
+	echo "WiFi connection failed. Current state: ${state:-unknown}"
+	wpa_cli -i wlan0 status 2>/dev/null
+	exit 1
+fi
+
+if pidof dhcpcd >/dev/null 2>&1; then
+	dhcpcd -n wlan0 >/dev/null 2>&1 || true
+else
+	dhcpcd wlan0 >/dev/null 2>&1 || true
+fi
+sleep 3
+echo "WiFi connected:"
+wpa_cli -i wlan0 status | grep -E '^(ssid|ip_address|wpa_state)=' || true
+ip -4 addr show wlan0
+

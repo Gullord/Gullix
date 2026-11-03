@@ -1,0 +1,41 @@
+#!/bin/sh
+
+sleep 2
+printf '\n'
+[ -r /etc/ascii-art ] && cat /etc/ascii-art
+printf '%s\n' '--- Gullix V3S system status ---'
+printf 'Hostname: %s\n' "$(hostname)"
+printf 'Kernel: %s\n' "$(uname -r)"
+printf 'Uptime: %s\n' "$(cut -d. -f1 /proc/uptime) seconds"
+printf 'Memory: '
+free 2>/dev/null | awk '/Mem:/ { printf "%s/%s KB\n", $3, $2 }'
+printf 'Root filesystem: '
+df -h / 2>/dev/null | awk 'NR == 2 { print $3 " used of " $2 " (" $5 ")" }'
+
+for dev in /sys/class/block/mmcblk*; do
+	[ -r "$dev/size" ] || continue
+	name=${dev##*/}
+	sectors=$(cat "$dev/size")
+	printf 'Storage %s: ' "$name"
+	awk -v s="$sectors" 'BEGIN { printf "%.2f GiB\n", s * 512 / 1024 / 1024 / 1024 }'
+done
+
+for iface in eth0 wlan0; do
+	if [ -d "/sys/class/net/$iface" ]; then
+		state=$(cat "/sys/class/net/$iface/operstate" 2>/dev/null || echo unknown)
+		ipaddr=$(ip -4 addr show "$iface" 2>/dev/null | awk '/inet / { print $2; exit }')
+		printf 'Network %s: %s %s\n' "$iface" "$state" "${ipaddr:-no-ip}"
+	fi
+done
+
+printf 'USB storage: '
+found=no
+for dev in /sys/block/sd*; do
+	[ -e "$dev" ] || continue
+	printf '%s ' "${dev##*/}"
+	found=yes
+done
+[ "$found" = yes ] || printf 'none'
+printf '\n'
+printf '%s\n\n' '---------------------------------'
+

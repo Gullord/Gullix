@@ -1,0 +1,28 @@
+Package: tree
+Version: 2.0.2-1
+Architecture: v3s_armv7_glibc
+Maintainer: V3S local build
+Section: utils
+Priority: optional
+License: GPL-2.0-or-later
+Installed-Size: 76
+Description: Display directory contents in a tree-like format
+Filename: tree_2.0.2-1_v3s_armv7_glibc.ipk
+Size: 35498
+MD5Sum: 07a17070ca314617fd809f143c8069da
+SHA256sum: f3956ad885024166427a5df73d3f6a3a82f0f3c3e3683f3347cca3da572056c7
+
+Package: v3s-netcheck
+Version: 1.0-1
+Architecture: all
+Maintainer: V3S local build
+Section: utils
+Priority: optional
+License: MIT
+Installed-Size: 1
+Description: Read-only network and PHY diagnostics for this V3S image
+Filename: v3s-netcheck_1.0-1_all.ipk
+Size: 932
+MD5Sum: 70caa5df6dbccacbbf9e5a6e39aa3e61
+SHA256sum: f8907b88316f6f316454da3eeeac6716c9e62f16f3dbd4acc5dbef01764e3311
+

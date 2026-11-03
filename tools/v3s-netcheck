@@ -1,0 +1,21 @@
+#!/bin/sh
+# Read-only diagnostics; no network configuration is changed.
+printf '\n== Kernel ==\n'
+uname -a
+printf '\n== Interfaces ==\n'
+ip address show
+printf '\n== Routes ==\n'
+ip route show
+printf '\n== DNS ==\n'
+cat /etc/resolv.conf
+printf '\n== Ethernet carrier ==\n'
+if [ -d /sys/class/net/eth0 ]; then
+    for item in address operstate carrier speed duplex; do
+        printf '%s: ' "$item"
+        cat "/sys/class/net/eth0/$item" 2>/dev/null || printf 'unavailable\n'
+    done
+else
+    printf 'eth0 is missing\n'
+fi
+printf '\n== Ethernet kernel messages ==\n'
+dmesg | grep -Ei 'sun8i|stmmac|emac|ethernet|mdio|phy' || :

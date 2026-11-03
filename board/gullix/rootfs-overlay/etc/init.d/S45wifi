@@ -1,0 +1,32 @@
+#!/bin/sh
+
+CONFIG=/etc/wpa_supplicant/wpa_supplicant-wlan0.conf
+
+start() {
+	[ -r "$CONFIG" ] || return 0
+	grep -q '^network=' "$CONFIG" || return 0
+
+	mkdir -p /run/wpa_supplicant
+	ip link set wlan0 up 2>/dev/null || return 0
+
+	if ! wpa_cli -i wlan0 ping >/dev/null 2>&1; then
+		wpa_supplicant -B -D nl80211 -i wlan0 -c "$CONFIG"
+	fi
+
+	if pidof dhcpcd >/dev/null 2>&1; then
+		dhcpcd -n wlan0 >/dev/null 2>&1 || true
+	fi
+}
+
+stop() {
+	wpa_cli -i wlan0 terminate >/dev/null 2>&1 || true
+	ip link set wlan0 down 2>/dev/null || true
+}
+
+case "$1" in
+	start) start ;;
+	stop) stop ;;
+	restart) stop; sleep 1; start ;;
+	*) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
+esac
+

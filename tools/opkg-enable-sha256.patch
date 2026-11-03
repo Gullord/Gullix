@@ -1,0 +1,13 @@
+diff --git a/package/opkg/opkg.mk b/package/opkg/opkg.mk
+index 7f0b8d1..0000000 100644
+--- a/package/opkg/opkg.mk
++++ b/package/opkg/opkg.mk
+@@ -8,7 +8,7 @@ OPKG_DEPENDENCIES = host-pkgconf libarchive
+ OPKG_LICENSE = GPL-2.0+
+ OPKG_LICENSE_FILES = COPYING
+ OPKG_INSTALL_STAGING = YES
+-OPKG_CONF_OPTS = --disable-curl
++OPKG_CONF_OPTS = --disable-curl --enable-sha256
+ 
+ # Ensure directory for lockfile exists
+ define OPKG_CREATE_LOCKDIR

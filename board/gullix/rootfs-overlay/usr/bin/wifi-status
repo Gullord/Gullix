@@ -1,0 +1,11 @@
+#!/bin/sh
+
+if [ ! -d /sys/class/net/wlan0 ]; then
+	echo "wlan0 is not present. Load r8723bs first."
+	exit 1
+fi
+
+ip link show wlan0
+wpa_cli -i wlan0 status 2>/dev/null || true
+ip -4 addr show wlan0
+

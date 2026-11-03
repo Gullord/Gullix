@@ -1,0 +1,39 @@
+# Build output and caches
+/output/
+/dl/
+/tmp/
+**/output/
+**/dl/
+*.img
+*.ext2
+*.ext4
+*.tar
+*.tar.gz
+*.ipk
+*.o
+*.a
+*.so
+*.ko
+*.cmd
+*.map
+*.vmlinux
+*.dtb
+*.scr
+*.bin
+!board/gullix/boot.cmd
+!board/gullix/rootfs-overlay/opt/opkg/*.ipk
+
+# Local credentials and machine state
+.env
+.env.*
+*.pem
+*.key
+id_*
+known_hosts
+authorized_keys
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
