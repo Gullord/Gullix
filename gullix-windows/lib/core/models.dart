@@ -1,0 +1,141 @@
+import 'dart:async';
+
+class Device {
+  const Device({
+    required this.name,
+    required this.key,
+    required this.address,
+    required this.status,
+    this.tun = '',
+    this.services = 0,
+    this.since = '',
+  });
+  final String name, key, address, status, tun, since;
+  final int services;
+  bool get online =>
+      status.toLowerCase() == 'connected' ||
+      status == '已连接' ||
+      status == 'connect' ||
+      status.toLowerCase() == 'online';
+}
+
+class PublishedService {
+  const PublishedService(this.name, this.address, this.protocol, this.note);
+  final String name, address, protocol, note;
+}
+
+class ActiveService {
+  const ActiveService(
+    this.name,
+    this.device,
+    this.local,
+    this.remote,
+    this.protocol,
+    this.hosting, {
+    this.deviceKey = '',
+  });
+  final String name, device, local, remote, protocol, deviceKey;
+  final bool hosting;
+}
+
+class LighthouseStatus {
+  const LighthouseStatus({
+    required this.name,
+    required this.address,
+    required this.publicKey,
+    this.state = 'waiting',
+    this.latencyMs,
+    this.checkedAt,
+    this.stabilityScore,
+    this.successRate,
+    this.selected = false,
+  });
+  final String name, address, publicKey, state;
+  final int? latencyMs;
+  final DateTime? checkedAt;
+  final double? stabilityScore, successRate;
+  final bool selected;
+  bool get available => state == 'available';
+  String get label => switch (state) {
+    'available' => '发现服务可用',
+    'connecting' => '正在连接',
+    'unreachable' => '连接失败，将自动重试',
+    'unresponsive' => '连接存在，发现服务未响应',
+    _ => '等待核心启动',
+  };
+}
+
+class CoreSnapshot {
+  const CoreSnapshot({
+    this.name = '我的电脑',
+    this.publicKey = '',
+    this.devices = const [],
+    this.published = const [],
+    this.active = const [],
+    this.trusted = const {},
+    this.lighthouses = const [],
+  });
+  final String name, publicKey;
+  final List<Device> devices;
+  final List<PublishedService> published;
+  final List<ActiveService> active;
+  final Map<String, String> trusted;
+  Map<String, String> get trustedDevices => Map.fromEntries(
+    trusted.entries.where((e) => !e.value.startsWith('@lighthouse:')),
+  );
+  final List<LighthouseStatus> lighthouses;
+  LighthouseStatus? get bestLighthouse {
+    final available = lighthouses.where((v) => v.available).toList()
+      ..sort((a, b) {
+        if (a.selected != b.selected) return a.selected ? -1 : 1;
+        return (a.stabilityScore ?? a.latencyMs?.toDouble() ?? 99999).compareTo(
+          b.stabilityScore ?? b.latencyMs?.toDouble() ?? 99999,
+        );
+      });
+    return available.isEmpty ? null : available.first;
+  }
+}
+
+class CoreEvent {
+  const CoreEvent(this.message, {this.error = false, this.up, this.down});
+  final String message;
+  final bool error;
+  final double? up, down;
+}
+
+abstract class CoreGateway {
+  bool get demo;
+  bool get initialized;
+  bool get activated;
+  String get accountName;
+  Future<void> activate(String key);
+  bool get ownsProcess;
+  String get dataDirectory;
+  Stream<CoreEvent> get events;
+  Future<void> discover();
+  Future<CoreSnapshot> refresh();
+  Future<void> createIdentity(String name);
+  Future<void> chooseExisting();
+  Future<void> start();
+  Future<void> stop();
+  Future<void> restart();
+  Future<void> connectAddress(String address);
+  Future<void> connectKey(String key);
+  Future<void> trust(String key, String label, {bool remove = false});
+  Future<void> deviceAction(String name, String action);
+  Future<List<PublishedService>> remoteServices(String name);
+  Future<void> publish(String ip, String protocol, String port, String note);
+  Future<void> deletePublished(String name);
+  Future<void> openService(String device, String name, String address);
+  Future<void> closeService(String device, String name);
+  Future<void> saveName(String name);
+  Future<void> dispose();
+}
+
+String formatRate(double value) {
+  if (value >= 1024 * 1024) {
+    return '${(value / 1024 / 1024).toStringAsFixed(1)} MB/s';
+  }
+  if (value >= 1024) return '${(value / 1024).toStringAsFixed(1)} KB/s';
+  return '${value.toStringAsFixed(0)} B/s';
+}

@@ -1,0 +1,547 @@
+package tui
+
+import (
+	"context"
+	pb "core/core_grpc"
+	JettyNat "core/jetty_nat"
+	"core/logger"
+	"crypto/tls"
+	"fmt"
+	"os"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/paularlott/cli/tui"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/protobuf/proto"
+)
+
+type connections struct {
+	infos []*pb.InfoDTO
+	mu    sync.Mutex
+}
+
+func (c *connections) refreshConnection(peers []*pb.InfoDTO) {
+	c.mu.Lock()
+	c.infos = cloneInfos(peers)
+	c.mu.Unlock()
+}
+
+func (c *connections) infosNameToStrings() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	s := make([]string, 0, len(c.infos))
+	for _, v := range c.infos {
+		if v == nil {
+			continue
+		}
+		s = append(s, v.Name)
+	}
+
+	return s
+}
+
+func (c *connections) snapshot() []*pb.InfoDTO {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return cloneInfos(c.infos)
+}
+
+func cloneInfos(infos []*pb.InfoDTO) []*pb.InfoDTO {
+	cloned := make([]*pb.InfoDTO, 0, len(infos))
+	for _, info := range infos {
+		if info == nil {
+			continue
+		}
+		cloned = append(cloned, proto.Clone(info).(*pb.InfoDTO))
+	}
+	return cloned
+}
+
+// newStatusUpdater coalesces high-frequency speed events into at most one
+// panel redraw per interval, avoiding visible flicker on busy connections.
+func newStatusUpdater(ctx context.Context, panel *tui.Panel, gate *uiGate) (func(string), func()) {
+	updates := make(chan string, 1)
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	var stopOnce sync.Once
+
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(250 * time.Millisecond)
+		defer ticker.Stop()
+		latest := ""
+		dirty := false
+		for {
+			select {
+			case value := <-updates:
+				latest = value
+				dirty = true
+			case <-ticker.C:
+				if dirty {
+					if gate != nil {
+						gate.do(ctx, func() {
+							panel.SetContent(latest)
+						})
+					} else {
+						panel.SetContent(latest)
+					}
+					dirty = false
+				}
+			case <-ctx.Done():
+				return
+			case <-stop:
+				return
+			}
+		}
+	}()
+
+	update := func(value string) {
+		select {
+		case updates <- value:
+		default:
+			select {
+			case <-updates:
+			default:
+			}
+			select {
+			case updates <- value:
+			default:
+			}
+		}
+	}
+	stopUpdate := func() {
+		stopOnce.Do(func() { close(stop) })
+		<-done
+	}
+	return update, stopUpdate
+}
+
+// newRefreshUpdater coalesces refresh requests so event bursts do not issue a
+// blocking RPC and full panel redraw for every individual event.
+func newRefreshUpdater(ctx context.Context, refresh func()) (func(), func()) {
+	requests := make(chan struct{}, 1)
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	var stopOnce sync.Once
+
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(200 * time.Millisecond)
+		defer ticker.Stop()
+		dirty := false
+		for {
+			select {
+			case <-requests:
+				dirty = true
+			case <-ticker.C:
+				if dirty {
+					refresh()
+					dirty = false
+				}
+			case <-ctx.Done():
+				return
+			case <-stop:
+				return
+			}
+		}
+	}()
+
+	request := func() {
+		select {
+		case requests <- struct{}{}:
+		default:
+		}
+	}
+	stopUpdater := func() {
+		stopOnce.Do(func() { close(stop) })
+		<-done
+	}
+	return request, stopUpdater
+}
+
+func StartBash(ctx context.Context, wg *sync.WaitGroup, cancel context.CancelFunc) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	runCtx, runCancel := context.WithCancel(ctx)
+	defer runCancel()
+	stop := func() {
+		runCancel()
+		if cancel != nil {
+			cancel()
+		}
+	}
+	appCfg, err := JettyNat.LoadConfig(JettyNat.ConfigPath)
+	if err != nil {
+		logger.Sugar.Error("Failed to load config:", err)
+		return err
+	}
+	tlsConfig := &tls.Config{
+		InsecureSkipVerify: true, // 生产环境建议导出证书并正确验证
+	}
+	creds := credentials.NewTLS(tlsConfig)
+
+	dialCtx, dialCancel := context.WithTimeout(runCtx, 5*time.Second)
+	defer dialCancel()
+	conn, err := grpc.DialContext(dialCtx,
+		appCfg.Common.CoreGRPCAddr,
+		grpc.WithTransportCredentials(creds),
+		grpc.WithBlock(),
+	)
+	if err != nil {
+		return fmt.Errorf("Failed to connect to core service %q: %w", appCfg.Common.CoreGRPCAddr, err)
+	}
+	defer conn.Close()
+	client := pb.NewCoreEngineClient(conn)
+
+	ctxGrpc := metadata.AppendToOutgoingContext(
+		runCtx,
+		"x-gullix-key", appCfg.Key.PassKey, // 与服务器 CorePassKey 完全一致
+	)
+
+	err = startTui(runCtx, ctxGrpc, wg, stop, client)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func startTui(ctx context.Context, grpcCtx context.Context, wg *sync.WaitGroup, cancel context.CancelFunc, client pb.CoreEngineClient) error {
+	var t *tui.TUI
+	var refreshPanel func()
+	var refeshStatusPanel func(s string)
+	var statusUpdate func(string)
+	var connection connections
+	var refreshMu sync.Mutex
+	var commandWG sync.WaitGroup
+
+	var listPanel *tui.Panel
+	var statusPanel *tui.Panel
+	var stopRefreshUpdater = func() {}
+	var stopStatusUpdater = func() {}
+	var sub *subscriber
+	var eventDone <-chan struct{}
+	gate := newUIGate()
+	uiCtx, uiCancel := context.WithCancel(ctx)
+	runCtx, runCancel := context.WithCancel(ctx)
+	var shutdownOnce sync.Once
+	shutdown := func() {
+		shutdownOnce.Do(func() {
+			uiCancel()
+			gate.stop()
+			if cancel != nil {
+				cancel()
+			}
+			stopStatusUpdater()
+			stopRefreshUpdater()
+			if sub != nil {
+				sub.Stop()
+				sub.Wait()
+			}
+			commandWG.Wait()
+			if eventDone != nil {
+				<-eventDone
+			}
+			runCancel()
+			// Exit only after every asynchronous writer has stopped. The TUI
+			// library can then restore the alternate screen without late redraws.
+			t.Exit()
+		})
+	}
+	defer uiCancel()
+	manager := &bashMrg{
+		ctx:    grpcCtx,
+		cancel: cancel,
+		client: client,
+	}
+	uiMessage := func(role tui.MessageRole, content string) {
+		gate.do(uiCtx, func() {
+			t.AddMessage(role, content)
+		})
+	}
+
+	t = tui.New(tui.Config{
+		StatusLeft:  "Gullix Console",
+		StatusRight: "Ctrl+C Quit",
+		OnInterrupt: func() {
+			shutdown()
+		},
+		OnSubmit: func(text string) {
+
+		},
+		Commands: []*tui.Command{
+			{
+				Name:        "connect",
+				Description: "Connect to a node, e.g. /connect 192.168.1.2:9000",
+				Handler: func(input string) {
+					err := manager.DirectConnect(input)
+					if err != nil {
+						uiMessage(tui.RoleSystem, fmt.Sprintf("Connection failed: %s", err))
+						return
+					}
+				},
+			},
+
+			{
+				Name:        "disconnect",
+				Description: "Disconnect a node, e.g. /disconnect <name>",
+				Handler: func(args string) {
+					err := manager.DisConnect(args)
+					if err != nil {
+						uiMessage(tui.RoleSystem, fmt.Sprintf("Disconnect failed: %s", err))
+						return
+					}
+					uiMessage(tui.RoleSystem, fmt.Sprintf("Disconnect requested: %s", args))
+				},
+			},
+
+			{
+				Name:        "link",
+				Description: "Connect two nodes, e.g. /link <source> <target>",
+				Handler: func(args string) {
+					s := strings.Fields(args)
+					if len(s) < 2 {
+						uiMessage(tui.RoleSystem, "Usage: /link <source> <target>")
+						return
+					}
+					commandWG.Add(1)
+					go func(from, target string) {
+						defer commandWG.Done()
+						err := manager.JettyConnect(from, target)
+						if err != nil {
+							uiMessage(tui.RoleSystem, fmt.Sprintf("Link failed: %s", err))
+							return
+						}
+						uiMessage(tui.RoleSystem, fmt.Sprintf("Link requested: %s -> %s", from, target))
+					}(s[0], s[1])
+				},
+			},
+
+			{
+				Name:        "remove",
+				Description: "Disconnect and remove a node, e.g. /remove <name>",
+				Handler: func(args string) {
+					err := manager.RemoveConnect(args)
+					if err != nil {
+						uiMessage(tui.RoleSystem, fmt.Sprintf("%s", err))
+						return
+					}
+					uiMessage(tui.RoleSystem, fmt.Sprintf("Removal requested: %s", args))
+					refreshPanel()
+				},
+			},
+
+			{
+				Name:        "peers",
+				Description: "List a node's peers, e.g. /peers <name>",
+				Handler: func(args string) {
+					s, err := manager.GetInfoConnections(args)
+					if err != nil {
+						uiMessage(tui.RoleSystem, fmt.Sprintf("Request failed: %v", err))
+						return
+					}
+
+					if len(s) == 0 {
+						uiMessage(tui.RoleSystem, "This node has no peers")
+						return
+					}
+					uiMessage(tui.RoleSystem, fmt.Sprintf("Peers (%d): %s", len(s), strings.Join(s, ", ")))
+				},
+			},
+
+			{
+				Name:        "forward",
+				Description: "Add a forward: /forward <tcp|udp> <IP> <label> <port|port>",
+				Args:        []string{"udp", "tcp"},
+				Handler: func(args string) {
+					a := strings.Fields(args)
+					if len(a) < 4 {
+						uiMessage(tui.RoleSystem, "Usage: /forward <tcp|udp> <IP> <label> <port|port>")
+						return
+					}
+					err := manager.SetNewForwardServer(a[1], a[0], a[2], strings.Split(a[3], "|"))
+					if err != nil {
+						uiMessage(tui.RoleSystem, fmt.Sprintf("%s", err))
+						return
+					}
+					uiMessage(tui.RoleSystem, "Forward added")
+				},
+			},
+
+			{
+				Name:        "tun",
+				Description: "Start a tunnel with a node, e.g. /tun <name>",
+				Handler: func(args string) {
+					err := manager.StartTun(args)
+					if err != nil {
+						uiMessage(tui.RoleSystem, fmt.Sprintf("Tunnel failed: %s", err))
+						return
+					}
+					uiMessage(tui.RoleSystem, fmt.Sprintf("Tunnel requested: %s", args))
+				},
+			},
+
+			{
+				Name:        "pubkey",
+				Description: "Find a peer by public key, e.g. /pubkey <public-key>",
+				Args:        []string{},
+				Handler: func(args string) {
+					err := manager.ToPubKeyConnect(args)
+					if err != nil {
+						uiMessage(tui.RoleSystem, fmt.Sprintf("Connection failed: %s", err))
+						return
+					}
+					uiMessage(tui.RoleSystem, "Public-key connection requested")
+				},
+			},
+
+			{
+				Name: "exit", Description: "Quit", Handler: func(_ string) {
+					shutdown()
+				},
+			},
+		},
+	})
+	listPanel = t.CreatePanel(tui.PanelConfig{
+		Name:       "conn-list",
+		Title:      "Connections",
+		Width:      -28,
+		MinWidth:   22,
+		Scrollable: true,
+	})
+	statusPanel = t.CreatePanel(tui.PanelConfig{
+		Name:       "status",
+		Title:      "Status",
+		Width:      -30,
+		MinWidth:   15,
+		Scrollable: false,
+	})
+
+	refreshPanel = func() {
+		refreshMu.Lock()
+		defer refreshMu.Unlock()
+		if p := listPanel; p != nil {
+			refreshCtx, refreshCancel := context.WithTimeout(grpcCtx, 5*time.Second)
+			defer refreshCancel()
+			peers, err := client.GetAllConnections(refreshCtx, nil)
+			if err != nil {
+				logger.Sugar.Warnf("GetAllConnections ERROR:%s", err)
+				uiMessage(tui.RoleSystem, fmt.Sprintf("Failed to refresh connections: %s", err))
+				return
+			}
+			if peers == nil {
+				logger.Sugar.Warn("GetAllConnections returned nil response")
+				uiMessage(tui.RoleSystem, "Failed to refresh connections: core returned an empty response")
+				return
+			}
+			connection.refreshConnection(peers.List)
+			gate.do(uiCtx, func() {
+				p.SetContent(formatConnectionList(connection.snapshot()))
+			})
+		}
+	}
+	refeshStatusPanel = func(s string) {
+		p := t.Panel("status")
+		if p == nil {
+			return
+		}
+		gate.do(uiCtx, func() {
+			p.SetContent(s)
+		})
+	}
+	// Panel attachment can draw before Run enters the alternate screen. Clear
+	// the viewport on every return, after shutdown and library restoration.
+	defer clearTerminalScreen(os.Stdout)
+	defer shutdown()
+	t.AddLeft(listPanel)
+	t.AddRight(statusPanel)
+	uiMessage(tui.RoleSystem, "Type / for commands · ↑↓ navigate · Tab complete · Enter run · Ctrl+C quit")
+	refreshConnections := refreshPanel
+	refreshPanel, stopRefreshUpdater = newRefreshUpdater(ctx, refreshConnections)
+	refreshPanel()
+	statusUpdate, stopStatusUpdater = newStatusUpdater(uiCtx, statusPanel, gate)
+	refeshStatusPanel = statusUpdate
+	statusUpdate(MashStatusPanel(coreStatus{
+		alive:      false,
+		connectNum: 0,
+		forwardNum: 0,
+		speed:      currentSpeed{Up: 0, Down: 0},
+	}))
+
+	sub = subscriberBroker(manager.client, grpcCtx, wg)
+	eventDone = StartEventForwarder(uiCtx, wg, t, sub, refreshPanel, refeshStatusPanel, gate)
+	if ctx.Err() != nil {
+		shutdown()
+		return ctx.Err()
+	}
+	watchDone := make(chan struct{})
+	watchStop := make(chan struct{})
+	go func() {
+		defer close(watchDone)
+		select {
+		case <-ctx.Done():
+			shutdown()
+		case <-watchStop:
+		}
+	}()
+	err := t.Run(runCtx)
+	close(watchStop)
+	<-watchDone
+	shutdown()
+	if sub != nil {
+		sub.Wait()
+	}
+	if err != nil {
+		logger.Sugar.Errorf("Failed to start console: %s", err)
+		return err
+	}
+	return nil
+}
+
+func MashStatusPanel(s coreStatus) string {
+	marker := "○"
+	if s.alive {
+		marker = "●"
+	}
+	return fmt.Sprintf(
+		"Core Status\n"+
+			"%s State: %s\n\n"+
+			"Connections  %v\n"+
+			"Port Forwards  %v\n"+
+			"\nLive Traffic\n"+
+			"↑ Upload  %s\n"+
+			"↓ Download  %s\n",
+		marker,
+		formatStatusValue(s.alive),
+		s.connectNum,
+		s.forwardNum,
+		FormatBytesPerSec(s.speed.Up),
+		FormatBytesPerSec(s.speed.Down),
+	)
+}
+
+// FormatBytesPerSec formats bytes per second as a human-readable string.
+func FormatBytesPerSec(bps uint64) string {
+	const (
+		KB = 1024.0
+		MB = KB * 1024
+		GB = MB * 1024
+	)
+	b := float64(bps)
+	switch {
+	case b >= GB:
+		return fmt.Sprintf("%6.2f GB/s", b/GB)
+	case b >= MB:
+		return fmt.Sprintf("%6.2f MB/s", b/MB)
+	case b >= KB:
+		return fmt.Sprintf("%6.2f KB/s", b/KB)
+	default:
+		return fmt.Sprintf("%6.0f B/s", b)
+	}
+}

@@ -1,0 +1,231 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'models.dart';
+
+CoreGateway createGateway() => DemoGateway();
+
+class DemoGateway implements CoreGateway {
+  final _events = StreamController<CoreEvent>.broadcast();
+  final _random = Random(8);
+  Timer? _timer;
+  bool _running = true;
+  String _name = '我的 Windows 电脑';
+  final _devices = <Device>[
+    Device(
+      name: '家里的 NAS',
+      key: 'a' * 64,
+      address: '192.168.1.106:5502',
+      status: 'connected',
+      services: 2,
+      since: '2026-11-08 09:32:14',
+    ),
+    Device(
+      name: '工作室电脑',
+      key: 'b' * 64,
+      address: '10.0.0.18:5502',
+      status: 'connected',
+      services: 1,
+      since: '2026-11-08 10:08:32',
+    ),
+    Device(
+      name: 'Gullix 硬件节点',
+      key: 'c' * 64,
+      address: '192.168.1.42:5502',
+      status: 'disconnected',
+    ),
+  ];
+  final _published = <PublishedService>[
+    const PublishedService('TCP_3000', '127.0.0.1:3000', 'TCP', '本地开发服务'),
+  ];
+  final _active = <ActiveService>[
+    const ActiveService(
+      'TCP_5000',
+      '家里的 NAS',
+      '127.0.0.1:15000',
+      '127.0.0.1:5000',
+      'TCP',
+      false,
+    ),
+  ];
+  final Map<String, String> _trusted = {};
+  @override
+  bool get demo => true;
+  @override
+  bool get initialized => true;
+  @override
+  bool get activated => true;
+  @override
+  String get accountName => '浏览器演示账号';
+  @override
+  Future<void> activate(String key) async {}
+  @override
+  bool get ownsProcess => true;
+  @override
+  String get dataDirectory => '浏览器演示 · 不读写真实核心配置';
+  @override
+  Stream<CoreEvent> get events => _events.stream;
+  @override
+  Future<void> discover() async {
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (_running) {
+        _events.add(
+          CoreEvent(
+            '',
+            up: 12000 + _random.nextDouble() * 60000,
+            down: 250000 + _random.nextDouble() * 1700000,
+          ),
+        );
+      }
+    });
+  }
+
+  @override
+  Future<CoreSnapshot> refresh() async {
+    if (!_running) throw StateError('演示核心已停止');
+    return CoreSnapshot(
+      name: _name,
+      publicKey: 'd' * 64,
+      devices: List.of(_devices),
+      published: List.of(_published),
+      active: List.of(_active),
+      trusted: Map.of(_trusted),
+    );
+  }
+
+  void _event(String s) => _events.add(CoreEvent('演示：$s'));
+  @override
+  Future<void> createIdentity(String name) async {
+    _name = name;
+    _running = true;
+  }
+
+  @override
+  Future<void> chooseExisting() async {
+    _event('浏览器不读取本机身份文件');
+  }
+
+  @override
+  Future<void> start() async {
+    _running = true;
+    _event('核心已启动');
+  }
+
+  @override
+  Future<void> stop() async {
+    _running = false;
+    _event('核心已停止');
+  }
+
+  @override
+  Future<void> restart() async {
+    _running = true;
+    _event('核心已重新启动');
+  }
+
+  @override
+  Future<void> connectAddress(String address) async {
+    _devices.add(
+      Device(
+        name: '新设备 ${_devices.length + 1}',
+        key: ((_devices.length + 1) % 10).toString() * 64,
+        address: address,
+        status: 'connected',
+      ),
+    );
+    _event('已模拟连接设备');
+  }
+
+  @override
+  Future<void> connectKey(String key) async {
+    _event('已模拟发送公钥发现请求');
+  }
+
+  @override
+  Future<void> trust(String key, String label, {bool remove = false}) async {
+    if (remove) {
+      _trusted.remove(key);
+    } else {
+      _trusted[key] = label;
+    }
+  }
+
+  @override
+  Future<void> deviceAction(String name, String action) async {
+    final i = _devices.indexWhere((d) => d.name == name || d.key == name);
+    if (i < 0) return;
+    final d = _devices[i];
+    if (action == 'remove') {
+      _devices.removeAt(i);
+    } else {
+      _devices[i] = Device(
+        name: d.name,
+        key: d.key,
+        address: d.address,
+        status: action == 'disconnect' ? 'disconnected' : 'connected',
+        services: d.services,
+        tun: action == 'tun' ? '192.168.90.2' : d.tun,
+      );
+    }
+    _event('设备操作已模拟');
+  }
+
+  @override
+  Future<List<PublishedService>> remoteServices(String name) async => [
+    const PublishedService('TCP_5000', '127.0.0.1:5000', 'TCP', 'NAS 管理页面'),
+    const PublishedService('TCP_22', '127.0.0.1:22', 'TCP', 'SSH 终端'),
+  ];
+  @override
+  Future<void> publish(
+    String ip,
+    String protocol,
+    String port,
+    String note,
+  ) async {
+    _published.add(
+      PublishedService('${protocol}_$port', '$ip:$port', protocol, note),
+    );
+    _event('已模拟发布本地服务');
+  }
+
+  @override
+  Future<void> deletePublished(String name) async {
+    _published.removeWhere((s) => s.name == name);
+  }
+
+  @override
+  Future<void> openService(String device, String name, String address) async {
+    final peer = _devices.firstWhere(
+      (d) => d.key == device || d.name == device,
+    );
+    _active.add(
+      ActiveService(
+        name,
+        peer.name,
+        address,
+        '远端服务',
+        name.split('_').first,
+        false,
+        deviceKey: peer.key,
+      ),
+    );
+  }
+
+  @override
+  Future<void> closeService(String device, String name) async {
+    _active.removeWhere(
+      (s) => (s.deviceKey == device || s.device == device) && s.name == name,
+    );
+  }
+
+  @override
+  Future<void> saveName(String name) async {
+    _name = name;
+  }
+
+  @override
+  Future<void> dispose() async {
+    _timer?.cancel();
+    await _events.close();
+  }
+}

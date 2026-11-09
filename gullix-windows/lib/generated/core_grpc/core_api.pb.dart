@@ -1,0 +1,2443 @@
+// This is a generated file - do not edit.
+//
+// Generated from core_grpc/core_api.proto.
+
+// @dart = 3.3
+
+// ignore_for_file: annotate_overrides, camel_case_types, comment_references
+// ignore_for_file: constant_identifier_names
+// ignore_for_file: curly_braces_in_flow_control_structures
+// ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
+// ignore_for_file: non_constant_identifier_names, prefer_relative_imports
+
+import 'dart:core' as $core;
+
+import 'package:fixnum/fixnum.dart' as $fixnum;
+import 'package:protobuf/protobuf.dart' as $pb;
+
+export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
+
+class InfoDTO extends $pb.GeneratedMessage {
+  factory InfoDTO({
+    $core.String? name,
+    $core.String? status,
+    $core.String? masterName,
+    $core.String? addr,
+    $core.String? tunAddr,
+    $core.String? connectTime,
+    $core.String? activeTime,
+    $core.int? forwardNum,
+    $core.String? publicKey,
+  }) {
+    final result = InfoDTO._();
+    if (name != null) result.name = name;
+    if (status != null) result.status = status;
+    if (masterName != null) result.masterName = masterName;
+    if (addr != null) result.addr = addr;
+    if (tunAddr != null) result.tunAddr = tunAddr;
+    if (connectTime != null) result.connectTime = connectTime;
+    if (activeTime != null) result.activeTime = activeTime;
+    if (forwardNum != null) result.forwardNum = forwardNum;
+    if (publicKey != null) result.publicKey = publicKey;
+    return result;
+  }
+
+  InfoDTO._();
+
+  factory InfoDTO.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      InfoDTO()..mergeFromBuffer(data, registry);
+  factory InfoDTO.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      InfoDTO()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'InfoDTO',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: InfoDTO.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'Name', protoName: 'Name')
+    ..aOS(2, _omitFieldNames ? '' : 'Status', protoName: 'Status')
+    ..aOS(3, _omitFieldNames ? '' : 'MasterName', protoName: 'MasterName')
+    ..aOS(4, _omitFieldNames ? '' : 'Addr', protoName: 'Addr')
+    ..aOS(5, _omitFieldNames ? '' : 'TunAddr', protoName: 'TunAddr')
+    ..aOS(6, _omitFieldNames ? '' : 'ConnectTime', protoName: 'ConnectTime')
+    ..aOS(7, _omitFieldNames ? '' : 'ActiveTime', protoName: 'ActiveTime')
+    ..aI(8, _omitFieldNames ? '' : 'ForwardNum', protoName: 'ForwardNum')
+    ..aOS(9, _omitFieldNames ? '' : 'PublicKey', protoName: 'PublicKey')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  InfoDTO clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  InfoDTO copyWith(void Function(InfoDTO) updates) =>
+      super.copyWith((message) => updates(message as InfoDTO)) as InfoDTO;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use InfoDTO() / InfoDTO.new instead')
+  static InfoDTO create() => InfoDTO._();
+  static $pb.GeneratedMessage $_createMessage() => InfoDTO._();
+  @$core.override
+  InfoDTO createEmptyInstance() => InfoDTO._();
+  @$core.pragma('dart2js:noInline')
+  static InfoDTO getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<InfoDTO>(InfoDTO.$_createMessage);
+  static InfoDTO? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get name => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set name($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get status => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set status($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasStatus() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearStatus() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get masterName => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set masterName($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasMasterName() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearMasterName() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get addr => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set addr($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAddr() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAddr() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get tunAddr => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set tunAddr($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTunAddr() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTunAddr() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get connectTime => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set connectTime($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasConnectTime() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearConnectTime() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get activeTime => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set activeTime($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasActiveTime() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearActiveTime() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.int get forwardNum => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set forwardNum($core.int value) => $_setSignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasForwardNum() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearForwardNum() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get publicKey => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set publicKey($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasPublicKey() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearPublicKey() => $_clearField(9);
+}
+
+class ForwardDTO extends $pb.GeneratedMessage {
+  factory ForwardDTO({
+    $core.String? name,
+    $core.String? notice,
+    $core.bool? master,
+    $core.String? targetName,
+    $core.String? lAddr,
+    $core.String? rAddr,
+    $core.String? proto,
+    $core.String? targetPublicKey,
+  }) {
+    final result = ForwardDTO._();
+    if (name != null) result.name = name;
+    if (notice != null) result.notice = notice;
+    if (master != null) result.master = master;
+    if (targetName != null) result.targetName = targetName;
+    if (lAddr != null) result.lAddr = lAddr;
+    if (rAddr != null) result.rAddr = rAddr;
+    if (proto != null) result.proto = proto;
+    if (targetPublicKey != null) result.targetPublicKey = targetPublicKey;
+    return result;
+  }
+
+  ForwardDTO._();
+
+  factory ForwardDTO.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ForwardDTO()..mergeFromBuffer(data, registry);
+  factory ForwardDTO.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ForwardDTO()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ForwardDTO',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: ForwardDTO.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'Name', protoName: 'Name')
+    ..aOS(2, _omitFieldNames ? '' : 'Notice', protoName: 'Notice')
+    ..aOB(3, _omitFieldNames ? '' : 'Master', protoName: 'Master')
+    ..aOS(4, _omitFieldNames ? '' : 'TargetName', protoName: 'TargetName')
+    ..aOS(5, _omitFieldNames ? '' : 'LAddr', protoName: 'LAddr')
+    ..aOS(6, _omitFieldNames ? '' : 'RAddr', protoName: 'RAddr')
+    ..aOS(7, _omitFieldNames ? '' : 'Proto', protoName: 'Proto')
+    ..aOS(8, _omitFieldNames ? '' : 'TargetPublicKey',
+        protoName: 'TargetPublicKey')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ForwardDTO clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ForwardDTO copyWith(void Function(ForwardDTO) updates) =>
+      super.copyWith((message) => updates(message as ForwardDTO)) as ForwardDTO;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ForwardDTO() / ForwardDTO.new instead')
+  static ForwardDTO create() => ForwardDTO._();
+  static $pb.GeneratedMessage $_createMessage() => ForwardDTO._();
+  @$core.override
+  ForwardDTO createEmptyInstance() => ForwardDTO._();
+  @$core.pragma('dart2js:noInline')
+  static ForwardDTO getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ForwardDTO>(ForwardDTO.$_createMessage);
+  static ForwardDTO? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get name => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set name($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get notice => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set notice($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasNotice() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearNotice() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get master => $_getBF(2);
+  @$pb.TagNumber(3)
+  set master($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasMaster() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearMaster() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get targetName => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set targetName($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTargetName() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTargetName() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get lAddr => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set lAddr($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasLAddr() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearLAddr() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get rAddr => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set rAddr($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasRAddr() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearRAddr() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get proto => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set proto($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasProto() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearProto() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get targetPublicKey => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set targetPublicKey($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasTargetPublicKey() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearTargetPublicKey() => $_clearField(8);
+}
+
+class AppConfigDTO extends $pb.GeneratedMessage {
+  factory AppConfigDTO({
+    $core.String? publicKey,
+    $core.String? passKey,
+    $core.String? daemonAddr,
+    $core.String? listenPort,
+    $core.String? name,
+    $core.bool? forwardOn,
+    $core.String? forwardPath,
+    $core.bool? tunOn,
+    $core.bool? autoForward,
+    $core.String? iPPool,
+    $core.String? gateway,
+    $core.bool? copyNetWork,
+    $core.bool? firstTime,
+    $core.bool? whiteListMode,
+    $core.Iterable<$core.MapEntry<$core.String, $core.String>>? whitelist,
+  }) {
+    final result = AppConfigDTO._();
+    if (publicKey != null) result.publicKey = publicKey;
+    if (passKey != null) result.passKey = passKey;
+    if (daemonAddr != null) result.daemonAddr = daemonAddr;
+    if (listenPort != null) result.listenPort = listenPort;
+    if (name != null) result.name = name;
+    if (forwardOn != null) result.forwardOn = forwardOn;
+    if (forwardPath != null) result.forwardPath = forwardPath;
+    if (tunOn != null) result.tunOn = tunOn;
+    if (autoForward != null) result.autoForward = autoForward;
+    if (iPPool != null) result.iPPool = iPPool;
+    if (gateway != null) result.gateway = gateway;
+    if (copyNetWork != null) result.copyNetWork = copyNetWork;
+    if (firstTime != null) result.firstTime = firstTime;
+    if (whiteListMode != null) result.whiteListMode = whiteListMode;
+    if (whitelist != null) result.whitelist.addEntries(whitelist);
+    return result;
+  }
+
+  AppConfigDTO._();
+
+  factory AppConfigDTO.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AppConfigDTO()..mergeFromBuffer(data, registry);
+  factory AppConfigDTO.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AppConfigDTO()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AppConfigDTO',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: AppConfigDTO.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'PublicKey', protoName: 'PublicKey')
+    ..aOS(2, _omitFieldNames ? '' : 'PassKey', protoName: 'PassKey')
+    ..aOS(3, _omitFieldNames ? '' : 'DaemonAddr', protoName: 'DaemonAddr')
+    ..aOS(4, _omitFieldNames ? '' : 'ListenPort', protoName: 'ListenPort')
+    ..aOS(5, _omitFieldNames ? '' : 'Name', protoName: 'Name')
+    ..aOB(6, _omitFieldNames ? '' : 'ForwardOn', protoName: 'ForwardOn')
+    ..aOS(7, _omitFieldNames ? '' : 'ForwardPath', protoName: 'ForwardPath')
+    ..aOB(8, _omitFieldNames ? '' : 'TunOn', protoName: 'TunOn')
+    ..aOB(9, _omitFieldNames ? '' : 'AutoForward', protoName: 'AutoForward')
+    ..aOS(10, _omitFieldNames ? '' : 'IPPool', protoName: 'IPPool')
+    ..aOS(11, _omitFieldNames ? '' : 'Gateway', protoName: 'Gateway')
+    ..aOB(12, _omitFieldNames ? '' : 'CopyNetWork', protoName: 'CopyNetWork')
+    ..aOB(13, _omitFieldNames ? '' : 'FirstTime', protoName: 'FirstTime')
+    ..aOB(14, _omitFieldNames ? '' : 'WhiteListMode',
+        protoName: 'WhiteListMode')
+    ..m<$core.String, $core.String>(15, _omitFieldNames ? '' : 'Whitelist',
+        protoName: 'Whitelist',
+        entryClassName: 'AppConfigDTO.WhitelistEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OS,
+        packageName: const $pb.PackageName('JettyNat'))
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AppConfigDTO clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AppConfigDTO copyWith(void Function(AppConfigDTO) updates) =>
+      super.copyWith((message) => updates(message as AppConfigDTO))
+          as AppConfigDTO;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use AppConfigDTO() / AppConfigDTO.new instead')
+  static AppConfigDTO create() => AppConfigDTO._();
+  static $pb.GeneratedMessage $_createMessage() => AppConfigDTO._();
+  @$core.override
+  AppConfigDTO createEmptyInstance() => AppConfigDTO._();
+  @$core.pragma('dart2js:noInline')
+  static AppConfigDTO getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<AppConfigDTO>(
+          AppConfigDTO.$_createMessage);
+  static AppConfigDTO? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get publicKey => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set publicKey($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPublicKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPublicKey() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get passKey => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set passKey($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPassKey() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPassKey() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get daemonAddr => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set daemonAddr($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDaemonAddr() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDaemonAddr() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get listenPort => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set listenPort($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasListenPort() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearListenPort() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get name => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set name($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasName() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearName() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get forwardOn => $_getBF(5);
+  @$pb.TagNumber(6)
+  set forwardOn($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasForwardOn() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearForwardOn() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get forwardPath => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set forwardPath($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasForwardPath() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearForwardPath() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.bool get tunOn => $_getBF(7);
+  @$pb.TagNumber(8)
+  set tunOn($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasTunOn() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearTunOn() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.bool get autoForward => $_getBF(8);
+  @$pb.TagNumber(9)
+  set autoForward($core.bool value) => $_setBool(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasAutoForward() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearAutoForward() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.String get iPPool => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set iPPool($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasIPPool() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearIPPool() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.String get gateway => $_getSZ(10);
+  @$pb.TagNumber(11)
+  set gateway($core.String value) => $_setString(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasGateway() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearGateway() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.bool get copyNetWork => $_getBF(11);
+  @$pb.TagNumber(12)
+  set copyNetWork($core.bool value) => $_setBool(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasCopyNetWork() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearCopyNetWork() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.bool get firstTime => $_getBF(12);
+  @$pb.TagNumber(13)
+  set firstTime($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasFirstTime() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearFirstTime() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $core.bool get whiteListMode => $_getBF(13);
+  @$pb.TagNumber(14)
+  set whiteListMode($core.bool value) => $_setBool(13, value);
+  @$pb.TagNumber(14)
+  $core.bool hasWhiteListMode() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearWhiteListMode() => $_clearField(14);
+
+  @$pb.TagNumber(15)
+  $pb.PbMap<$core.String, $core.String> get whitelist => $_getMap(14);
+}
+
+class ForwardServerDTO extends $pb.GeneratedMessage {
+  factory ForwardServerDTO({
+    $core.String? name,
+    $core.String? lAddr,
+    $core.String? proto,
+    $core.String? notice,
+  }) {
+    final result = ForwardServerDTO._();
+    if (name != null) result.name = name;
+    if (lAddr != null) result.lAddr = lAddr;
+    if (proto != null) result.proto = proto;
+    if (notice != null) result.notice = notice;
+    return result;
+  }
+
+  ForwardServerDTO._();
+
+  factory ForwardServerDTO.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ForwardServerDTO()..mergeFromBuffer(data, registry);
+  factory ForwardServerDTO.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ForwardServerDTO()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ForwardServerDTO',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: ForwardServerDTO.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'Name', protoName: 'Name')
+    ..aOS(2, _omitFieldNames ? '' : 'LAddr', protoName: 'LAddr')
+    ..aOS(3, _omitFieldNames ? '' : 'Proto', protoName: 'Proto')
+    ..aOS(4, _omitFieldNames ? '' : 'Notice', protoName: 'Notice')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ForwardServerDTO clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ForwardServerDTO copyWith(void Function(ForwardServerDTO) updates) =>
+      super.copyWith((message) => updates(message as ForwardServerDTO))
+          as ForwardServerDTO;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ForwardServerDTO() / ForwardServerDTO.new instead')
+  static ForwardServerDTO create() => ForwardServerDTO._();
+  static $pb.GeneratedMessage $_createMessage() => ForwardServerDTO._();
+  @$core.override
+  ForwardServerDTO createEmptyInstance() => ForwardServerDTO._();
+  @$core.pragma('dart2js:noInline')
+  static ForwardServerDTO getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ForwardServerDTO>(
+          ForwardServerDTO.$_createMessage);
+  static ForwardServerDTO? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get name => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set name($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get lAddr => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set lAddr($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasLAddr() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearLAddr() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get proto => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set proto($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasProto() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearProto() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get notice => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set notice($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasNotice() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearNotice() => $_clearField(4);
+}
+
+class BaseResponse extends $pb.GeneratedMessage {
+  factory BaseResponse({
+    $core.bool? success,
+    $core.String? message,
+  }) {
+    final result = BaseResponse._();
+    if (success != null) result.success = success;
+    if (message != null) result.message = message;
+    return result;
+  }
+
+  BaseResponse._();
+
+  factory BaseResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      BaseResponse()..mergeFromBuffer(data, registry);
+  factory BaseResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      BaseResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'BaseResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: BaseResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'Success', protoName: 'Success')
+    ..aOS(2, _omitFieldNames ? '' : 'Message', protoName: 'Message')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BaseResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BaseResponse copyWith(void Function(BaseResponse) updates) =>
+      super.copyWith((message) => updates(message as BaseResponse))
+          as BaseResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use BaseResponse() / BaseResponse.new instead')
+  static BaseResponse create() => BaseResponse._();
+  static $pb.GeneratedMessage $_createMessage() => BaseResponse._();
+  @$core.override
+  BaseResponse createEmptyInstance() => BaseResponse._();
+  @$core.pragma('dart2js:noInline')
+  static BaseResponse getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BaseResponse>(
+          BaseResponse.$_createMessage);
+  static BaseResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get success => $_getBF(0);
+  @$pb.TagNumber(1)
+  set success($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSuccess() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSuccess() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+}
+
+class CoreMsg extends $pb.GeneratedMessage {
+  factory CoreMsg({
+    $core.int? level,
+    $core.String? message,
+  }) {
+    final result = CoreMsg._();
+    if (level != null) result.level = level;
+    if (message != null) result.message = message;
+    return result;
+  }
+
+  CoreMsg._();
+
+  factory CoreMsg.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CoreMsg()..mergeFromBuffer(data, registry);
+  factory CoreMsg.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CoreMsg()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CoreMsg',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: CoreMsg.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'Level', protoName: 'Level')
+    ..aOS(2, _omitFieldNames ? '' : 'Message', protoName: 'Message')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CoreMsg clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CoreMsg copyWith(void Function(CoreMsg) updates) =>
+      super.copyWith((message) => updates(message as CoreMsg)) as CoreMsg;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use CoreMsg() / CoreMsg.new instead')
+  static CoreMsg create() => CoreMsg._();
+  static $pb.GeneratedMessage $_createMessage() => CoreMsg._();
+  @$core.override
+  CoreMsg createEmptyInstance() => CoreMsg._();
+  @$core.pragma('dart2js:noInline')
+  static CoreMsg getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CoreMsg>(CoreMsg.$_createMessage);
+  static CoreMsg? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get level => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set level($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasLevel() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearLevel() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+}
+
+class NullRequest extends $pb.GeneratedMessage {
+  factory NullRequest() => NullRequest._();
+
+  NullRequest._();
+
+  factory NullRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NullRequest()..mergeFromBuffer(data, registry);
+  factory NullRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NullRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'NullRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: NullRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NullRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NullRequest copyWith(void Function(NullRequest) updates) =>
+      super.copyWith((message) => updates(message as NullRequest))
+          as NullRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use NullRequest() / NullRequest.new instead')
+  static NullRequest create() => NullRequest._();
+  static $pb.GeneratedMessage $_createMessage() => NullRequest._();
+  @$core.override
+  NullRequest createEmptyInstance() => NullRequest._();
+  @$core.pragma('dart2js:noInline')
+  static NullRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<NullRequest>(
+          NullRequest.$_createMessage);
+  static NullRequest? _defaultInstance;
+}
+
+class GetAllConnectionsRequest extends $pb.GeneratedMessage {
+  factory GetAllConnectionsRequest() => GetAllConnectionsRequest._();
+
+  GetAllConnectionsRequest._();
+
+  factory GetAllConnectionsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetAllConnectionsRequest()..mergeFromBuffer(data, registry);
+  factory GetAllConnectionsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetAllConnectionsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetAllConnectionsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetAllConnectionsRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAllConnectionsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAllConnectionsRequest copyWith(
+          void Function(GetAllConnectionsRequest) updates) =>
+      super.copyWith((message) => updates(message as GetAllConnectionsRequest))
+          as GetAllConnectionsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetAllConnectionsRequest() / GetAllConnectionsRequest.new instead')
+  static GetAllConnectionsRequest create() => GetAllConnectionsRequest._();
+  static $pb.GeneratedMessage $_createMessage() => GetAllConnectionsRequest._();
+  @$core.override
+  GetAllConnectionsRequest createEmptyInstance() =>
+      GetAllConnectionsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetAllConnectionsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetAllConnectionsRequest>(
+          GetAllConnectionsRequest.$_createMessage);
+  static GetAllConnectionsRequest? _defaultInstance;
+}
+
+class GetAllConnectionsResponse extends $pb.GeneratedMessage {
+  factory GetAllConnectionsResponse({
+    $core.Iterable<InfoDTO>? list,
+    $core.int? total,
+  }) {
+    final result = GetAllConnectionsResponse._();
+    if (list != null) result.list.addAll(list);
+    if (total != null) result.total = total;
+    return result;
+  }
+
+  GetAllConnectionsResponse._();
+
+  factory GetAllConnectionsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetAllConnectionsResponse()..mergeFromBuffer(data, registry);
+  factory GetAllConnectionsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetAllConnectionsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetAllConnectionsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetAllConnectionsResponse.$_createMessage)
+    ..pPM<InfoDTO>(1, _omitFieldNames ? '' : 'list',
+        subBuilder: InfoDTO.$_createMessage)
+    ..aI(2, _omitFieldNames ? '' : 'total')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAllConnectionsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetAllConnectionsResponse copyWith(
+          void Function(GetAllConnectionsResponse) updates) =>
+      super.copyWith((message) => updates(message as GetAllConnectionsResponse))
+          as GetAllConnectionsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetAllConnectionsResponse() / GetAllConnectionsResponse.new instead')
+  static GetAllConnectionsResponse create() => GetAllConnectionsResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetAllConnectionsResponse._();
+  @$core.override
+  GetAllConnectionsResponse createEmptyInstance() =>
+      GetAllConnectionsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetAllConnectionsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetAllConnectionsResponse>(
+          GetAllConnectionsResponse.$_createMessage);
+  static GetAllConnectionsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<InfoDTO> get list => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $core.int get total => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set total($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTotal() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTotal() => $_clearField(2);
+}
+
+class GetOnForwardServersRequest extends $pb.GeneratedMessage {
+  factory GetOnForwardServersRequest() => GetOnForwardServersRequest._();
+
+  GetOnForwardServersRequest._();
+
+  factory GetOnForwardServersRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetOnForwardServersRequest()..mergeFromBuffer(data, registry);
+  factory GetOnForwardServersRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetOnForwardServersRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetOnForwardServersRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetOnForwardServersRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetOnForwardServersRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetOnForwardServersRequest copyWith(
+          void Function(GetOnForwardServersRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetOnForwardServersRequest))
+          as GetOnForwardServersRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetOnForwardServersRequest() / GetOnForwardServersRequest.new instead')
+  static GetOnForwardServersRequest create() => GetOnForwardServersRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetOnForwardServersRequest._();
+  @$core.override
+  GetOnForwardServersRequest createEmptyInstance() =>
+      GetOnForwardServersRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetOnForwardServersRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetOnForwardServersRequest>(
+          GetOnForwardServersRequest.$_createMessage);
+  static GetOnForwardServersRequest? _defaultInstance;
+}
+
+class GetOnForwardServersResponse extends $pb.GeneratedMessage {
+  factory GetOnForwardServersResponse({
+    $core.Iterable<ForwardDTO>? list,
+    $core.int? total,
+  }) {
+    final result = GetOnForwardServersResponse._();
+    if (list != null) result.list.addAll(list);
+    if (total != null) result.total = total;
+    return result;
+  }
+
+  GetOnForwardServersResponse._();
+
+  factory GetOnForwardServersResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetOnForwardServersResponse()..mergeFromBuffer(data, registry);
+  factory GetOnForwardServersResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetOnForwardServersResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetOnForwardServersResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetOnForwardServersResponse.$_createMessage)
+    ..pPM<ForwardDTO>(1, _omitFieldNames ? '' : 'list',
+        subBuilder: ForwardDTO.$_createMessage)
+    ..aI(2, _omitFieldNames ? '' : 'total')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetOnForwardServersResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetOnForwardServersResponse copyWith(
+          void Function(GetOnForwardServersResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetOnForwardServersResponse))
+          as GetOnForwardServersResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetOnForwardServersResponse() / GetOnForwardServersResponse.new instead')
+  static GetOnForwardServersResponse create() =>
+      GetOnForwardServersResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetOnForwardServersResponse._();
+  @$core.override
+  GetOnForwardServersResponse createEmptyInstance() =>
+      GetOnForwardServersResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetOnForwardServersResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetOnForwardServersResponse>(
+          GetOnForwardServersResponse.$_createMessage);
+  static GetOnForwardServersResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<ForwardDTO> get list => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $core.int get total => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set total($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTotal() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTotal() => $_clearField(2);
+}
+
+class GetCoreConfigRequest extends $pb.GeneratedMessage {
+  factory GetCoreConfigRequest() => GetCoreConfigRequest._();
+
+  GetCoreConfigRequest._();
+
+  factory GetCoreConfigRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetCoreConfigRequest()..mergeFromBuffer(data, registry);
+  factory GetCoreConfigRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetCoreConfigRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetCoreConfigRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetCoreConfigRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCoreConfigRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCoreConfigRequest copyWith(void Function(GetCoreConfigRequest) updates) =>
+      super.copyWith((message) => updates(message as GetCoreConfigRequest))
+          as GetCoreConfigRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetCoreConfigRequest() / GetCoreConfigRequest.new instead')
+  static GetCoreConfigRequest create() => GetCoreConfigRequest._();
+  static $pb.GeneratedMessage $_createMessage() => GetCoreConfigRequest._();
+  @$core.override
+  GetCoreConfigRequest createEmptyInstance() => GetCoreConfigRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetCoreConfigRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetCoreConfigRequest>(
+          GetCoreConfigRequest.$_createMessage);
+  static GetCoreConfigRequest? _defaultInstance;
+}
+
+class GetCoreConfigResponse extends $pb.GeneratedMessage {
+  factory GetCoreConfigResponse({
+    $core.bool? success,
+    AppConfigDTO? data,
+  }) {
+    final result = GetCoreConfigResponse._();
+    if (success != null) result.success = success;
+    if (data != null) result.data = data;
+    return result;
+  }
+
+  GetCoreConfigResponse._();
+
+  factory GetCoreConfigResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetCoreConfigResponse()..mergeFromBuffer(data, registry);
+  factory GetCoreConfigResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetCoreConfigResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetCoreConfigResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetCoreConfigResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'Success', protoName: 'Success')
+    ..aOM<AppConfigDTO>(2, _omitFieldNames ? '' : 'data',
+        subBuilder: AppConfigDTO.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCoreConfigResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetCoreConfigResponse copyWith(
+          void Function(GetCoreConfigResponse) updates) =>
+      super.copyWith((message) => updates(message as GetCoreConfigResponse))
+          as GetCoreConfigResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetCoreConfigResponse() / GetCoreConfigResponse.new instead')
+  static GetCoreConfigResponse create() => GetCoreConfigResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetCoreConfigResponse._();
+  @$core.override
+  GetCoreConfigResponse createEmptyInstance() => GetCoreConfigResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetCoreConfigResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetCoreConfigResponse>(
+          GetCoreConfigResponse.$_createMessage);
+  static GetCoreConfigResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get success => $_getBF(0);
+  @$pb.TagNumber(1)
+  set success($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSuccess() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSuccess() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  AppConfigDTO get data => $_getN(1);
+  @$pb.TagNumber(2)
+  set data(AppConfigDTO value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasData() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearData() => $_clearField(2);
+  @$pb.TagNumber(2)
+  AppConfigDTO ensureData() => $_ensure(1);
+}
+
+class UpdateConfigRequest extends $pb.GeneratedMessage {
+  factory UpdateConfigRequest({
+    AppConfigDTO? data,
+  }) {
+    final result = UpdateConfigRequest._();
+    if (data != null) result.data = data;
+    return result;
+  }
+
+  UpdateConfigRequest._();
+
+  factory UpdateConfigRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UpdateConfigRequest()..mergeFromBuffer(data, registry);
+  factory UpdateConfigRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UpdateConfigRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UpdateConfigRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: UpdateConfigRequest.$_createMessage)
+    ..aOM<AppConfigDTO>(1, _omitFieldNames ? '' : 'data',
+        subBuilder: AppConfigDTO.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpdateConfigRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpdateConfigRequest copyWith(void Function(UpdateConfigRequest) updates) =>
+      super.copyWith((message) => updates(message as UpdateConfigRequest))
+          as UpdateConfigRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use UpdateConfigRequest() / UpdateConfigRequest.new instead')
+  static UpdateConfigRequest create() => UpdateConfigRequest._();
+  static $pb.GeneratedMessage $_createMessage() => UpdateConfigRequest._();
+  @$core.override
+  UpdateConfigRequest createEmptyInstance() => UpdateConfigRequest._();
+  @$core.pragma('dart2js:noInline')
+  static UpdateConfigRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UpdateConfigRequest>(
+          UpdateConfigRequest.$_createMessage);
+  static UpdateConfigRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  AppConfigDTO get data => $_getN(0);
+  @$pb.TagNumber(1)
+  set data(AppConfigDTO value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasData() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearData() => $_clearField(1);
+  @$pb.TagNumber(1)
+  AppConfigDTO ensureData() => $_ensure(0);
+}
+
+class GetInfoByNameRequest extends $pb.GeneratedMessage {
+  factory GetInfoByNameRequest({
+    $core.String? name,
+  }) {
+    final result = GetInfoByNameRequest._();
+    if (name != null) result.name = name;
+    return result;
+  }
+
+  GetInfoByNameRequest._();
+
+  factory GetInfoByNameRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetInfoByNameRequest()..mergeFromBuffer(data, registry);
+  factory GetInfoByNameRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetInfoByNameRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetInfoByNameRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetInfoByNameRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'Name', protoName: 'Name')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetInfoByNameRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetInfoByNameRequest copyWith(void Function(GetInfoByNameRequest) updates) =>
+      super.copyWith((message) => updates(message as GetInfoByNameRequest))
+          as GetInfoByNameRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetInfoByNameRequest() / GetInfoByNameRequest.new instead')
+  static GetInfoByNameRequest create() => GetInfoByNameRequest._();
+  static $pb.GeneratedMessage $_createMessage() => GetInfoByNameRequest._();
+  @$core.override
+  GetInfoByNameRequest createEmptyInstance() => GetInfoByNameRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetInfoByNameRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetInfoByNameRequest>(
+          GetInfoByNameRequest.$_createMessage);
+  static GetInfoByNameRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get name => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set name($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearName() => $_clearField(1);
+}
+
+class GetInfoByNameResponse extends $pb.GeneratedMessage {
+  factory GetInfoByNameResponse({
+    $core.bool? success,
+    InfoDTO? data,
+  }) {
+    final result = GetInfoByNameResponse._();
+    if (success != null) result.success = success;
+    if (data != null) result.data = data;
+    return result;
+  }
+
+  GetInfoByNameResponse._();
+
+  factory GetInfoByNameResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetInfoByNameResponse()..mergeFromBuffer(data, registry);
+  factory GetInfoByNameResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetInfoByNameResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetInfoByNameResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetInfoByNameResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'Success', protoName: 'Success')
+    ..aOM<InfoDTO>(2, _omitFieldNames ? '' : 'data',
+        subBuilder: InfoDTO.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetInfoByNameResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetInfoByNameResponse copyWith(
+          void Function(GetInfoByNameResponse) updates) =>
+      super.copyWith((message) => updates(message as GetInfoByNameResponse))
+          as GetInfoByNameResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetInfoByNameResponse() / GetInfoByNameResponse.new instead')
+  static GetInfoByNameResponse create() => GetInfoByNameResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetInfoByNameResponse._();
+  @$core.override
+  GetInfoByNameResponse createEmptyInstance() => GetInfoByNameResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetInfoByNameResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetInfoByNameResponse>(
+          GetInfoByNameResponse.$_createMessage);
+  static GetInfoByNameResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get success => $_getBF(0);
+  @$pb.TagNumber(1)
+  set success($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSuccess() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSuccess() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  InfoDTO get data => $_getN(1);
+  @$pb.TagNumber(2)
+  set data(InfoDTO value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasData() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearData() => $_clearField(2);
+  @$pb.TagNumber(2)
+  InfoDTO ensureData() => $_ensure(1);
+}
+
+class GetInfoConnectionsResponse extends $pb.GeneratedMessage {
+  factory GetInfoConnectionsResponse({
+    $core.bool? success,
+    $core.Iterable<$core.String>? list,
+  }) {
+    final result = GetInfoConnectionsResponse._();
+    if (success != null) result.success = success;
+    if (list != null) result.list.addAll(list);
+    return result;
+  }
+
+  GetInfoConnectionsResponse._();
+
+  factory GetInfoConnectionsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetInfoConnectionsResponse()..mergeFromBuffer(data, registry);
+  factory GetInfoConnectionsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetInfoConnectionsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetInfoConnectionsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetInfoConnectionsResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'Success', protoName: 'Success')
+    ..pPS(2, _omitFieldNames ? '' : 'list')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetInfoConnectionsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetInfoConnectionsResponse copyWith(
+          void Function(GetInfoConnectionsResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetInfoConnectionsResponse))
+          as GetInfoConnectionsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetInfoConnectionsResponse() / GetInfoConnectionsResponse.new instead')
+  static GetInfoConnectionsResponse create() => GetInfoConnectionsResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetInfoConnectionsResponse._();
+  @$core.override
+  GetInfoConnectionsResponse createEmptyInstance() =>
+      GetInfoConnectionsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetInfoConnectionsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetInfoConnectionsResponse>(
+          GetInfoConnectionsResponse.$_createMessage);
+  static GetInfoConnectionsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get success => $_getBF(0);
+  @$pb.TagNumber(1)
+  set success($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSuccess() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSuccess() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get list => $_getList(1);
+}
+
+class GetInfoForwardsResponse extends $pb.GeneratedMessage {
+  factory GetInfoForwardsResponse({
+    $core.bool? success,
+    $core.Iterable<ForwardServerDTO>? list,
+  }) {
+    final result = GetInfoForwardsResponse._();
+    if (success != null) result.success = success;
+    if (list != null) result.list.addAll(list);
+    return result;
+  }
+
+  GetInfoForwardsResponse._();
+
+  factory GetInfoForwardsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetInfoForwardsResponse()..mergeFromBuffer(data, registry);
+  factory GetInfoForwardsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetInfoForwardsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetInfoForwardsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetInfoForwardsResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'Success', protoName: 'Success')
+    ..pPM<ForwardServerDTO>(2, _omitFieldNames ? '' : 'list',
+        subBuilder: ForwardServerDTO.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetInfoForwardsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetInfoForwardsResponse copyWith(
+          void Function(GetInfoForwardsResponse) updates) =>
+      super.copyWith((message) => updates(message as GetInfoForwardsResponse))
+          as GetInfoForwardsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetInfoForwardsResponse() / GetInfoForwardsResponse.new instead')
+  static GetInfoForwardsResponse create() => GetInfoForwardsResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetInfoForwardsResponse._();
+  @$core.override
+  GetInfoForwardsResponse createEmptyInstance() => GetInfoForwardsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetInfoForwardsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetInfoForwardsResponse>(
+          GetInfoForwardsResponse.$_createMessage);
+  static GetInfoForwardsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get success => $_getBF(0);
+  @$pb.TagNumber(1)
+  set success($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSuccess() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSuccess() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<ForwardServerDTO> get list => $_getList(1);
+}
+
+class GetInfoOnForwardsResponse extends $pb.GeneratedMessage {
+  factory GetInfoOnForwardsResponse({
+    $core.bool? success,
+    $core.Iterable<ForwardDTO>? list,
+  }) {
+    final result = GetInfoOnForwardsResponse._();
+    if (success != null) result.success = success;
+    if (list != null) result.list.addAll(list);
+    return result;
+  }
+
+  GetInfoOnForwardsResponse._();
+
+  factory GetInfoOnForwardsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetInfoOnForwardsResponse()..mergeFromBuffer(data, registry);
+  factory GetInfoOnForwardsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetInfoOnForwardsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetInfoOnForwardsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetInfoOnForwardsResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'Success', protoName: 'Success')
+    ..pPM<ForwardDTO>(2, _omitFieldNames ? '' : 'list',
+        subBuilder: ForwardDTO.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetInfoOnForwardsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetInfoOnForwardsResponse copyWith(
+          void Function(GetInfoOnForwardsResponse) updates) =>
+      super.copyWith((message) => updates(message as GetInfoOnForwardsResponse))
+          as GetInfoOnForwardsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetInfoOnForwardsResponse() / GetInfoOnForwardsResponse.new instead')
+  static GetInfoOnForwardsResponse create() => GetInfoOnForwardsResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetInfoOnForwardsResponse._();
+  @$core.override
+  GetInfoOnForwardsResponse createEmptyInstance() =>
+      GetInfoOnForwardsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetInfoOnForwardsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetInfoOnForwardsResponse>(
+          GetInfoOnForwardsResponse.$_createMessage);
+  static GetInfoOnForwardsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get success => $_getBF(0);
+  @$pb.TagNumber(1)
+  set success($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSuccess() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSuccess() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<ForwardDTO> get list => $_getList(1);
+}
+
+class SetNewForwardRequest extends $pb.GeneratedMessage {
+  factory SetNewForwardRequest({
+    $core.String? iP,
+    $core.String? proto,
+    $core.Iterable<$core.String>? ports,
+    $core.String? notice,
+  }) {
+    final result = SetNewForwardRequest._();
+    if (iP != null) result.iP = iP;
+    if (proto != null) result.proto = proto;
+    if (ports != null) result.ports.addAll(ports);
+    if (notice != null) result.notice = notice;
+    return result;
+  }
+
+  SetNewForwardRequest._();
+
+  factory SetNewForwardRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetNewForwardRequest()..mergeFromBuffer(data, registry);
+  factory SetNewForwardRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetNewForwardRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetNewForwardRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: SetNewForwardRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'IP', protoName: 'IP')
+    ..aOS(2, _omitFieldNames ? '' : 'Proto', protoName: 'Proto')
+    ..pPS(3, _omitFieldNames ? '' : 'Ports', protoName: 'Ports')
+    ..aOS(4, _omitFieldNames ? '' : 'Notice', protoName: 'Notice')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetNewForwardRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetNewForwardRequest copyWith(void Function(SetNewForwardRequest) updates) =>
+      super.copyWith((message) => updates(message as SetNewForwardRequest))
+          as SetNewForwardRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SetNewForwardRequest() / SetNewForwardRequest.new instead')
+  static SetNewForwardRequest create() => SetNewForwardRequest._();
+  static $pb.GeneratedMessage $_createMessage() => SetNewForwardRequest._();
+  @$core.override
+  SetNewForwardRequest createEmptyInstance() => SetNewForwardRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SetNewForwardRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SetNewForwardRequest>(
+          SetNewForwardRequest.$_createMessage);
+  static SetNewForwardRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get iP => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set iP($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasIP() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearIP() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get proto => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set proto($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasProto() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearProto() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get ports => $_getList(2);
+
+  @$pb.TagNumber(4)
+  $core.String get notice => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set notice($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasNotice() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearNotice() => $_clearField(4);
+}
+
+class StopOnForwardServerRequest extends $pb.GeneratedMessage {
+  factory StopOnForwardServerRequest({
+    $core.String? infoName,
+    $core.String? forwardName,
+  }) {
+    final result = StopOnForwardServerRequest._();
+    if (infoName != null) result.infoName = infoName;
+    if (forwardName != null) result.forwardName = forwardName;
+    return result;
+  }
+
+  StopOnForwardServerRequest._();
+
+  factory StopOnForwardServerRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      StopOnForwardServerRequest()..mergeFromBuffer(data, registry);
+  factory StopOnForwardServerRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      StopOnForwardServerRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'StopOnForwardServerRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: StopOnForwardServerRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'InfoName', protoName: 'InfoName')
+    ..aOS(2, _omitFieldNames ? '' : 'ForwardName', protoName: 'ForwardName')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  StopOnForwardServerRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  StopOnForwardServerRequest copyWith(
+          void Function(StopOnForwardServerRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as StopOnForwardServerRequest))
+          as StopOnForwardServerRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use StopOnForwardServerRequest() / StopOnForwardServerRequest.new instead')
+  static StopOnForwardServerRequest create() => StopOnForwardServerRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      StopOnForwardServerRequest._();
+  @$core.override
+  StopOnForwardServerRequest createEmptyInstance() =>
+      StopOnForwardServerRequest._();
+  @$core.pragma('dart2js:noInline')
+  static StopOnForwardServerRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<StopOnForwardServerRequest>(
+          StopOnForwardServerRequest.$_createMessage);
+  static StopOnForwardServerRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get infoName => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set infoName($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasInfoName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearInfoName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get forwardName => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set forwardName($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasForwardName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearForwardName() => $_clearField(2);
+}
+
+class DeleteForwardServerRequest extends $pb.GeneratedMessage {
+  factory DeleteForwardServerRequest({
+    $core.Iterable<$core.String>? forwardName,
+  }) {
+    final result = DeleteForwardServerRequest._();
+    if (forwardName != null) result.forwardName.addAll(forwardName);
+    return result;
+  }
+
+  DeleteForwardServerRequest._();
+
+  factory DeleteForwardServerRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteForwardServerRequest()..mergeFromBuffer(data, registry);
+  factory DeleteForwardServerRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteForwardServerRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteForwardServerRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: DeleteForwardServerRequest.$_createMessage)
+    ..pPS(1, _omitFieldNames ? '' : 'ForwardName', protoName: 'ForwardName')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteForwardServerRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteForwardServerRequest copyWith(
+          void Function(DeleteForwardServerRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as DeleteForwardServerRequest))
+          as DeleteForwardServerRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeleteForwardServerRequest() / DeleteForwardServerRequest.new instead')
+  static DeleteForwardServerRequest create() => DeleteForwardServerRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      DeleteForwardServerRequest._();
+  @$core.override
+  DeleteForwardServerRequest createEmptyInstance() =>
+      DeleteForwardServerRequest._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteForwardServerRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteForwardServerRequest>(
+          DeleteForwardServerRequest.$_createMessage);
+  static DeleteForwardServerRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get forwardName => $_getList(0);
+}
+
+class DirectConnectRequest extends $pb.GeneratedMessage {
+  factory DirectConnectRequest({
+    $core.String? addr,
+  }) {
+    final result = DirectConnectRequest._();
+    if (addr != null) result.addr = addr;
+    return result;
+  }
+
+  DirectConnectRequest._();
+
+  factory DirectConnectRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DirectConnectRequest()..mergeFromBuffer(data, registry);
+  factory DirectConnectRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DirectConnectRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DirectConnectRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: DirectConnectRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'Addr', protoName: 'Addr')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DirectConnectRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DirectConnectRequest copyWith(void Function(DirectConnectRequest) updates) =>
+      super.copyWith((message) => updates(message as DirectConnectRequest))
+          as DirectConnectRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DirectConnectRequest() / DirectConnectRequest.new instead')
+  static DirectConnectRequest create() => DirectConnectRequest._();
+  static $pb.GeneratedMessage $_createMessage() => DirectConnectRequest._();
+  @$core.override
+  DirectConnectRequest createEmptyInstance() => DirectConnectRequest._();
+  @$core.pragma('dart2js:noInline')
+  static DirectConnectRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DirectConnectRequest>(
+          DirectConnectRequest.$_createMessage);
+  static DirectConnectRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get addr => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set addr($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasAddr() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearAddr() => $_clearField(1);
+}
+
+class JettyConnectRequest extends $pb.GeneratedMessage {
+  factory JettyConnectRequest({
+    $core.String? from,
+    $core.String? target,
+  }) {
+    final result = JettyConnectRequest._();
+    if (from != null) result.from = from;
+    if (target != null) result.target = target;
+    return result;
+  }
+
+  JettyConnectRequest._();
+
+  factory JettyConnectRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      JettyConnectRequest()..mergeFromBuffer(data, registry);
+  factory JettyConnectRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      JettyConnectRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'JettyConnectRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: JettyConnectRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'From', protoName: 'From')
+    ..aOS(2, _omitFieldNames ? '' : 'Target', protoName: 'Target')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  JettyConnectRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  JettyConnectRequest copyWith(void Function(JettyConnectRequest) updates) =>
+      super.copyWith((message) => updates(message as JettyConnectRequest))
+          as JettyConnectRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use JettyConnectRequest() / JettyConnectRequest.new instead')
+  static JettyConnectRequest create() => JettyConnectRequest._();
+  static $pb.GeneratedMessage $_createMessage() => JettyConnectRequest._();
+  @$core.override
+  JettyConnectRequest createEmptyInstance() => JettyConnectRequest._();
+  @$core.pragma('dart2js:noInline')
+  static JettyConnectRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<JettyConnectRequest>(
+          JettyConnectRequest.$_createMessage);
+  static JettyConnectRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get from => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set from($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasFrom() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearFrom() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get target => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set target($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTarget() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTarget() => $_clearField(2);
+}
+
+class SubscribeConnectRequest extends $pb.GeneratedMessage {
+  factory SubscribeConnectRequest() => SubscribeConnectRequest._();
+
+  SubscribeConnectRequest._();
+
+  factory SubscribeConnectRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SubscribeConnectRequest()..mergeFromBuffer(data, registry);
+  factory SubscribeConnectRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SubscribeConnectRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SubscribeConnectRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: SubscribeConnectRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SubscribeConnectRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SubscribeConnectRequest copyWith(
+          void Function(SubscribeConnectRequest) updates) =>
+      super.copyWith((message) => updates(message as SubscribeConnectRequest))
+          as SubscribeConnectRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SubscribeConnectRequest() / SubscribeConnectRequest.new instead')
+  static SubscribeConnectRequest create() => SubscribeConnectRequest._();
+  static $pb.GeneratedMessage $_createMessage() => SubscribeConnectRequest._();
+  @$core.override
+  SubscribeConnectRequest createEmptyInstance() => SubscribeConnectRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SubscribeConnectRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SubscribeConnectRequest>(
+          SubscribeConnectRequest.$_createMessage);
+  static SubscribeConnectRequest? _defaultInstance;
+}
+
+class InfoConnected extends $pb.GeneratedMessage {
+  factory InfoConnected({
+    InfoDTO? info,
+    $core.bool? isConnect,
+  }) {
+    final result = InfoConnected._();
+    if (info != null) result.info = info;
+    if (isConnect != null) result.isConnect = isConnect;
+    return result;
+  }
+
+  InfoConnected._();
+
+  factory InfoConnected.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      InfoConnected()..mergeFromBuffer(data, registry);
+  factory InfoConnected.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      InfoConnected()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'InfoConnected',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: InfoConnected.$_createMessage)
+    ..aOM<InfoDTO>(1, _omitFieldNames ? '' : 'info',
+        subBuilder: InfoDTO.$_createMessage)
+    ..aOB(2, _omitFieldNames ? '' : 'IsConnect', protoName: 'IsConnect')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  InfoConnected clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  InfoConnected copyWith(void Function(InfoConnected) updates) =>
+      super.copyWith((message) => updates(message as InfoConnected))
+          as InfoConnected;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use InfoConnected() / InfoConnected.new instead')
+  static InfoConnected create() => InfoConnected._();
+  static $pb.GeneratedMessage $_createMessage() => InfoConnected._();
+  @$core.override
+  InfoConnected createEmptyInstance() => InfoConnected._();
+  @$core.pragma('dart2js:noInline')
+  static InfoConnected getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<InfoConnected>(
+          InfoConnected.$_createMessage);
+  static InfoConnected? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  InfoDTO get info => $_getN(0);
+  @$pb.TagNumber(1)
+  set info(InfoDTO value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasInfo() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearInfo() => $_clearField(1);
+  @$pb.TagNumber(1)
+  InfoDTO ensureInfo() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  $core.bool get isConnect => $_getBF(1);
+  @$pb.TagNumber(2)
+  set isConnect($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasIsConnect() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearIsConnect() => $_clearField(2);
+}
+
+class NewForwardMsg extends $pb.GeneratedMessage {
+  factory NewForwardMsg({
+    $core.bool? isStart,
+    ForwardDTO? forward,
+  }) {
+    final result = NewForwardMsg._();
+    if (isStart != null) result.isStart = isStart;
+    if (forward != null) result.forward = forward;
+    return result;
+  }
+
+  NewForwardMsg._();
+
+  factory NewForwardMsg.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NewForwardMsg()..mergeFromBuffer(data, registry);
+  factory NewForwardMsg.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NewForwardMsg()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'NewForwardMsg',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: NewForwardMsg.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'IsStart', protoName: 'IsStart')
+    ..aOM<ForwardDTO>(2, _omitFieldNames ? '' : 'forward',
+        subBuilder: ForwardDTO.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NewForwardMsg clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NewForwardMsg copyWith(void Function(NewForwardMsg) updates) =>
+      super.copyWith((message) => updates(message as NewForwardMsg))
+          as NewForwardMsg;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use NewForwardMsg() / NewForwardMsg.new instead')
+  static NewForwardMsg create() => NewForwardMsg._();
+  static $pb.GeneratedMessage $_createMessage() => NewForwardMsg._();
+  @$core.override
+  NewForwardMsg createEmptyInstance() => NewForwardMsg._();
+  @$core.pragma('dart2js:noInline')
+  static NewForwardMsg getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<NewForwardMsg>(
+          NewForwardMsg.$_createMessage);
+  static NewForwardMsg? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get isStart => $_getBF(0);
+  @$pb.TagNumber(1)
+  set isStart($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasIsStart() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearIsStart() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  ForwardDTO get forward => $_getN(1);
+  @$pb.TagNumber(2)
+  set forward(ForwardDTO value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasForward() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearForward() => $_clearField(2);
+  @$pb.TagNumber(2)
+  ForwardDTO ensureForward() => $_ensure(1);
+}
+
+class CurrentSpeedMsg extends $pb.GeneratedMessage {
+  factory CurrentSpeedMsg({
+    $fixnum.Int64? up,
+    $fixnum.Int64? down,
+  }) {
+    final result = CurrentSpeedMsg._();
+    if (up != null) result.up = up;
+    if (down != null) result.down = down;
+    return result;
+  }
+
+  CurrentSpeedMsg._();
+
+  factory CurrentSpeedMsg.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CurrentSpeedMsg()..mergeFromBuffer(data, registry);
+  factory CurrentSpeedMsg.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CurrentSpeedMsg()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CurrentSpeedMsg',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: CurrentSpeedMsg.$_createMessage)
+    ..a<$fixnum.Int64>(1, _omitFieldNames ? '' : 'up', $pb.PbFieldType.OF6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..a<$fixnum.Int64>(2, _omitFieldNames ? '' : 'down', $pb.PbFieldType.OF6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CurrentSpeedMsg clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CurrentSpeedMsg copyWith(void Function(CurrentSpeedMsg) updates) =>
+      super.copyWith((message) => updates(message as CurrentSpeedMsg))
+          as CurrentSpeedMsg;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use CurrentSpeedMsg() / CurrentSpeedMsg.new instead')
+  static CurrentSpeedMsg create() => CurrentSpeedMsg._();
+  static $pb.GeneratedMessage $_createMessage() => CurrentSpeedMsg._();
+  @$core.override
+  CurrentSpeedMsg createEmptyInstance() => CurrentSpeedMsg._();
+  @$core.pragma('dart2js:noInline')
+  static CurrentSpeedMsg getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<CurrentSpeedMsg>(
+          CurrentSpeedMsg.$_createMessage);
+  static CurrentSpeedMsg? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get up => $_getI64(0);
+  @$pb.TagNumber(1)
+  set up($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUp() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUp() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get down => $_getI64(1);
+  @$pb.TagNumber(2)
+  set down($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDown() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDown() => $_clearField(2);
+}
+
+class GetViewInfoResponse extends $pb.GeneratedMessage {
+  factory GetViewInfoResponse({
+    $core.int? connectionNum,
+    $core.int? onForwardNum,
+  }) {
+    final result = GetViewInfoResponse._();
+    if (connectionNum != null) result.connectionNum = connectionNum;
+    if (onForwardNum != null) result.onForwardNum = onForwardNum;
+    return result;
+  }
+
+  GetViewInfoResponse._();
+
+  factory GetViewInfoResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetViewInfoResponse()..mergeFromBuffer(data, registry);
+  factory GetViewInfoResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetViewInfoResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetViewInfoResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetViewInfoResponse.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'ConnectionNum', protoName: 'ConnectionNum')
+    ..aI(2, _omitFieldNames ? '' : 'OnForwardNum', protoName: 'OnForwardNum')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetViewInfoResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetViewInfoResponse copyWith(void Function(GetViewInfoResponse) updates) =>
+      super.copyWith((message) => updates(message as GetViewInfoResponse))
+          as GetViewInfoResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use GetViewInfoResponse() / GetViewInfoResponse.new instead')
+  static GetViewInfoResponse create() => GetViewInfoResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetViewInfoResponse._();
+  @$core.override
+  GetViewInfoResponse createEmptyInstance() => GetViewInfoResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetViewInfoResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetViewInfoResponse>(
+          GetViewInfoResponse.$_createMessage);
+  static GetViewInfoResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get connectionNum => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set connectionNum($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasConnectionNum() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearConnectionNum() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get onForwardNum => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set onForwardNum($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasOnForwardNum() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearOnForwardNum() => $_clearField(2);
+}
+
+class ToPubKeyConnectRequest extends $pb.GeneratedMessage {
+  factory ToPubKeyConnectRequest({
+    $core.String? pubKey,
+  }) {
+    final result = ToPubKeyConnectRequest._();
+    if (pubKey != null) result.pubKey = pubKey;
+    return result;
+  }
+
+  ToPubKeyConnectRequest._();
+
+  factory ToPubKeyConnectRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ToPubKeyConnectRequest()..mergeFromBuffer(data, registry);
+  factory ToPubKeyConnectRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ToPubKeyConnectRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ToPubKeyConnectRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: ToPubKeyConnectRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'PubKey', protoName: 'PubKey')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ToPubKeyConnectRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ToPubKeyConnectRequest copyWith(
+          void Function(ToPubKeyConnectRequest) updates) =>
+      super.copyWith((message) => updates(message as ToPubKeyConnectRequest))
+          as ToPubKeyConnectRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ToPubKeyConnectRequest() / ToPubKeyConnectRequest.new instead')
+  static ToPubKeyConnectRequest create() => ToPubKeyConnectRequest._();
+  static $pb.GeneratedMessage $_createMessage() => ToPubKeyConnectRequest._();
+  @$core.override
+  ToPubKeyConnectRequest createEmptyInstance() => ToPubKeyConnectRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ToPubKeyConnectRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ToPubKeyConnectRequest>(
+          ToPubKeyConnectRequest.$_createMessage);
+  static ToPubKeyConnectRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get pubKey => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set pubKey($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPubKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPubKey() => $_clearField(1);
+}
+
+class OpenForwardRequest extends $pb.GeneratedMessage {
+  factory OpenForwardRequest({
+    $core.String? targetName,
+    $core.String? forwardName,
+    $core.String? listenAddr,
+  }) {
+    final result = OpenForwardRequest._();
+    if (targetName != null) result.targetName = targetName;
+    if (forwardName != null) result.forwardName = forwardName;
+    if (listenAddr != null) result.listenAddr = listenAddr;
+    return result;
+  }
+
+  OpenForwardRequest._();
+
+  factory OpenForwardRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      OpenForwardRequest()..mergeFromBuffer(data, registry);
+  factory OpenForwardRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      OpenForwardRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'OpenForwardRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: OpenForwardRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'TargetName', protoName: 'TargetName')
+    ..aOS(2, _omitFieldNames ? '' : 'ForwardName', protoName: 'ForwardName')
+    ..aOS(3, _omitFieldNames ? '' : 'ListenAddr', protoName: 'ListenAddr')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  OpenForwardRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  OpenForwardRequest copyWith(void Function(OpenForwardRequest) updates) =>
+      super.copyWith((message) => updates(message as OpenForwardRequest))
+          as OpenForwardRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use OpenForwardRequest() / OpenForwardRequest.new instead')
+  static OpenForwardRequest create() => OpenForwardRequest._();
+  static $pb.GeneratedMessage $_createMessage() => OpenForwardRequest._();
+  @$core.override
+  OpenForwardRequest createEmptyInstance() => OpenForwardRequest._();
+  @$core.pragma('dart2js:noInline')
+  static OpenForwardRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<OpenForwardRequest>(
+          OpenForwardRequest.$_createMessage);
+  static OpenForwardRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get targetName => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set targetName($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTargetName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTargetName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get forwardName => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set forwardName($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasForwardName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearForwardName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get listenAddr => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set listenAddr($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasListenAddr() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearListenAddr() => $_clearField(3);
+}
+
+class TrustPeerRequest extends $pb.GeneratedMessage {
+  factory TrustPeerRequest({
+    $core.String? publicKey,
+    $core.String? label,
+    $core.bool? remove,
+  }) {
+    final result = TrustPeerRequest._();
+    if (publicKey != null) result.publicKey = publicKey;
+    if (label != null) result.label = label;
+    if (remove != null) result.remove = remove;
+    return result;
+  }
+
+  TrustPeerRequest._();
+
+  factory TrustPeerRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TrustPeerRequest()..mergeFromBuffer(data, registry);
+  factory TrustPeerRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TrustPeerRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TrustPeerRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: TrustPeerRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'PublicKey', protoName: 'PublicKey')
+    ..aOS(2, _omitFieldNames ? '' : 'Label', protoName: 'Label')
+    ..aOB(3, _omitFieldNames ? '' : 'Remove', protoName: 'Remove')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TrustPeerRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TrustPeerRequest copyWith(void Function(TrustPeerRequest) updates) =>
+      super.copyWith((message) => updates(message as TrustPeerRequest))
+          as TrustPeerRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use TrustPeerRequest() / TrustPeerRequest.new instead')
+  static TrustPeerRequest create() => TrustPeerRequest._();
+  static $pb.GeneratedMessage $_createMessage() => TrustPeerRequest._();
+  @$core.override
+  TrustPeerRequest createEmptyInstance() => TrustPeerRequest._();
+  @$core.pragma('dart2js:noInline')
+  static TrustPeerRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<TrustPeerRequest>(
+          TrustPeerRequest.$_createMessage);
+  static TrustPeerRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get publicKey => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set publicKey($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPublicKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPublicKey() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get label => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set label($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasLabel() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearLabel() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get remove => $_getBF(2);
+  @$pb.TagNumber(3)
+  set remove($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasRemove() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearRemove() => $_clearField(3);
+}
+
+const $core.bool _omitFieldNames =
+    $core.bool.fromEnvironment('protobuf.omit_field_names');
+const $core.bool _omitMessageNames =
+    $core.bool.fromEnvironment('protobuf.omit_message_names');

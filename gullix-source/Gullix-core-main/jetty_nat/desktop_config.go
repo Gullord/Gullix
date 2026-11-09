@@ -1,0 +1,78 @@
+package JettyNat
+
+import (
+	"encoding/hex"
+	"errors"
+	"gopkg.in/ini.v1"
+	"os"
+	"strings"
+	"sync"
+)
+
+var desktopConfigMu sync.Mutex
+
+// TrustPeer persists before publishing the updated map to authentication readers.
+func (a *AppConfig) TrustPeer(key, label string, remove bool) error {
+	decoded, err := hex.DecodeString(key)
+	if err != nil || len(decoded) != 32 {
+		return errors.New("需要 64 位十六进制设备公钥")
+	}
+	key = strings.ToLower(key)
+	if strings.ContainsAny(label, "\r\n\x00=") {
+		return errors.New("备注包含无效字符")
+	}
+	desktopConfigMu.Lock()
+	defer desktopConfigMu.Unlock()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	next := make(map[string]string, len(a.Whitelist)+1)
+	for k, v := range a.Whitelist {
+		next[k] = v
+	}
+	if remove {
+		delete(next, key)
+	} else {
+		next[key] = label
+	}
+	if err := SaveWhitelist(WhiteListPath, next); err != nil {
+		return err
+	}
+	a.Whitelist = next
+	return nil
+}
+
+// SaveDesktopName deliberately updates only the displayed name. Identity, IPC keys,
+// lighthouse and unknown INI fields are preserved; it takes effect on next startup.
+func SaveDesktopName(name string) error {
+	if strings.TrimSpace(name) != name || name == "" || name == "null" || strings.ContainsAny(name, "|\r\n\x00=[];#") {
+		return errors.New("设备名称无效")
+	}
+	desktopConfigMu.Lock()
+	defer desktopConfigMu.Unlock()
+	cfg, err := ini.Load(ConfigPath)
+	if err != nil {
+		return errors.New("配置无法读取")
+	}
+	cfg.Section("CommonConfig").Key("name").SetValue(name)
+	tmp := ConfigPath + ".desktop.tmp"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600)
+	if err != nil {
+		return err
+	}
+	_, err = cfg.WriteTo(f)
+	if err == nil {
+		err = f.Sync()
+	}
+	ce := f.Close()
+	if err == nil {
+		err = ce
+	}
+	if err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if err = os.Rename(tmp, ConfigPath); err != nil {
+		os.Remove(tmp)
+	}
+	return err
+}

@@ -1,0 +1,133 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:gullix_desktop/main.dart';
+import 'package:gullix_desktop/core/controller.dart';
+import 'package:gullix_desktop/core/gateway_demo.dart';
+import 'package:gullix_desktop/core/models.dart';
+
+class UninitializedGateway extends DemoGateway {
+  @override
+  bool get demo => false;
+  @override
+  bool get initialized => false;
+  @override
+  bool get activated => false;
+  @override
+  String get accountName => '';
+  @override
+  Future<void> discover() async {}
+  @override
+  Future<CoreSnapshot> refresh() async => throw StateError('尚未创建本机身份');
+}
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  test(
+    'failed actions report failure and do not create a success event',
+    () async {
+      final c = AppController(DemoGateway());
+      addTearDown(c.shutdown);
+      await c.initialize();
+      final error = await c.run(
+        () async => throw StateError('连接被拒绝'),
+        success: '不应出现',
+      );
+      expect(error, contains('连接被拒绝'));
+      expect(c.activities.any((a) => a.message == '不应出现'), isFalse);
+      expect(c.busy, isFalse);
+      await c.shutdown();
+    },
+  );
+  testWidgets(
+    'uninitialized native client shows onboarding without demo devices',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 860);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final c = AppController(UninitializedGateway());
+      addTearDown(c.shutdown);
+      await c.initialize();
+      await tester.pumpWidget(GullixApp(controller: c));
+      await tester.pumpAndSettle();
+      expect(find.text('开始使用'), findsOneWidget);
+      expect(find.text('家里的 NAS'), findsNothing);
+      expect(find.textContaining('交互演示模式'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(c.shutdown);
+    },
+  );
+  testWidgets(
+    'demo navigation, publishing validation and dark theme work at minimum window size',
+    (tester) async {
+      tester.view.physicalSize = const Size(960, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final c = AppController(DemoGateway());
+      addTearDown(c.shutdown);
+      await c.initialize();
+      await tester.pumpWidget(GullixApp(controller: c));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('交互演示模式'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('服务').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('我发布的服务').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('发布本地服务').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('发布服务'));
+      await tester.pump();
+      expect(find.text('端口范围为 1–65535'), findsOneWidget);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), '测试服务');
+      await tester.enterText(fields.at(2), '8080');
+      await tester.tap(find.text('发布服务'));
+      await tester.pumpAndSettle();
+      expect(find.text('测试服务'), findsOneWidget);
+      await tester.tap(find.byTooltip('切换明暗主题'));
+      await tester.pumpAndSettle();
+      expect(c.theme, 'dark');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(c.shutdown);
+    },
+  );
+  testWidgets(
+    'authorize-only saves trust without needing an address; lighthouse panel is read only',
+    (tester) async {
+      tester.view.physicalSize = const Size(960, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final c = AppController(DemoGateway());
+      addTearDown(c.shutdown);
+      await c.initialize();
+      final count = c.snapshot.devices.length;
+      await tester.pumpWidget(GullixApp(controller: c));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('添加设备').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(1), 'c' * 64);
+      await tester.tap(find.text('仅授权，等待对方'));
+      await tester.pumpAndSettle();
+      expect(c.snapshot.trusted.containsKey('c' * 64), isTrue);
+      expect(c.snapshot.devices.length, count);
+      expect(c.activities.any((a) => a.message.contains('已授权对方')), isTrue);
+      await tester.tap(find.byTooltip('设置').first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('查看自动调度'));
+      await tester.tap(find.text('查看自动调度'));
+      await tester.pumpAndSettle();
+      expect(find.text('灯塔自动调度'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('保存'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(c.shutdown);
+    },
+  );
+}

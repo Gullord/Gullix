@@ -1,0 +1,25 @@
+[Unit]
+Description=Gullix Lighthouse discovery service
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+User=gullix-lighthouse
+Group=gullix-lighthouse
+WorkingDirectory=/var/lib/gullix-lighthouse
+ExecStart=/opt/gullix-lighthouse/current/gullix-core --data-dir /var/lib/gullix-lighthouse --no-pause
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/gullix-lighthouse
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=384M
+TasksMax=256
+LimitNOFILE=8192
+[Install]
+WantedBy=multi-user.target

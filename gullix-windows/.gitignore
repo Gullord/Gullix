@@ -1,0 +1,7 @@
+.dart_tool/
+.packages
+build/
+.flutter-plugins-dependencies
+runtime/*.exe
+runtime/*.dll
+*.log

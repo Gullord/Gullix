@@ -1,0 +1,47 @@
+# Editor and generated files
+**/.idea/
+**/.vscode/
+**/.dart_tool/
+**/node_modules/
+**/build/
+**/dist/
+**/ephemeral/
+**/__pycache__/
+**/.flutter-plugins-dependencies
+*.iml
+*.log
+*.tmp
+*.exe
+*.dll
+*.so
+*.dylib
+*.zip
+*.test
+*.out
+*.coverprofile
+coverage.*
+# Runtime identities, databases, credentials and messages
+**/data/
+**/logs/
+**/tmp/
+**/outbox/
+**/config/core.ini
+**/config/forward
+**/config/whitelist
+*.pem
+*.key
+*.p12
+*.pfx
+*.db
+*.db-*
+*.sqlite*
+*.eml
+.env
+.env.*
+!*.env.example
+portal.env
+# Original compiled core binary
+jetty-core-linux-armv7
+
+# Local verification reports containing live account data
+**/docs/qa/
