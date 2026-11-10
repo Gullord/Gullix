@@ -1,6 +1,12 @@
-# Gullix
+<p align="center">
+  <img src="icon.png" alt="Gullix 海鸥 Logo" width="160">
+</p>
 
-**面向个人设备互联、服务共享与私有网络探索的 P2P 网络系统。**
+<h1 align="center">Gullix</h1>
+
+<p align="center">
+  <strong>面向个人设备互联、服务共享与私有网络探索的 P2P 网络系统。</strong>
+</p>
 
 Gullix 将 Go 网络核心、Flutter Windows 客户端和官网账号服务组织在同一仓库。用户可以为设备创建独立身份，完成账号激活，在双方授权后建立节点连接，并将本机 TCP/UDP 服务提供给可信设备。灯塔负责节点发现与连接引导，设备业务数据通过建立的节点链路传输。
 
