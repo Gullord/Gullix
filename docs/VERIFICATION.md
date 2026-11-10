@@ -1,44 +1,60 @@
-# 上传前验证记录
+# 测试与验证
 
-日期：2026-11-09。验证对象为本次整理的源码目录，不使用原项目 build 或 dist 中的预编译文件。本文不包含生产账号、邮件验证码或真实设备凭据。
+验证分为模块测试、真实进程联调和实际部署验收。默认测试不访问生产账号、不创建真实虚拟网卡，也不能替代跨网络验证。
 
-## 执行结果
+## 模块测试
 
-| 范围 | 检查 | 结果 |
-| --- | --- | --- |
-| Go 核心 | go test ./... | 通过 |
-| Go 核心 | go vet ./... | 通过 |
-| 官网服务 | go test ./... | 通过 |
-| 官网服务 | go vet ./... | 通过 |
-| Windows 接入程序 | 从源码编译 gullix-core.exe 与 gullix-init.exe | 通过 |
-| Go 真实进程联调 | GULLIX_TEST_BINARY 指向本次编译核心，执行 integration 测试 | 2 项通过 |
-| Flutter | flutter pub get | 通过 |
-| Flutter | flutter analyze --no-pub | 通过，无问题 |
-| Flutter 常规测试 | flutter test --no-pub | 6 项通过，3 项按环境开关跳过 |
-| Flutter 原生核心接入 | GULLIX_NATIVE_SMOKE=1，执行 native_gateway_test.dart | 通过 |
-| Flutter 灯塔接入 | GULLIX_LIGHTHOUSE_SMOKE=1，执行 lighthouse_gateway_test.dart | 通过 |
-| 源码整理 | 检查私钥头、GitHub token、含凭据 URL、异常控制字符及大文件 | 未发现匹配项 |
+分别在 `gullix-source/Gullix-core-main` 和 `gullix-website` 中运行：
 
-## 真实进程测试覆盖
+```powershell
+go test ./...
+go vet ./...
+```
 
-Go 的 TestDesktopTLSAuthAndTCPRoundTrip 验证本地 TLS / gRPC 控制、鉴权、设备信任和 TCP/UDP 服务路径等实际交互，并复现单向授权被拒绝、补齐双方授权后连接成功的流程。
+在 `gullix-windows` 中运行：
 
-Go 的 TestLighthouseIdentityDiscoveryAndFailure 使用临时灯塔和独立身份验证注册、公钥发现、发现角色的服务权限隔离，以及灯塔停止后核心保持运行的状态。
+```powershell
+flutter pub get
+flutter analyze --no-pub
+flutter test --no-pub
+```
 
-Flutter 的两项显式启用测试从 Dart 网关接入真实 Go 核心，检查身份初始化、TLS 证书固定、事件订阅、控制调用及灯塔状态。
+需要时可使用 Flutter SDK 自带的 Dart 执行 `dart analyze --fatal-infos`。若工具链无法处理项目路径中的非 ASCII 字符，选择独立英文目录构建与验证。
 
-## 环境说明
+## 真实核心进程联调
 
-初次在包含中文的工作目录执行 Flutter 静态检查时，Dart LSP 消息解析异常退出。将同一份源码复制到独立英文临时目录后，Flutter 静态检查与全部本地测试通过。Go 测试在上传源码目录执行；Go 真实进程测试与 Flutter 测试在该英文目录执行。
+在 Windows 客户端模块中运行：
 
-依赖按现有 go.sum 和 pubspec.lock 解析，本次没有升级产品依赖版本。Flutter 提示存在更新版本，不影响当前锁定版本测试。
+```powershell
+./scripts/verify-integration.ps1
+$env:GULLIX_NATIVE_SMOKE = '1'
+$env:GULLIX_LIGHTHOUSE_SMOKE = '1'
+flutter test --no-pub test/native_gateway_test.dart test/lighthouse_gateway_test.dart
+```
 
-## 本次未执行
+脚本从源码构建核心与初始化器，使用临时设备身份和本地端口。测试覆盖 TLS 证书校验、控制接口鉴权、设备双方互信、服务数据往返、公钥发现、灯塔角色隔离和灯塔停止后的状态。TUN 检查覆盖配置、双方许可、权限门槛及清理逻辑，测试不以真实虚拟网卡收发 IP 数据。
 
-- 真实生产账号的注册、邮件发送、激活和解绑验收；账号运行测试需要额外启用，并可能创建生产数据。
-- 重新构建 Flutter Windows Release、Inno Setup 安装包，或重新部署官网与灯塔。
-- 跨不同网络、运营商和 NAT 的实机打洞。
-- 创建真实 TUN 虚拟网卡、修改路由或 hosts。
-- 所有托盘、自启动及 GUI 按钮的人工验收。
+直接执行 Go 集成测试时，需将 `GULLIX_TEST_BINARY` 设置为实际核心可执行文件路径；否则相关测试按设计跳过。
 
-这些项目不应因为单元测试通过而视为完成。原有历史截图、生产账号记录、数据库、邮件及运行日志没有上传；必要场景应由维护者在相应部署环境中重新验证。
+## 账号部署验收
+
+账号运行测试需显式设置 `GULLIX_ACCOUNT_SMOKE=1`、`GULLIX_ACCOUNT_QA_FILE` 和 `GULLIX_ACCOUNT_RUNTIME`，再运行 `test/account_activation_test.dart`。它可能访问真实账号服务并创建临时设备绑定，应使用受控测试账号。凭据文件保存在源码库外。
+
+服务器上线应单独检查 HTTPS、真实邮件投递、注册与验证、设备激活、解绑后拒绝后续认证，以及下载文件完整性。跨网络场景需要不同网络中的真实设备；TUN 还需管理员权限、匹配架构的驱动和双机通信验收。
+
+## 0.4.0 源码检查记录
+
+验证日期：2026-11-10。Go 模块在源码目录检查，Flutter 和真实进程联调在英文路径的源码副本中执行。
+
+| 检查 | 结果 |
+| --- | --- |
+| Go 核心测试与 go vet | 通过，包含设备名称、TUN 与隧道新增测试 |
+| 官网服务测试与 go vet | 通过，包含设备命名和迁移测试 |
+| Flutter 依赖解析与静态检查 | 通过，无静态检查问题 |
+| Flutter 常规测试 | 7 项通过；3 项按环境开关跳过 |
+| 核心与初始化器源码构建 | 通过 |
+| Go 真实进程集成测试 | 2 项通过 |
+| Dart 原生网关与灯塔测试 | 显式开启后，2 项通过 |
+| 修改的 PowerShell 构建脚本 | 语法检查通过 |
+
+未在该验证中重新生成安装包、访问生产账号、部署服务、创建真实 TUN 或开展跨 NAT 双机验收。依赖版本保持锁文件约束。

@@ -270,6 +270,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       }
       return CoreSnapshot(
         name: config.data.name,
+        tunEnabled: config.data.tunOn,
         publicKey: config.data.publicKey,
         trusted: Map.of(config.data.whitelist),
         lighthouses: lighthouseStatuses,
@@ -533,6 +534,14 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     final result = await api.getCoreConfig(rpc.GetCoreConfigRequest());
     if (!result.success) throw StateError('无法读取配置');
     final config = result.data.deepCopy()..name = name;
+    _check(await api.updateConfig(rpc.UpdateConfigRequest(data: config)));
+  }
+
+  @override
+  Future<void> setTunEnabled(bool enabled) async {
+    final result = await api.getCoreConfig(rpc.GetCoreConfigRequest());
+    if (!result.success) throw StateError('无法读取配置');
+    final config = result.data.deepCopy()..tunOn = enabled;
     _check(await api.updateConfig(rpc.UpdateConfigRequest(data: config)));
   }
 

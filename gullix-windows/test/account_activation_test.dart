@@ -91,7 +91,10 @@ void main() {
         expect(gateway.accountName, account['username']);
         await gateway.start();
         expect(gateway.ownsProcess, isTrue);
-        expect((await gateway.refresh()).name, 'Windows 安装包认证联调');
+        expect(
+          (await gateway.refresh()).name,
+          'Windows 安装包认证联调#${account['username']}',
+        );
         final bound = await api('/api/me');
         final devices = bound['devices'] as List;
         expect(devices, hasLength(1));

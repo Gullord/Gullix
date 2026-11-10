@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"core/auth"
+	"core/devicename"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,6 +23,7 @@ import (
 var PortalURL = "https://2t2t.top"
 
 type Status struct {
+	Name        string `json:"name"`
 	Username    string `json:"username"`
 	PublicKey   string `json:"publicKey"`
 	ActivatedAt string `json:"activatedAt"`
@@ -156,6 +158,11 @@ func (c *Client) Activate(ctx context.Context, dir, key string) (*Status, error)
 	if err = os.Rename(temp, path); err != nil {
 		return nil, err
 	}
+	if result.Name != "" {
+		if err = devicename.Save(dir, result.Name); err != nil {
+			return nil, fmt.Errorf("绑定成功，但设备名称保存失败: %w", err)
+		}
+	}
 	return &result.Status, nil
 }
 
@@ -168,7 +175,7 @@ func (c *Client) Check(ctx context.Context, dir string) (*Status, error) {
 	if json.Unmarshal(data, &cred) != nil || len(cred.Token) != 64 {
 		return nil, errors.New("设备激活凭据无效，请重新导入激活 Key")
 	}
-	pub, priv, _, err := identity(dir)
+	pub, priv, name, err := identity(dir)
 	if err != nil {
 		return nil, err
 	}
@@ -184,11 +191,16 @@ func (c *Client) Check(ctx context.Context, dir string) (*Status, error) {
 		return nil, err
 	}
 	var result Status
-	if err = c.post(ctx, "/api/device/validate", map[string]string{"token": cred.Token, "publicKey": pub, "challengeId": ch.ID, "signature": signature}, &result); err != nil {
+	if err = c.post(ctx, "/api/device/validate", map[string]string{"token": cred.Token, "publicKey": pub, "name": name, "challengeId": ch.ID, "signature": signature}, &result); err != nil {
 		return nil, err
 	}
 	if result.PublicKey != pub {
 		return nil, errors.New("设备认证响应与本机身份不匹配")
+	}
+	if result.Name != "" {
+		if err = devicename.Save(dir, result.Name); err != nil {
+			return nil, fmt.Errorf("设备名称保存失败: %w", err)
+		}
 	}
 	return &result, nil
 }

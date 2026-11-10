@@ -148,8 +148,8 @@ extension _Dialogs on _GullixShellState {
     final value = await inputDialog(
       '为这台电脑命名',
       '设备名称',
-      '我的 Windows 电脑',
-      helper: '将在本机创建独立的 Ed25519 身份。私钥只保存在本地数据目录中。',
+      '我的Windows电脑',
+      helper: '激活后自动追加官网用户名标签，例如“我的Windows电脑#panda”。同账号同名设备还会追加短设备标识。私钥只保存在本地。',
       validate: validName,
     );
     if (value != null) {
@@ -182,7 +182,8 @@ extension _Dialogs on _GullixShellState {
       s.trim() != s ||
           s.isEmpty ||
           s == 'null' ||
-          RegExp(r'[|\r\n\x00=\[\];#]').hasMatch(s)
+          s.runes.length > 64 ||
+          RegExp(r'[|\r\n\x00=\[\];]').hasMatch(s)
       ? '名称不能为空或包含协议、配置分隔符'
       : null;
   String? validPort(String s) {
@@ -268,7 +269,7 @@ extension _Dialogs on _GullixShellState {
       '修改设备名称',
       '设备名称',
       c.snapshot.name,
-      helper: '保存后需要重启核心，新名称才会生效。',
+      helper: '保存后重启核心生效。官网认证会自动追加你的用户名标签，无需手动填写 # 后的内容。',
       validate: validName,
     );
     if (value != null) {
@@ -449,7 +450,11 @@ extension _Dialogs on _GullixShellState {
               ),
               const SizedBox(height: 10),
               Text(
-                d.tun.isEmpty ? '当前未分配虚拟网卡地址' : '虚拟地址：${d.tun}',
+                !c.snapshot.tunEnabled
+                    ? '请先在设置中开启 TUN 模式组网；双方都需开启'
+                    : d.tun.isEmpty
+                    ? '已允许组网，等待双方就绪；当前尚未分配虚拟地址'
+                    : '虚拟地址：${d.tun}',
                 style: const TextStyle(fontSize: 12),
               ),
               const SizedBox(height: 9),
@@ -459,7 +464,7 @@ extension _Dialogs on _GullixShellState {
               ),
               const SizedBox(height: 15),
               OutlinedButton.icon(
-                onPressed: d.online && d.tun.isEmpty
+                onPressed: d.online && d.tun.isEmpty && c.snapshot.tunEnabled
                     ? () {
                         Navigator.pop(ctx);
                         confirmAction(
@@ -823,6 +828,115 @@ extension _Dialogs on _GullixShellState {
     );
   }
 
+  Future<void> toggleTun(bool enabled) async {
+    if (enabled) {
+      await confirmAction(
+        '开启 TUN 模式组网？',
+        '双方必须先互相信任、建立设备连接，并在各自设置中开启 TUN。Windows 核心需要管理员权限和 Wintun。开启后系统自动协商虚拟网卡、路由及本地解析；开关打开不代表虚拟网络已建立，请以设备详情中的虚拟地址为准。',
+        () => c.gateway.setTunEnabled(true),
+        '已允许 TUN 组网，双方就绪后自动协商',
+      );
+    } else {
+      await perform(
+        () => c.gateway.setTunEnabled(false),
+        success: '已关闭 TUN 组网；设备连接和普通服务转发继续保持',
+      );
+    }
+  }
+
+  Future<void> addTrustedNode() async {
+    final key = TextEditingController(), label = TextEditingController();
+    final form = GlobalKey<FormState>();
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('添加信任节点'),
+        content: SizedBox(
+          width: 500,
+          child: SingleChildScrollView(
+            child: Form(
+              key: form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '第 1 步：在这里保存对方的完整设备公钥。\n第 2 步：把你的公钥交给对方，让对方也添加信任。\n第 3 步：双方完成后，再通过公钥发现或地址连接。',
+                    style: TextStyle(fontSize: 12, height: 1.8),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: key,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: '对方设备公钥',
+                      hintText: '64 位十六进制公钥，非 GX1 激活 Key',
+                    ),
+                    validator: (v) {
+                      final k = (v ?? '').trim().toLowerCase();
+                      if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(k)) {
+                        return '请输入完整的 64 位设备公钥';
+                      }
+                      if (k == c.snapshot.publicKey) return '请添加对方的公钥，不能添加本机';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: label,
+                    decoration: const InputDecoration(
+                      labelText: '节点备注（可选）',
+                      hintText: '例如：panda 的笔记本',
+                    ),
+                    validator: (v) =>
+                        RegExp(r'[\r\n\x00=]').hasMatch(v ?? '') ||
+                            (v ?? '').startsWith('@lighthouse:')
+                        ? '备注包含无效或保留内容'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton.icon(
+                    onPressed: c.snapshot.publicKey.isEmpty
+                        ? null
+                        : () => copy(c.snapshot.publicKey, '本机公钥，请交给对方添加信任'),
+                    icon: const Icon(Icons.copy, size: 16),
+                    label: const Text('复制本机公钥给对方'),
+                  ),
+                  const Text(
+                    '这里只保存本机信任，不会自动连接，也不能替对方授权。',
+                    style: TextStyle(fontSize: 12, height: 1.7),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(ctx, true);
+            },
+            child: const Text('添加信任'),
+          ),
+        ],
+      ),
+    );
+    if (result == true) {
+      await perform(
+        () => c.gateway.trust(key.text.trim().toLowerCase(), label.text.trim()),
+        success: '已添加本机信任。请让对方也添加你的公钥，然后再连接',
+      );
+    }
+    Future<void>.delayed(const Duration(milliseconds: 400), () {
+      key.dispose();
+      label.dispose();
+    });
+  }
+
   Future<void> trustList() async {
     await showDialog<void>(
       context: context,
@@ -838,7 +952,7 @@ extension _Dialogs on _GullixShellState {
                 if (c.snapshot.trustedDevices.isEmpty)
                   empty(
                     '尚未添加信任设备',
-                    '添加设备时输入对方公钥，即可授权连接。',
+                    '先添加对方公钥，再让对方添加本机公钥；双方完成信任后才能通信。',
                     Icons.verified_user_outlined,
                   ),
                 for (final entry in c.snapshot.trustedDevices.entries)
@@ -870,6 +984,11 @@ extension _Dialogs on _GullixShellState {
           ),
         ),
         actions: [
+          FilledButton.icon(
+            onPressed: c.connected && !c.busy ? addTrustedNode : null,
+            icon: const Icon(Icons.add, size: 16),
+            label: const Text('添加信任节点'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('关闭'),

@@ -4,7 +4,7 @@
 
 Gullix 将 Go 网络核心、Flutter Windows 客户端和官网账号服务组织在同一仓库。用户可以为设备创建独立身份，完成账号激活，在双方授权后建立节点连接，并将本机 TCP/UDP 服务提供给可信设备。灯塔负责节点发现与连接引导，设备业务数据通过建立的节点链路传输。
 
-本仓库保存项目当前可维护的源码版本。Windows 客户端版本为 **0.3.1+4**，文档整理日期为 **2026-11-09**。功能描述以当前源码和可复现测试为准。
+Windows 客户端当前版本为 **0.4.0+5**。项目包含网络核心、桌面客户端和账号服务，适合在具备相应开发环境的 Windows 或 Linux 系统上构建和部署。
 
 ## 目录导航
 
@@ -17,6 +17,8 @@ Gullix 将 Go 网络核心、Flutter Windows 客户端和官网账号服务组�
 - [测试与验证](#测试与验证)
 - [安全与数据管理](#安全与数据管理)
 - [当前限制与后续方向](#当前限制与后续方向)
+
+开发环境约定见 [开发指南](CONTRIBUTING.md)，版本变化见 [版本记录](CHANGELOG.md)。
 
 ## 项目定位与实现范围
 
@@ -32,7 +34,7 @@ Gullix 将 Go 网络核心、Flutter Windows 客户端和官网账号服务组�
 | Windows 桌面端 | 真实核心接入、设备与服务管理、状态、主题、托盘和自启动设置 |
 | 官网账号 | 注册、登录、邮箱验证、激活 Key、设备绑定与解绑 |
 | 灯塔 | 固定公钥校验、发现服务、候选池探测、稳定性评分与切换策略 |
-| 虚拟组网 | 核心包含 TUN 实现，桌面端提供入口；需要平台权限与运行验证 |
+| 虚拟组网 | 双方信任并启用 TUN 后协商连接；需要管理员权限、Wintun 和实际网络环境验证 |
 | Linux | Go 核心、TUI、官网服务与灯塔部署代码；没有完整 Linux 桌面激活客户端 |
 | 嵌入式硬件 | 规划基于全志 V3s 的独立节点；本仓库不包含硬件设计与完整固件 |
 | 企业认证与贡献积分 | 后续规划，当前没有完整实现 |
@@ -80,6 +82,7 @@ flowchart TB
 
 - 创建设备身份，选择并接入已有数据目录。
 - 使用设备公钥建立信任，支持“仅授权，等待对方”。
+- 账号服务为设备分配带用户名标签的显示名，设备认证与寻址仍使用公钥。
 - 使用可达地址或灯塔公钥发现发起连接。
 - 查看设备详情、连接状态，执行收藏、重连、断开和移除。
 - 保留双方授权要求；官网激活 Key 与设备公钥承担不同职责。
@@ -96,6 +99,7 @@ flowchart TB
 - 总览展示核心状态、在线设备、转发服务、UDP 收发速率与最近活动。
 - 区分本地核心状态与灯塔发现服务状态。
 - 提供浅色、深色和跟随系统主题。
+- 在设置中控制 TUN 组网；设备双方均需启用，灯塔不参与设备虚拟组网。
 - 支持设备名称设置、诊断记录、托盘与 Windows 自启动配置。
 - 关闭窗口默认进入托盘；从托盘退出时停止客户端启动的核心。
 
@@ -126,7 +130,7 @@ Gullix/
 ├── THIRD_PARTY_NOTICES.md              # 来源与第三方说明
 ├── docs/
 │   ├── ARCHITECTURE.md                 # 架构、身份与连接流程
-│   └── VERIFICATION.md                 # 本次上传前验证范围与结果
+│   └── VERIFICATION.md                 # 测试方法与验证记录
 ├── gullix-source/Gullix-core-main/
 │   ├── main.go                        # 常驻核心入口
 │   ├── cmd/main.go                    # 终端界面入口
@@ -209,7 +213,7 @@ cd gullix-source/Gullix-core-main
 New-Item -ItemType Directory -Path dist -Force
 go build -trimpath -o dist/gullix-core.exe .
 go build -trimpath -o dist/gullix-init.exe ./cmd/init
-./dist/gullix-init.exe --dir 'D:/GullixData/node-a' --name '我的电脑'
+./dist/gullix-init.exe --dir (Join-Path $HOME 'GullixData/node-a') --name '我的电脑'
 ~~~
 
 初始化完成后，将核心程序放到可执行位置，并以生成的数据目录为工作目录运行。直接运行核心需要已有 config/core.ini；配置模板中的空密钥不能直接使用。独立核心的账号校验行为与桌面端启动前校验有区别，详见架构文档。
@@ -228,10 +232,10 @@ cd gullix-windows
 工作目录包含中文时，可使用独立英文目录暂存构建：
 
 ~~~powershell
-./scripts/build-release-ascii.ps1 -BuildRoot 'D:/GullixRelease' -Flutter 'C:/path/to/flutter/bin/flutter.bat'
+./scripts/build-release-ascii.ps1 -BuildRoot 'C:/GullixBuild' -Flutter 'C:/path/to/flutter/bin/flutter.bat'
 ~~~
 
-源码库排除了预编译 EXE、DLL、安装包与缓存。若需要 TUN 功能，应另行准备与目标架构匹配的 Wintun DLL，放到核心目录中的 wintun.dll，使打包脚本将它复制到 runtime。使用时保留相应发行许可。
+选择一个现有磁盘上的独立英文路径作为 `-BuildRoot`；Flutter 在 PATH 中时可省略 `-Flutter`。源码库排除了预编译 EXE、DLL、安装包与缓存。若需要 TUN 功能，应另行准备与目标架构匹配的 Wintun DLL，放到核心目录中的 wintun.dll，使打包脚本将它复制到 runtime。使用时保留相应发行许可。
 
 ### Linux 官网服务
 
@@ -272,7 +276,7 @@ flutter test
 
 Windows 原生集成测试与灯塔测试需要分别启用 GULLIX_NATIVE_SMOKE=1 和 GULLIX_LIGHTHOUSE_SMOKE=1，测试会创建临时身份并运行真实核心进程。Go 进程集成测试由 GULLIX_TEST_BINARY 指定核心程序。默认 go test 不能替代这些显式启用的进程测试。
 
-本次整理的实际检查结果、跳过项与环境限制见 [上传前验证记录](docs/VERIFICATION.md)。
+测试范围、运行方式和验证限制见 [验证记录](docs/VERIFICATION.md)。
 
 ## 安全与数据管理
 
@@ -295,7 +299,7 @@ Windows 原生集成测试与灯塔测试需要分别启用 GULLIX_NATIVE_SMOKE=
 4. 官网设备解绑影响后续认证，已经运行的核心没有实时踢下线。
 5. Windows 安装包签名、完整人工桌面验收及更多环境兼容性仍可完善。
 6. 企业节点认证、贡献积分与激励规则处于规划阶段。
-7. 全志 V3s 硬件节点、电路设计、U-Boot、内核和 rootfs 不在本源码快照内，后续可作为独立模块补充。
+7. 全志 V3s 硬件节点、电路设计、U-Boot、内核和 rootfs 不在本仓库中，后续可作为独立模块补充。
 8. Linux 核心与灯塔已有部署路径，完整 Linux 设备激活产品流程尚未提供。
 
 ## 许可证与来源

@@ -161,9 +161,9 @@ func (j *jettyControlServer) DoTunMode(ctx context.Context, r *jetty_grpc.BaseRe
 		return &jetty_grpc.BaseRespown{Success: false}, nil
 	}
 
-	logger.Sugar.Infof("双方tun开关: %v %v", r.Success, NatInfoMgr.Config.Tun.On)
+	logger.Sugar.Infof("双方tun开关: %v %v", r.Success, NatInfoMgr.Config.TunEnabled())
 
-	if j.discoveryOnly() || !r.Success || !NatInfoMgr.Config.Tun.On {
+	if j.discoveryOnly() || !r.Success || !NatInfoMgr.Config.TunEnabled() {
 		return &jetty_grpc.BaseRespown{Success: false}, nil
 	}
 
@@ -174,7 +174,7 @@ func (j *jettyControlServer) DoTunMode(ctx context.Context, r *jetty_grpc.BaseRe
 func (j *jettyControlServer) StartTunMode(ctx context.Context,
 	r *jetty_grpc.DateStreamRespown) (*jetty_grpc.StartTunModeRespown, error) {
 
-	if j.discoveryOnly() || !NatInfoMgr.Config.Tun.On {
+	if j.discoveryOnly() || !NatInfoMgr.Config.TunEnabled() {
 		return nil, errors.New("未开启TUN模式")
 	}
 
@@ -184,12 +184,15 @@ func (j *jettyControlServer) StartTunMode(ctx context.Context,
 
 	NatInfoMgr.tunMu.Lock()
 	defer NatInfoMgr.tunMu.Unlock()
+	if !NatInfoMgr.Config.TunEnabled() {
+		return nil, errors.New("本机已关闭 TUN 组网")
+	}
 
 	pool, cidr, gateway, err := FindAvailableIPPool(supernetCIDR, poolPrefix, NatInfoMgr.GetOccupiedIP())
 	if err != nil {
 		return nil, errors.New("IPPool创建失败")
 	}
-	clientID := info.GetName()
+	clientID := info.tunHostName()
 
 	ip, err := pool.Acquire(clientID)
 	if err != nil {
@@ -203,7 +206,7 @@ func (j *jettyControlServer) StartTunMode(ctx context.Context,
 	}
 
 	ctx2, cancel2 := context.WithCancel(info.ctx)
-	dev, err := tun.OpenTun(ctx2, info.Name, gateway.String(), cidr)
+	dev, err := tun.OpenTun(ctx2, clientID, gateway.String(), cidr)
 	if err != nil {
 		pool.Release(clientID)
 		cancel2()
@@ -223,13 +226,17 @@ func (j *jettyControlServer) StartTunMode(ctx context.Context,
 
 	ctx3, cancel3 := context.WithCancel(ctx2)
 	go func() {
+		defer cancel2()
+		defer cancel3()
 		if err := tunnel.Pipe(ctx3, dev, stream); err != nil {
-			cancel3()
 			logger.Sugar.Warnf("tun copy err: %s", err)
 		}
 	}()
 	go func() {
 		<-ctx3.Done()
+		_ = dev.Close()
+		stream.CancelRead(0)
+		stream.CancelWrite(0)
 		pool.Release(clientID)
 		_ = tun.RemoveHost(clientID)
 		SendNewCoreMsgCh(CoreMsg{Level: 1, Msg: fmt.Sprintf("已与 %s 断开组网", clientID)})

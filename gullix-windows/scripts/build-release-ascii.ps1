@@ -1,13 +1,14 @@
-param([string]$BuildRoot = 'D:\GullixReleaseClean', [string]$Flutter = 'flutter')
+param([string]$BuildRoot = (Join-Path ([IO.Path]::GetTempPath()) ('GullixRelease-' + [guid]::NewGuid().ToString('N'))), [string]$Flutter = 'flutter')
 $ErrorActionPreference = 'Stop'
 $workspace = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $BuildRoot = [IO.Path]::GetFullPath($BuildRoot)
-if (-not (Get-Command $Flutter -ErrorAction SilentlyContinue)) {
-  $savedSDK = Join-Path $workspace 'analysis-evidence\flutter-sdk-path.txt'
-  if (Test-Path -LiteralPath $savedSDK) { $Flutter = Join-Path ((Get-Content -LiteralPath $savedSDK -Raw).Trim()) 'bin\flutter.bat' }
-}
 if (-not (Get-Command $Flutter -ErrorAction SilentlyContinue)) { throw 'Flutter SDK not found; pass -Flutter with flutter.bat path.' }
 if ($BuildRoot -match '[^\x00-\x7F]' -or $BuildRoot.TrimEnd('\') -eq [IO.Path]::GetPathRoot($BuildRoot).TrimEnd('\')) { throw 'Choose a dedicated ASCII build directory, not a drive root.' }
+$sourcePrefix = $workspace.TrimEnd('\') + '\'
+$buildPrefix = $BuildRoot.TrimEnd('\') + '\'
+if ($buildPrefix.StartsWith($sourcePrefix, [StringComparison]::OrdinalIgnoreCase) -or $sourcePrefix.StartsWith($buildPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+  throw 'BuildRoot must be outside the source workspace and must not contain it.'
+}
 New-Item -ItemType Directory -Path $BuildRoot -Force | Out-Null
 foreach ($relative in @('gullix-windows', 'gullix-source\Gullix-core-main')) {
   $source = Join-Path $workspace $relative

@@ -4,6 +4,7 @@ import (
 	"context"
 	"core/core_grpc"
 	JettyNat "core/jetty_nat"
+	"core/tun"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -55,17 +56,29 @@ func (s *CoreGrpcServer) UpdateConfig(ctx context.Context, r *core_grpc.UpdateCo
 	if r.Data == nil {
 		return nil, status.Error(codes.InvalidArgument, "缺少配置")
 	}
-	// Desktop v1 permits device-name changes only, rather than silently ignoring fields.
+	// Permit only the display name and the explicit TUN consent switch.
 	current := s.coreMgr.GetConfig().DTO()
 	candidate := proto.Clone(r.Data).(*core_grpc.AppConfigDTO)
 	candidateName := candidate.Name
 	candidate.Name = current.Name
+	candidate.TunOn = current.TunOn
 	defer func() { candidate.Name = candidateName }()
 	if !proto.Equal(candidate, current) {
-		return nil, status.Error(codes.InvalidArgument, "此版本仅支持修改设备名称；其他配置请关闭核心后编辑配置文件")
+		return nil, status.Error(codes.InvalidArgument, "仅支持修改设备名称和 TUN 组网开关；其他字段不可修改")
 	}
-	if err := JettyNat.SaveDesktopName(candidateName); err != nil {
+	if r.Data.TunOn && !current.TunOn && !tun.IsAdmin() {
+		return nil, status.Error(codes.FailedPrecondition, "开启 TUN 组网需要管理员权限。请先停止核心，退出并以管理员身份运行 Gullix，然后启动核心并开启此开关")
+	}
+	on := r.Data.TunOn
+	savedName := candidateName
+	if savedName == current.Name {
+		savedName = ""
+	} // Preserve a rename awaiting restart.
+	if err := JettyNat.SaveDesktopSettings(savedName, &on); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-	return &core_grpc.BaseResponse{Success: true, Message: "已保存，重启核心后生效"}, nil
+	if on != current.TunOn {
+		s.coreMgr.ApplyTunEnabled(on)
+	}
+	return &core_grpc.BaseResponse{Success: true, Message: "TUN 开关已生效；名称修改在重启核心后生效"}, nil
 }

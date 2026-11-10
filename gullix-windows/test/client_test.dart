@@ -130,4 +130,59 @@ void main() {
       await tester.runAsync(c.shutdown);
     },
   );
+  testWidgets(
+    'independent trust form and TUN consent are explicit and reversible',
+    (tester) async {
+      tester.view.physicalSize = const Size(960, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final c = AppController(DemoGateway());
+      addTearDown(c.shutdown);
+      await c.initialize();
+      await tester.pumpWidget(GullixApp(controller: c));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('设备').first);
+      await tester.pumpAndSettle();
+      expect(find.text('先互相信任，再开始连接'), findsOneWidget);
+      final count = c.snapshot.devices.length;
+      await tester.tap(find.text('添加信任节点').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, 'GX1-invalid');
+      await tester.tap(find.text('添加信任'));
+      await tester.pumpAndSettle();
+      expect(find.text('请输入完整的 64 位设备公钥'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).first, 'c' * 64);
+      await tester.enterText(find.byType(TextFormField).at(1), 'panda 的笔记本');
+      await tester.tap(find.text('添加信任'));
+      await tester.pumpAndSettle();
+      expect(c.snapshot.trusted['c' * 64], 'panda 的笔记本');
+      expect(c.snapshot.devices.length, count);
+      await tester.tap(find.byTooltip('设置').first);
+      await tester.pumpAndSettle();
+      final switchFinder = find.descendant(
+        of: find
+            .ancestor(of: find.text('TUN 模式组网'), matching: find.byType(Row))
+            .first,
+        matching: find.byType(Switch),
+      );
+      await tester.ensureVisible(switchFinder);
+      await tester.tap(switchFinder);
+      await tester.pumpAndSettle();
+      expect(find.text('开启 TUN 模式组网？'), findsOneWidget);
+      expect(c.snapshot.tunEnabled, isFalse);
+      await tester.tap(find.text('确认'));
+      await tester.pumpAndSettle();
+      expect(c.snapshot.tunEnabled, isTrue);
+      expect(c.snapshot.devices.every((d) => d.tun.isEmpty), isTrue);
+      await tester.ensureVisible(switchFinder);
+      await tester.tap(switchFinder);
+      await tester.pumpAndSettle();
+      expect(c.snapshot.tunEnabled, isFalse);
+      expect(c.snapshot.devices.length, count);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(c.shutdown);
+    },
+  );
 }

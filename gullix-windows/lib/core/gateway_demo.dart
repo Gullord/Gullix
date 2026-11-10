@@ -10,7 +10,8 @@ class DemoGateway implements CoreGateway {
   final _random = Random(8);
   Timer? _timer;
   bool _running = true;
-  String _name = '我的 Windows 电脑';
+  String _name = '我的Windows电脑#panda';
+  bool _tunEnabled = false;
   final _devices = <Device>[
     Device(
       name: '家里的 NAS',
@@ -85,6 +86,7 @@ class DemoGateway implements CoreGateway {
     if (!_running) throw StateError('演示核心已停止');
     return CoreSnapshot(
       name: _name,
+      tunEnabled: _tunEnabled,
       publicKey: 'd' * 64,
       devices: List.of(_devices),
       published: List.of(_published),
@@ -216,6 +218,25 @@ class DemoGateway implements CoreGateway {
     _active.removeWhere(
       (s) => (s.deviceKey == device || s.device == device) && s.name == name,
     );
+  }
+
+  @override
+  Future<void> setTunEnabled(bool enabled) async {
+    _tunEnabled = enabled;
+    if (!enabled) {
+      for (var i = 0; i < _devices.length; i++) {
+        final d = _devices[i];
+        _devices[i] = Device(
+          name: d.name,
+          key: d.key,
+          address: d.address,
+          status: d.status,
+          services: d.services,
+          since: d.since,
+        );
+      }
+    }
+    _event(enabled ? '已允许 TUN 组网，等待双方开启' : '已关闭 TUN 组网');
   }
 
   @override

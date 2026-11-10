@@ -3,13 +3,13 @@ package desktopinit
 
 import (
 	"core/auth"
+	"core/devicename"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 )
 
 type Result struct {
@@ -18,7 +18,7 @@ type Result struct {
 }
 
 func Create(dir, name string) (*Result, error) {
-	if strings.TrimSpace(name) != name || name == "" || name == "null" || strings.ContainsAny(name, "|\r\n\x00=[];#") {
+	if !devicename.Valid(name) {
 		return nil, errors.New("设备名称无效")
 	}
 	abs, err := filepath.Abs(dir)

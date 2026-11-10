@@ -2,13 +2,6 @@ param([string]$Flutter = 'flutter', [string]$Go = 'go', [string]$InstallerCompil
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $flutterCommand = Get-Command $Flutter -ErrorAction SilentlyContinue
-if (-not $flutterCommand) {
-  $savedSDK = Join-Path $projectRoot '..\analysis-evidence\flutter-sdk-path.txt'
-  if (Test-Path -LiteralPath $savedSDK) {
-    $Flutter = Join-Path ((Get-Content -LiteralPath $savedSDK -Raw).Trim()) 'bin\flutter.bat'
-    $flutterCommand = Get-Command $Flutter -ErrorAction SilentlyContinue
-  }
-}
 if (-not $flutterCommand) { throw 'Flutter SDK not found; pass -Flutter with flutter.bat path.' }
 $Flutter = $flutterCommand.Source
 $dart = Join-Path (Split-Path $Flutter -Parent) 'cache\dart-sdk\bin\dart.exe'
@@ -20,7 +13,7 @@ Push-Location $projectRoot
 try {
   & $Flutter pub get
   if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed' }
-  # Use Dart directly; flutter analyze's LSP transport fails with this SDK on this host.
+  # Analyze through Dart directly to avoid depending on the Flutter LSP transport.
   & $dart analyze --fatal-infos
   if ($LASTEXITCODE -ne 0) { throw 'Analysis failed' }
   & $Flutter test --no-pub

@@ -5,6 +5,7 @@ import (
 	"context"
 	pb "core/core_grpc"
 	"core/desktopinit"
+	"core/tun"
 	"crypto/tls"
 	"crypto/x509"
 	"google.golang.org/grpc"
@@ -69,8 +70,9 @@ func startNode(t *testing.T, binary, name string, customize ...func(*ini.File)) 
 		t.Fatal(e)
 	}
 	cmd := exec.Command(binary, "--data-dir", dir, "--no-pause")
-	var diagnostics bytes.Buffer
+	var diagnostics, output bytes.Buffer
 	cmd.Stderr = &diagnostics
+	cmd.Stdout = &output
 	if e = cmd.Start(); e != nil {
 		t.Fatal(e)
 	}
@@ -84,6 +86,11 @@ func startNode(t *testing.T, binary, name string, customize ...func(*ini.File)) 
 		cmd.Process.Kill()
 		if t.Failed() {
 			t.Logf("%s stderr: %s", name, diagnostics.String())
+			for _, line := range strings.Split(output.String(), "\n") {
+				if strings.Contains(line, "Control stream") || strings.Contains(line, "反向") || strings.Contains(line, "Accept Info") || strings.Contains(line, "StartControlStream") {
+					t.Logf("%s handshake: %s", name, line)
+				}
+			}
 		}
 	})
 	pass := config.Section("KeyConfig").Key("PassKey").String()
@@ -127,8 +134,8 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	if binary == "" {
 		t.Skip("set GULLIX_TEST_BINARY to run real two-process integration")
 	}
-	a := startNode(t, binary, "设备A")
-	b := startNode(t, binary, "设备B")
+	a := startNode(t, binary, "Windows电脑#panda")
+	b := startNode(t, binary, "Windows电脑#koala")
 	// Real TLS channels trust only the certificate exported by each process.
 	stream, e := a.api.SubscribeCurrentSpeed(context.Background(), &pb.SubscribeConnectRequest{})
 	if e == nil {
@@ -146,6 +153,37 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	if _, e = speed.Recv(); e != nil {
 		t.Fatal(e)
 	}
+	// No peers yet: this exercises persisted consent and RPC boundaries without
+	// creating a TUN interface, changing routes, or touching the hosts file.
+	settings, err := a.api.GetCoreConfig(a.ctx, &pb.GetCoreConfigRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings.Data.TunOn = true
+	_, err = a.api.UpdateConfig(a.ctx, &pb.UpdateConfigRequest{Data: settings.Data})
+	if tun.IsAdmin() {
+		if err != nil {
+			t.Fatal(err)
+		}
+	} else if status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("missing elevation gate: %v", err)
+	}
+	settings, err = a.api.GetCoreConfig(a.ctx, &pb.GetCoreConfigRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.Data.TunOn != tun.IsAdmin() {
+		t.Fatal("TUN consent not reflected")
+	}
+	settings.Data.TunOn = false
+	settings.Data.Name = "Windows电脑#integration"
+	updated, err := a.api.UpdateConfig(a.ctx, &pb.UpdateConfigRequest{Data: settings.Data})
+	must(t, updated, err)
+	settings, err = a.api.GetCoreConfig(a.ctx, &pb.GetCoreConfigRequest{})
+	if err != nil || settings.Data.TunOn {
+		t.Fatal("TUN disable failed", err)
+	}
+	t.Log("TUN settings RPC and privilege gate passed without network configuration changes")
 	r, e := a.api.TrustPeer(a.ctx, &pb.TrustPeerRequest{PublicKey: b.pub, Label: "B"})
 	must(t, r, e)
 	_, denied := a.api.DirectConnect(a.ctx, &pb.DirectConnectRequest{Addr: b.udp})

@@ -4,6 +4,7 @@ $PSNativeCommandUseErrorActionPreference = $true
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $coreRoot = [IO.Path]::GetFullPath((Join-Path $projectRoot '..\gullix-source\Gullix-core-main'))
 if (-not (Test-Path -LiteralPath (Join-Path $coreRoot 'go.mod'))) { throw "Core source not found: $coreRoot" }
+New-Item -ItemType Directory -Path (Join-Path $projectRoot 'runtime') -Force | Out-Null
 Push-Location $coreRoot
 try {
   & $Go test ./...

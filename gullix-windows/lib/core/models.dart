@@ -74,8 +74,10 @@ class CoreSnapshot {
     this.active = const [],
     this.trusted = const {},
     this.lighthouses = const [],
+    this.tunEnabled = false,
   });
   final String name, publicKey;
+  final bool tunEnabled;
   final List<Device> devices;
   final List<PublishedService> published;
   final List<ActiveService> active;
@@ -129,6 +131,7 @@ abstract class CoreGateway {
   Future<void> openService(String device, String name, String address);
   Future<void> closeService(String device, String name);
   Future<void> saveName(String name);
+  Future<void> setTunEnabled(bool enabled);
   Future<void> dispose();
 }
 

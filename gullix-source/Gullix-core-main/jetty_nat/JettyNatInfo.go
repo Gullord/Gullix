@@ -36,10 +36,12 @@ import (
 )
 
 type Info struct {
-	Status    string
-	Mod       int
-	Name      string
-	PublicKey string
+	tunSetupMu     sync.Mutex
+	lastTunAttempt time.Time
+	Status         string
+	Mod            int
+	Name           string
+	PublicKey      string
 
 	master *Info
 
@@ -122,7 +124,7 @@ func (info *Info) ToDTO() *core_grpc.InfoDTO {
 	}
 
 	tunAddrStr := ""
-	if info.tun != nil {
+	if info.tun != nil && info.tun.ctx.Err() == nil {
 		tunAddrStr = info.tun.tunAddr
 	}
 
@@ -234,9 +236,7 @@ func (info *Info) Remove() error {
 }
 
 func (info *Info) Close() error {
-	if info.tun != nil {
-		info.tun.Close()
-	}
+	info.StopTun()
 
 	err := info.quic.Conn.CloseWithError(0, "close")
 	if err != nil {
@@ -261,6 +261,7 @@ func (info *Info) watchConn(conn *quic.Conn) {
 				info.SetStatus("Offline")
 				return
 			case <-ticker.C:
+				go info.tryAutoTun()
 				reqc := make(chan bool, 1)
 				errc := make(chan error, 1)
 				go func() {
@@ -502,20 +503,28 @@ func (info *Info) Reconnect() error {
 
 // StartTunMode 和用户开启一个网段的组网
 func (info *Info) StartTunMode() error {
-	ctx := info.ctx
-
-	resp, err := info.grpcClient.DoTunMode(ctx,
-		&jetty_grpc.BaseRespown{Success: NatInfoMgr.Config.Tun.On})
+	info.tunSetupMu.Lock()
+	defer info.tunSetupMu.Unlock()
+	info.mu.Lock()
+	active := info.tun != nil && info.tun.ctx.Err() == nil
+	info.mu.Unlock()
+	if active {
+		return nil
+	}
+	_, cancelProbe, err := info.withTunProbe()
 	if err != nil {
 		return err
 	}
-	if !resp.Success {
-		return errors.New("未同时开启 tun 模式")
-	}
-	PeerName := info.GetName()
+	cancelProbe()
+	ctx := info.ctx
+
+	PeerName := info.tunHostName()
 
 	NatInfoMgr.tunMu.Lock()
 	defer NatInfoMgr.tunMu.Unlock()
+	if !NatInfoMgr.Config.TunEnabled() {
+		return errors.New("本机已关闭 TUN 组网")
+	}
 
 	stream, u, err := info.OpenDataStream()
 	if err != nil {
@@ -523,8 +532,18 @@ func (info *Info) StartTunMode() error {
 	}
 
 	ctx2, cancel := context.WithCancel(ctx)
+	committed := false
+	defer func() {
+		if !committed {
+			cancel()
+			stream.CancelRead(0)
+			stream.CancelWrite(0)
+		}
+	}()
 
-	ipResp, err := info.grpcClient.StartTunMode(ctx2,
+	setupCtx, setupCancel := context.WithTimeout(ctx2, 15*time.Second)
+	defer setupCancel()
+	ipResp, err := info.grpcClient.StartTunMode(setupCtx,
 		&jetty_grpc.DateStreamRespown{Id: u})
 	if err != nil {
 		cancel()
@@ -575,6 +594,7 @@ func (info *Info) StartTunMode() error {
 	}
 
 	NatInfoMgr.AddOccupiedIP(ctx2, ipNet)
+	committed = true
 	info.SetTun(Tun{
 		tunAddr: clientIP,
 		dev:     &dev,
@@ -594,4 +614,9 @@ func (info *Info) SetTun(tun2 Tun) {
 
 func (t *Tun) Close() {
 	t.cancel()
+	if t.stream != nil {
+		t.stream.CancelRead(0)
+		t.stream.CancelWrite(0)
+		_ = t.stream.Close()
+	}
 }

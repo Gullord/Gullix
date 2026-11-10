@@ -1,10 +1,12 @@
 package JettyNat
 
 import (
+	"core/devicename"
 	"encoding/hex"
 	"errors"
 	"gopkg.in/ini.v1"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -44,7 +46,14 @@ func (a *AppConfig) TrustPeer(key, label string, remove bool) error {
 // SaveDesktopName deliberately updates only the displayed name. Identity, IPC keys,
 // lighthouse and unknown INI fields are preserved; it takes effect on next startup.
 func SaveDesktopName(name string) error {
-	if strings.TrimSpace(name) != name || name == "" || name == "null" || strings.ContainsAny(name, "|\r\n\x00=[];#") {
+	if !devicename.Valid(name) {
+		return errors.New("设备名称无效")
+	}
+	return SaveDesktopSettings(name, nil)
+}
+
+func SaveDesktopSettings(name string, tunOn *bool) error {
+	if name != "" && !devicename.Valid(name) {
 		return errors.New("设备名称无效")
 	}
 	desktopConfigMu.Lock()
@@ -53,7 +62,12 @@ func SaveDesktopName(name string) error {
 	if err != nil {
 		return errors.New("配置无法读取")
 	}
-	cfg.Section("CommonConfig").Key("name").SetValue(name)
+	if name != "" {
+		cfg.Section("CommonConfig").Key("name").SetValue(name)
+	}
+	if tunOn != nil {
+		cfg.Section("TunConfig").Key("On").SetValue(strconv.FormatBool(*tunOn))
+	}
 	tmp := ConfigPath + ".desktop.tmp"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600)
 	if err != nil {

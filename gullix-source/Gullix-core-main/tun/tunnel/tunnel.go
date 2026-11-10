@@ -25,11 +25,14 @@ func Pipe(ctx context.Context, dev tun.Device, stream io.ReadWriteCloser) error 
 	cleanup := func() {
 		once.Do(func() {
 			_ = stream.Close()
+			_ = dev.Close()
 		})
 	}
 
 	run := func(name string, fn func() error) {
 		defer wg.Done()
+		defer cancel()
+		defer cleanup()
 		if err := fn(); err != nil {
 			select {
 			case errCh <- fmt.Errorf("%s: %w", name, err):
@@ -40,6 +43,7 @@ func Pipe(ctx context.Context, dev tun.Device, stream io.ReadWriteCloser) error 
 		}
 	}
 
+	go func() { <-ctx.Done(); cleanup() }()
 	wg.Add(2)
 	go run("TUN→Stream", func() error { return tunToStream(ctx, dev, stream) })
 	go run("Stream→TUN", func() error { return streamToTun(ctx, dev, stream) })

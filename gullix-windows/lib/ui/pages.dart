@@ -590,6 +590,44 @@ extension _Pages on _GullixShellState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '先互相信任，再开始连接',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                '① 添加对方公钥为信任节点  →  ② 对方添加你的公钥  →  ③ 发起连接',
+                style: TextStyle(fontSize: 12, height: 1.7),
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: c.connected && !c.busy ? addTrustedNode : null,
+                    icon: const Icon(Icons.verified_user_outlined, size: 16),
+                    label: const Text('添加信任节点'),
+                  ),
+                  TextButton(
+                    onPressed: c.connected ? trustList : null,
+                    child: const Text('管理信任'),
+                  ),
+                  TextButton(
+                    onPressed: c.snapshot.publicKey.isEmpty
+                        ? null
+                        : () => copy(c.snapshot.publicKey, '本机公钥，请交给对方添加信任'),
+                    child: const Text('复制本机公钥给对方'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
         Row(
           children: [
             for (final filter in ['全部', '在线', '离线'])
@@ -1086,12 +1124,35 @@ extension _Pages on _GullixShellState {
             ),
             const Divider(),
             settingRow(
+              Icons.hub_outlined,
+              'TUN 模式组网',
+              !c.connected
+                  ? '启动核心后可设置；双方都需开启，并以管理员身份运行'
+                  : c.snapshot.tunEnabled
+                  ? '已允许 · ${c.snapshot.devices.where((d) => d.tun.isNotEmpty).length} 条虚拟连接；双方就绪后自动协商'
+                  : '未开启；先互相信任并连接，再由双方开启',
+              Switch(
+                value: c.snapshot.tunEnabled,
+                onChanged: c.connected && !c.busy ? toggleTun : null,
+              ),
+            ),
+            const Divider(),
+            settingRow(
               Icons.verified_user_outlined,
               '信任列表',
               '已授权 ${c.snapshot.trustedDevices.length} 台设备；删除信任不会自动断开已有会话',
-              TextButton(
-                onPressed: c.connected ? trustList : null,
-                child: const Text('管理信任'),
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: c.connected && !c.busy ? addTrustedNode : null,
+                    child: const Text('添加信任节点'),
+                  ),
+                  TextButton(
+                    onPressed: c.connected ? trustList : null,
+                    child: const Text('管理信任'),
+                  ),
+                ],
               ),
             ),
           ],
@@ -1117,7 +1178,7 @@ extension _Pages on _GullixShellState {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'v0.3.0 · 面向个人设备的去中心化网络客户端',
+                    'v0.4.0 · 面向个人设备的去中心化网络客户端',
                     style: TextStyle(fontSize: 11),
                   ),
                   const SizedBox(height: 5),
