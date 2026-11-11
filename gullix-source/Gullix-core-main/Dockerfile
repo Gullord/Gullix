@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM golang:1.27-bookworm AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.0-bookworm AS build
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src

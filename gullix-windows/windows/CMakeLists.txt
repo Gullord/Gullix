@@ -111,6 +111,12 @@ install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
 set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
 set(CMAKE_INSTALL_UCRT_LIBRARIES TRUE)
 include(InstallRequiredSystemLibraries)
+# VS includes an x64-only vcruntime140_1.dll in its ARM64 redist directory.
+# Native ARM64 code uses vcruntime140.dll; do not ship the foreign helper.
+if(CMAKE_VS_PLATFORM_NAME STREQUAL "ARM64")
+  list(FILTER CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS EXCLUDE REGEX "[/\\]vcruntime140_1[.]dll$")
+endif()
+
 if(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS)
   install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)

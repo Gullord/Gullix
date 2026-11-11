@@ -6,6 +6,10 @@ on:
         description: Rebuild macOS with the current deployment target
         type: boolean
         default: false
+      rebuild_windows_arm64:
+        description: Rebuild and inspect the Windows ARM64 distribution
+        type: boolean
+        default: false
       verify_registry:
         description: Pull and start the public images on both CPU architectures
         type: boolean
@@ -62,5 +66,32 @@ jobs:
         with:
           name: desktop-macos13-universal
           path: gullix-windows/dist/*.dmg
+          if-no-files-found: error
+          retention-days: 30
+  windows-arm64:
+    if: inputs.rebuild_windows_arm64
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.0'
+          cache-dependency-path: gullix-source/Gullix-core-main/go.sum
+      - name: Install Flutter
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch 3.47.6 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
+          "$env:RUNNER_TEMP/flutter/bin" >> $env:GITHUB_PATH
+          & "$env:RUNNER_TEMP/flutter/bin/flutter.bat" --version
+      - name: Build and verify native Windows ARM64
+        shell: pwsh
+        env:
+          GULLIX_NATIVE_SMOKE: '1'
+        run: ./gullix-windows/scripts/build-windows.ps1 -Architecture arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows-arm64-verified
+          path: gullix-windows/dist/*
           if-no-files-found: error
           retention-days: 30

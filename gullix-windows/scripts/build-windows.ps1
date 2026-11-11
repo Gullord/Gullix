@@ -33,6 +33,20 @@ try {
   $wintun = Join-Path $projectRoot '..\gullix-source\Gullix-core-main\wintun.dll'
   if ($Architecture -eq 'amd64' -and (Test-Path -LiteralPath $wintun)) { Copy-Item -LiteralPath $wintun -Destination (Join-Path $runtime 'wintun.dll') -Force }
   foreach ($name in @('LICENSE','THIRD_PARTY_NOTICES.md')) { Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $bundle -Force }
+  # Refuse to ship a DLL or executable for another CPU architecture.
+  $expectedMachine = if ($Architecture -eq 'arm64') { 0xAA64 } else { 0x8664 }
+  foreach ($file in Get-ChildItem -LiteralPath $bundle -Recurse -File | Where-Object { $_.Extension -in @('.exe', '.dll') }) {
+    $stream = [IO.File]::OpenRead($file.FullName)
+    $reader = [IO.BinaryReader]::new($stream)
+    try {
+      $stream.Position = 0x3c
+      $peOffset = $reader.ReadUInt32()
+      $stream.Position = $peOffset
+      if ($reader.ReadUInt32() -ne 0x00004550 -or $reader.ReadUInt16() -ne $expectedMachine) {
+        throw "Wrong architecture in Windows $Architecture package: $($file.Name)"
+      }
+    } finally { $reader.Dispose(); $stream.Dispose() }
+  }
   $distribution = Join-Path $projectRoot 'dist'
   New-Item -ItemType Directory -Path $distribution -Force | Out-Null
   Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath (Join-Path $distribution "Gullix-$version-windows-$Architecture.zip") -Force
