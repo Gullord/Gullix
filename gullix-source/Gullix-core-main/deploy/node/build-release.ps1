@@ -27,6 +27,12 @@ try {
     & python (Join-Path $PSScriptRoot 'package.py') $stage $archive
     if ($LASTEXITCODE -ne 0) { throw "Archive failed: $arch" }
     Write-Output $archive
+    if ($arch -eq 'armv7') {
+      $ipk = Join-Path $output "gullix-v3s_${Version}_v3s_armv7_glibc.ipk"
+      & python (Join-Path $PSScriptRoot 'package-v3s.py') $stage $ipk --version $Version
+      if ($LASTEXITCODE -ne 0) { throw 'V3s opkg package failed' }
+      Copy-Item $archive (Join-Path $output "Gullix-V3S-$Version-linux-armv7.tar.gz") -Force
+    }
   }
 } finally {
   Pop-Location

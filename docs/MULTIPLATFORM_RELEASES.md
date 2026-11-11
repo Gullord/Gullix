@@ -57,3 +57,23 @@ platforms. Never turn a placeholder into a link before its artifact exists.
 The old `X140J-patch-1-Linux` branch was archived at remote tag
 `archive/X140J-patch-1-Linux-20261111` before deletion. The `hardware` branch
 remains unchanged.
+
+## Published downloads
+
+The download site serves version 0.5.0 binary packages, a release manifest and
+SHA-256 sums. The standalone guides in `gullix-website/release-guides/` cover
+Linux desktop/node, V3s opkg installation, macOS and Docker persistent data.
+`gullix-website/scripts/publish-download-pages.py` updates all eleven localized
+pages from verified artifact metadata. It refuses to advertise an unverified
+registry or missing artifact. The original static site is deployed separately
+from the account portal; do not commit production snapshots or credentials.
+
+`gullix-website/scripts/build-image-registry.py` validates Buildx archive blobs
+and generates a read-only Nginx OCI registry for `2t2t.top/gullix/gullix`.
+Both `latest` and `0.5.0` select native Linux amd64/arm64 images. Native runners
+must pull, initialize, start and stop each architecture before publication.
+No Docker Hub credentials are needed for this server registry.
+
+The V3s opkg architecture is `v3s_armv7_glibc`. Both `.ipk` and the dedicated
+V3s tarball install the same ARMv7 binaries and BusyBox service. Windows ARM64
+omits the amd64 Wintun DLL; TUN requires a matching architecture driver.

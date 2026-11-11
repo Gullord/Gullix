@@ -8,9 +8,9 @@
   <strong>面向个人设备互联、服务共享与私有网络探索的 P2P 网络系统。</strong>
 </p>
 
-Gullix 将 Go 网络核心、Flutter Windows 客户端和官网账号服务组织在同一仓库。用户可以为设备创建独立身份，完成账号激活，在双方授权后建立节点连接，并将本机 TCP/UDP 服务提供给可信设备。灯塔负责节点发现与连接引导，设备业务数据通过建立的节点链路传输。
+Gullix 将 Go 网络核心、Flutter 桌面客户端和官网账号服务组织在同一仓库。用户可以为设备创建独立身份，完成账号激活，在双方授权后建立节点连接，并将本机 TCP/UDP 服务提供给可信设备。灯塔负责节点发现与连接引导，设备业务数据通过建立的节点链路传输。
 
-Windows 客户端当前版本为 **0.4.0+5**。项目包含网络核心、桌面客户端和账号服务，适合在具备相应开发环境的 Windows 或 Linux 系统上构建和部署。
+桌面客户端当前版本为 **0.5.0+6**，提供 Windows amd64/arm64、Linux amd64/arm64 和 macOS 13+ Universal 版本，以及 Linux amd64/arm64/armv7 节点包、V3s 专用软件包与 Docker amd64/arm64 镜像。构建、安装和限制见 [多平台发布说明](docs/MULTIPLATFORM_RELEASES.md)。
 
 ## 目录导航
 
@@ -38,19 +38,19 @@ Windows 客户端当前版本为 **0.4.0+5**。项目包含网络核心、桌面
 | 节点身份 | 本地生成 Ed25519 密钥，使用设备公钥识别节点 |
 | 设备连接 | 可达 UDP 地址直连、经灯塔按公钥发现、双方白名单授权 |
 | 服务共享 | TCP/UDP 服务发布与远端服务映射 |
-| Windows 桌面端 | 真实核心接入、设备与服务管理、状态、主题、托盘和自启动设置 |
+| 桌面端 | 真实核心接入、设备与服务管理、状态、主题、托盘和自启动设置 |
 | 官网账号 | 注册、登录、邮箱验证、激活 Key、设备绑定与解绑 |
 | 灯塔 | 固定公钥校验、发现服务、候选池探测、稳定性评分与切换策略 |
 | 虚拟组网 | 双方信任并启用 TUN 后协商连接；需要管理员权限、Wintun 和实际网络环境验证 |
-| Linux | Go 核心、TUI、官网服务与灯塔部署代码；没有完整 Linux 桌面激活客户端 |
-| 嵌入式硬件 | 规划基于全志 V3s 的独立节点；本仓库不包含硬件设计与完整固件 |
+| Linux | 桌面客户端 amd64/arm64；无界面核心与 TUI 支持 amd64/arm64/armv7 |
+| 嵌入式硬件 | 全志 V3s ARMv7 专用软件、opkg 安装包和 BusyBox 服务；完整系统位于 hardware 分支，实机验证待完成 |
 | 企业认证与贡献积分 | 后续规划，当前没有完整实现 |
 
 ## 系统架构
 
 ~~~mermaid
 flowchart TB
-    User[用户] --> Desktop[Flutter Windows 客户端]
+    User[用户] --> Desktop[Flutter 桌面客户端]
     User --> PortalUI[官网账号页面]
     PortalUI --> Portal[Go 账号与设备服务]
     Portal --> DB[(SQLite 数据库)]
@@ -124,7 +124,7 @@ flowchart TB
 | 层次 | 技术 |
 | --- | --- |
 | 网络核心 | Go、QUIC / quic-go、Ed25519、gRPC / Protocol Buffers、INI、zap |
-| 桌面客户端 | Flutter、Dart、Material、gRPC、Windows 桌面插件 |
+| 桌面客户端 | Flutter、Dart、Material、gRPC、Windows / Linux / macOS 桌面插件 |
 | 官网服务 | Go 标准 HTTP 服务、SQLite / modernc、HTML、CSS、JavaScript |
 | 邮件与部署 | SMTP、Nginx 反向代理、systemd |
 | Windows 分发 | PowerShell、Visual Studio C++ 工具链、Inno Setup |

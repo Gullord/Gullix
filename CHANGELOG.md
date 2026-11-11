@@ -1,5 +1,13 @@
 # 版本记录
 
+## 0.5.0
+
+- 发布 Windows amd64/arm64 安装包与便携包、Linux amd64/arm64 图形包，以及 macOS 13+ Intel/Apple Silicon Universal DMG。
+- 添加 Linux amd64/arm64/armv7 核心、初始化工具和 TUI 节点包。
+- 添加适配 hardware 分支现有 V3s 系统的 opkg 软件包和 BusyBox 服务，保留已有身份配置；当前硬件内核未启用 TUN，实机验证待完成。
+- 发布 Docker amd64/arm64 多架构镜像与离线包，数据保存在独立卷中。
+- 下载站提供各平台入口、安装说明和 SHA-256；macOS 使用 ad hoc 签名，尚未 Apple 公证。
+
 ## 0.4.0
 
 - 设备显示名附加账号用户名标签，同账号重名设备使用公钥短标识区分；设备身份仍以完整公钥为准。

@@ -1,4 +1,4 @@
-# Gullix Windows 客户端
+# Gullix 桌面客户端
 
 面向个人设备的 Flutter 桌面客户端。使用项目提供的海鸥 Logo，独立实现 FlClash 风格的侧栏与卡片界面；通过带本地密钥鉴权的 TLS gRPC 接入现有 Go 核心。
 
@@ -70,10 +70,14 @@ flutter test test/native_gateway_test.dart
 
 ## 发布与验证
 
-当前源码版本为 0.4.0+5。支持设备仅授权与双方互信、灯塔稳定性评分和自动调度，以及双方同意的 TUN 组网。
+当前源码版本为 0.5.0+6。支持设备仅授权与双方互信、灯塔稳定性评分和自动调度，以及双方同意的 TUN 组网。
 
 构建与测试说明见 [仓库验证文档](../docs/VERIFICATION.md)。安装包与 runtime 需要从源码构建。
 
 当工具链无法处理项目路径中的非 ASCII 字符时，可使用 `scripts/build-release-ascii.ps1 -BuildRoot C:\GullixBuild` 在独立英文目录构建；Flutter 不在 PATH 中时通过 `-Flutter` 指定可执行文件。
 
 客户端默认账号服务地址见核心 account/client.go；本地开发可在启动进程前设置 GULLIX_PORTAL_URL。完整模块结构与安全边界见 [项目总览](../README.md)。
+
+## Linux / macOS / Windows ARM64
+
+多平台构建、依赖与发布流程见 [多平台发布说明](../docs/MULTIPLATFORM_RELEASES.md)。Linux 图形版支持 amd64/arm64；macOS 13+ 使用 Universal DMG，包含 Intel 和 Apple Silicon，采用 ad hoc 签名且尚未 Apple 公证。Windows ARM64 使用原生 ARM64 runner 构建，未捆绑 amd64 Wintun 驱动。
