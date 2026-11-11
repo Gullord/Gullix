@@ -18,7 +18,7 @@ jobs:
           - runner: windows-2025
             platform: windows-amd64
             arch: amd64
-          - runner: windows-2025
+          - runner: windows-11-arm
             platform: windows-arm64
             arch: arm64
     runs-on: ${{ matrix.runner }}
@@ -51,12 +51,16 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   docker:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        arch: [amd64, arm64]
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -66,6 +70,19 @@ jobs:
           mkdir -p dist
           docker buildx build --platform linux/${{ matrix.arch }} -t gullix/gullix:0.5.0 -t gullix/gullix:latest --output type=docker,dest=dist/Gullix-docker-${{ matrix.arch }}.tar .
           gzip dist/Gullix-docker-${{ matrix.arch }}.tar
+      - name: Verify container identity, startup and shutdown
+        working-directory: gullix-source/Gullix-core-main
+        run: |
+          docker load -i dist/Gullix-docker-${{ matrix.arch }}.tar.gz
+          docker volume create gullix-smoke
+          docker run --rm -v gullix-smoke:/data --entrypoint gullix-init gullix/gullix:0.5.0 --dir /data --name Container-Smoke
+          docker run -d --name gullix-smoke -v gullix-smoke:/data gullix/gullix:0.5.0
+          sleep 3
+          test "$(docker inspect -f '{{.State.Running}}' gullix-smoke)" = true
+          docker stop --time 10 gullix-smoke
+          test "$(docker inspect -f '{{.State.ExitCode}}' gullix-smoke)" = 0
+          docker rm gullix-smoke
+          docker volume rm gullix-smoke
       - uses: actions/upload-artifact@v4
         with:
           name: docker-${{ matrix.arch }}

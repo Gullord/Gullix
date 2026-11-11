@@ -9,6 +9,9 @@ if (-not (Test-Path -LiteralPath $dart)) { throw 'Dart SDK missing; run flutter 
 $versionLine = Get-Content -LiteralPath (Join-Path $projectRoot 'pubspec.yaml') | Where-Object { $_ -match '^version:' } | Select-Object -First 1
 $version = (($versionLine -replace '^version:\s*','') -split '\+')[0]
 $flutterArch = if ($Architecture -eq 'amd64') { 'x64' } else { 'arm64' }
+$hostArchitecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
+$expectedHost = if ($Architecture -eq 'amd64') { 'x64' } else { 'arm64' }
+if ($hostArchitecture -ne $expectedHost) { throw "Flutter Windows release must run on a native $expectedHost host; current host is $hostArchitecture." }
 & (Join-Path $PSScriptRoot 'build-core.ps1') -Go $Go -Architecture $Architecture
 Push-Location $projectRoot
 try {
@@ -19,7 +22,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw 'Analysis failed' }
   & $Flutter test --no-pub
   if ($LASTEXITCODE -ne 0) { throw 'Flutter tests failed' }
-  & $Flutter build windows --release --no-pub --target-platform "windows-$flutterArch"
+  & $Flutter build windows --release --no-pub
   if ($LASTEXITCODE -ne 0) { throw 'Native Windows build failed; check flutter doctor -v and Visual Studio C++ workload' }
   $bundle = Join-Path $projectRoot "build\windows\$flutterArch\runner\Release"
   $runtime = Join-Path $bundle 'runtime'
