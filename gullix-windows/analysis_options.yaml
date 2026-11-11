@@ -5,6 +5,8 @@ analyzer:
     - build/**
     - web/**
     - windows/**
+    - macos/**
+    - linux/**
 linter:
   rules:
     prefer_single_quotes: true

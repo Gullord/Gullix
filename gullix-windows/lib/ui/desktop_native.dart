@@ -10,7 +10,7 @@ import '../core/controller.dart';
 
 _DesktopLifecycle? _lifecycle;
 Future<void> initializeDesktop(AppController controller) async {
-  if (!Platform.isWindows) return;
+  if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) return;
   await windowManager.ensureInitialized();
   launchAtStartup.setup(
     appName: 'Gullix',
@@ -36,7 +36,11 @@ Future<void> initializeDesktop(AppController controller) async {
   trayManager.addListener(_lifecycle!);
   await windowManager.setPreventClose(true);
   try {
-    await trayManager.setIcon('assets/branding/gullix.ico');
+    await trayManager.setIcon(
+      Platform.isWindows
+          ? 'assets/branding/gullix.ico'
+          : 'assets/branding/gullix.png',
+    );
     await trayManager.setToolTip('Gullix · 连接你的每一处');
     await trayManager.setContextMenu(
       Menu(
@@ -108,7 +112,7 @@ Future<void> setStartup(bool value) async {
     await launchAtStartup.disable();
   }
   if (await launchAtStartup.isEnabled() != value) {
-    throw StateError('无法更新 Windows 自启动设置');
+    throw StateError('无法更新系统自启动设置');
   }
 }
 
@@ -124,7 +128,12 @@ Future<void> maximizeWindow() async {
 Future<void> closeWindow() => windowManager.close();
 Future<void> openDataDirectory(String path) async {
   if (await Directory(path).exists()) {
-    await Process.start('explorer.exe', [path], runInShell: false);
+    final command = Platform.isWindows
+        ? 'explorer.exe'
+        : Platform.isMacOS
+        ? 'open'
+        : 'xdg-open';
+    await Process.start(command, [path], runInShell: false);
   }
 }
 

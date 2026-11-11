@@ -1,7 +1,7 @@
 name: gullix_desktop
-description: Gullix Windows client for personal devices, services and private networks.
+description: Gullix desktop client for personal devices, services and private networks.
 publish_to: none
-version: 0.4.0+5
+version: 0.5.0+6
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:

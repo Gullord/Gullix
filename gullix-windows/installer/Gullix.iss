@@ -1,5 +1,8 @@
 #ifndef AppVersion
-  #define AppVersion "0.2.0"
+  #define AppVersion "0.5.0"
+#endif
+#ifndef AppArchitecture
+  #define AppArchitecture "amd64"
 #endif
 #ifndef ReleaseRoot
   #define ReleaseRoot "..\build\windows\x64\runner\Release"
@@ -17,11 +20,16 @@ DefaultDirName={localappdata}\Programs\Gullix
 DefaultGroupName=Gullix
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+#if AppArchitecture == "arm64"
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#else
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 MinVersion=10.0
 OutputDir={#OutputRoot}
-OutputBaseFilename=Gullix-Windows-Setup
+OutputBaseFilename=Gullix-Windows-{#AppArchitecture}-Setup
 SetupIconFile=..\assets\branding\gullix.ico
 UninstallDisplayIcon={app}\gullix_desktop.exe
 LicenseFile=..\LICENSE

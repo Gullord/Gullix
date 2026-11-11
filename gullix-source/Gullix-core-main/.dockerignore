@@ -1,0 +1,10 @@
+dist
+build
+data
+logs
+config/core.ini
+config/whitelist
+config/forward
+*.pem
+*.key
+.git

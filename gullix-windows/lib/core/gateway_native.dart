@@ -315,15 +315,15 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       PublishedService(s.name, s.lAddr, s.proto, s.notice);
   Future<String> _binary(String name) async {
     final exe = File(Platform.resolvedExecutable).parent.path;
+    final binary = Platform.isWindows ? '$name.exe' : name;
     for (final path in [
-      '$exe/runtime/$name.exe',
-      '${Directory.current.path}/runtime/$name.exe',
+      '$exe/runtime/$binary',
+      '$exe/../Resources/runtime/$binary',
+      '${Directory.current.path}/runtime/$binary',
     ]) {
       if (await File(path).exists()) return File(path).absolute.path;
     }
-    throw StateError(
-      '缺少 $name.exe，请先运行 scripts/build-core.ps1，或检查安装包的 runtime 目录',
-    );
+    throw StateError('缺少 $binary，请检查安装包的 runtime 目录');
   }
 
   @override

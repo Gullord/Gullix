@@ -1,0 +1,58 @@
+# Multi-platform releases
+
+Version 0.5.0 adds Linux and macOS desktop projects, architecture-specific
+Windows packaging, a headless Linux node, and a Docker build definition.
+The source repository remains private. Publish only reviewed binary packages
+and the existing license notices to the download server.
+
+## Build
+
+Use **Build release packages** in GitHub Actions to build Windows amd64/arm64,
+Linux amd64/arm64 desktops, a macOS universal app, and Docker image archives.
+Successful artifacts remain private until downloaded and deployed to the site.
+The workflow does not publish source, change repository visibility, or claim
+Docker Hub ownership. Docker Hub publication requires registry credentials.
+
+Local Windows builds use `gullix-windows/scripts/build-windows.ps1` with
+`-Architecture amd64` or `arm64`. Use `build-release-ascii.ps1` when the source
+path contains non-ASCII characters. Go 1.27, Flutter 3.47.6, Visual Studio C++
+tools and Inno Setup 6 are required. ARM64 requires the corresponding VS tools.
+The ARM64 bundle must not include the amd64 Wintun DLL.
+
+Run `bash gullix-windows/scripts/build-desktop.sh` on Linux or macOS. Linux
+requires GTK3 development libraries, CMake, Ninja, Clang and Ayatana appindicator.
+macOS requires Xcode. Its DMG uses a universal Go runtime and ad hoc signing;
+Developer ID signing and Apple notarization require the owner's credentials.
+
+Build headless Linux amd64/arm64/armv7 archives with:
+
+```powershell
+./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version 0.5.0
+```
+
+These contain a network core, initializer and TUI, not a graphical client.
+Unix executable permissions are explicitly set when packaging on Windows.
+
+## V3s
+
+The `hardware` branch at `1d769bdabe7fa0b156e184cb528f21fbf442188a` describes
+an Allwinner V3s ARMv7 Cortex-A7 system with BusyBox init and persistent SD
+storage. The armv7 node archive includes a BusyBox service and installer that
+preserve `/var/lib/gullix`. The current hardware kernel has `CONFIG_TUN` disabled.
+Keep virtual networking disabled; ordinary node/service forwarding is separate.
+The soft Go memory limit is 24 MiB; this is not a total process-memory guarantee.
+Physical-board memory, connectivity and reboot checks are required before
+claiming hardware validation.
+
+## Verification and deployment
+
+Run core tests and vet, Dart analysis and Flutter tests before publishing.
+Verify archive architecture, executable modes, initialization, core startup and
+graceful shutdown. Native desktop tests require an actual platform runner.
+Publish only successful artifacts and maintain checksums. Website buttons must
+distinguish graphical clients, headless nodes, Docker archives and unavailable
+platforms. Never turn a placeholder into a link before its artifact exists.
+
+The old `X140J-patch-1-Linux` branch was archived at remote tag
+`archive/X140J-patch-1-Linux-20261111` before deletion. The `hardware` branch
+remains unchanged.

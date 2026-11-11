@@ -1,0 +1,22 @@
+FROM --platform=$BUILDPLATFORM golang:1.27-bookworm AS build
+ARG TARGETOS
+ARG TARGETARCH
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN mkdir /data && chmod 700 /data && \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags='-s -w' -o /out/gullix-core . && \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags='-s -w' -o /out/gullix-init ./cmd/init && \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags='-s -w' -o /out/gullix-tui ./cmd
+
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build --chown=10001:10001 /data /data
+COPY --from=build /out/ /usr/local/bin/
+USER 10001:10001
+WORKDIR /data
+VOLUME ["/data"]
+EXPOSE 5502/udp
+ENTRYPOINT ["/usr/local/bin/gullix-core"]
+CMD ["--data-dir", "/data", "--no-pause"]
