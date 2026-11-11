@@ -114,7 +114,7 @@ include(InstallRequiredSystemLibraries)
 # VS includes an x64-only vcruntime140_1.dll in its ARM64 redist directory.
 # Native ARM64 code uses vcruntime140.dll; do not ship the foreign helper.
 if(CMAKE_VS_PLATFORM_NAME STREQUAL "ARM64")
-  list(FILTER CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS EXCLUDE REGEX "[/\\]vcruntime140_1[.]dll$")
+  list(FILTER CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS EXCLUDE REGEX "vcruntime140_1[.]dll$")
 endif()
 
 if(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS)
