@@ -45,3 +45,26 @@ jetty-core-linux-armv7
 
 # Local verification reports containing live account data
 **/docs/qa/
+# Keep this repository focused on the product. Local research and archives stay local.
+/*
+!/.gitignore
+!/.gitattributes
+!/AGENTS.md
+!/README.md
+!/LICENSE
+!/THIRD_PARTY_NOTICES.md
+!/CONTRIBUTING.md
+!/CHANGELOG.md
+!/icon.png
+!/docs/
+!/scripts/
+!/.githooks/
+!/gullix-source/
+!/gullix-windows/
+!/gullix-website/
+/gullix-source/*
+!/gullix-source/Gullix-core-main/
+/gullix-source/Gullix-core-main/.github/
+/gullix-source/Gullix-core-main/IDEA.md
+/gullix-windows/docs/
+/gullix-website/docs/*.json

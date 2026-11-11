@@ -20,6 +20,8 @@ Go 模块声明 Go 1.27.0；Flutter 客户端声明 Dart >=3.10.0 <4.0.0。Windo
 
 ## 修改与验证
 
+项目使用 `Gullord <qweasd6700@gmail.com>` 记录提交。首次克隆后运行 `./scripts/git-workflow.ps1 -Action Setup`，启用项目身份和提交检查。每个完成的更新单独提交；上传、历史和回退命令见 [Git 工作流程](docs/GIT_WORKFLOW.md)。
+
 按改动涉及的模块运行 Go 测试、静态检查或 Flutter 测试。网络协议、设备身份与授权变更还应执行真实核心进程测试，步骤见 [验证文档](docs/VERIFICATION.md)。
 
 新增配置应提供无真实凭据的模板，使用相对路径、平台用户目录或显式参数，避免假定开发者拥有特定盘符、用户名或已安装的产品目录。
