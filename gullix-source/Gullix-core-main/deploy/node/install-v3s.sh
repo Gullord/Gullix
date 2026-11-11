@@ -7,8 +7,9 @@ for binary in gullix-core gullix-init gullix-tui; do
   [ -f "$bundle/$binary" ] || { echo "Missing $binary" >&2; exit 1; }
 done
 [ -f "$bundle/S95gullix" ] || { echo 'Missing init script' >&2; exit 1; }
-mkdir -p /usr/local/bin /var/lib/gullix /etc/init.d
+mkdir -p /usr/local/bin /var/lib/gullix/logs /etc/init.d
 chmod 700 /var/lib/gullix
+chmod 700 /var/lib/gullix/logs
 if [ -x /etc/init.d/S95gullix ]; then /etc/init.d/S95gullix stop; fi
 for binary in gullix-core gullix-init gullix-tui; do
   cp "$bundle/$binary" "/usr/local/bin/$binary.new"
