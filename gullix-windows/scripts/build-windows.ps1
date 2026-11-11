@@ -30,8 +30,17 @@ try {
   foreach ($name in @('gullix-core.exe','gullix-init.exe')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot "runtime\$name") -Destination (Join-Path $runtime $name) -Force
   }
-  $wintun = Join-Path $projectRoot '..\gullix-source\Gullix-core-main\wintun.dll'
-  if ($Architecture -eq 'amd64' -and (Test-Path -LiteralPath $wintun)) { Copy-Item -LiteralPath $wintun -Destination (Join-Path $runtime 'wintun.dll') -Force }
+  # Official signed drivers, selected by CPU and verified before extraction.
+  $driverStage = Join-Path $projectRoot 'build/wintun-0.14.1'
+  New-Item -ItemType Directory -Path $driverStage -Force | Out-Null
+  $driverZip = Join-Path $driverStage 'wintun.zip'
+  Invoke-WebRequest -Uri 'https://www.wintun.net/builds/wintun-0.14.1.zip' -OutFile $driverZip
+  if ((Get-FileHash -LiteralPath $driverZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51') {
+    throw 'Wintun archive digest mismatch'
+  }
+  Expand-Archive -LiteralPath $driverZip -DestinationPath $driverStage -Force
+  Copy-Item -LiteralPath (Join-Path $driverStage "wintun/bin/$Architecture/wintun.dll") -Destination (Join-Path $runtime 'wintun.dll') -Force
+  Copy-Item -LiteralPath (Join-Path $driverStage 'wintun/LICENSE.txt') -Destination (Join-Path $bundle 'WINTUN-LICENSE.txt') -Force
   foreach ($name in @('LICENSE','THIRD_PARTY_NOTICES.md')) { Copy-Item -LiteralPath (Join-Path $projectRoot $name) -Destination $bundle -Force }
   # Refuse to ship a DLL or executable for another CPU architecture.
   $expectedMachine = if ($Architecture -eq 'arm64') { 0xAA64 } else { 0x8664 }

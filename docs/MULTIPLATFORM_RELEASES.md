@@ -17,7 +17,8 @@ Local Windows builds use `gullix-windows/scripts/build-windows.ps1` with
 `-Architecture amd64` or `arm64`. Use `build-release-ascii.ps1` when the source
 path contains non-ASCII characters. Go 1.27, Flutter 3.47.6, Visual Studio C++
 tools and Inno Setup 6 are required. ARM64 requires the corresponding VS tools.
-The ARM64 bundle must not include the amd64 Wintun DLL.
+Both Windows bundles include the official Wintun driver matching their CPU,
+with a pinned archive SHA-256 and the driver license.
 
 Run `bash gullix-windows/scripts/build-desktop.sh` on Linux or macOS. Linux
 requires GTK3 development libraries, CMake, Ninja, Clang and Ayatana appindicator.
@@ -75,5 +76,5 @@ must pull, initialize, start and stop each architecture before publication.
 No Docker Hub credentials are needed for this server registry.
 
 The V3s opkg architecture is `v3s_armv7_glibc`. Both `.ipk` and the dedicated
-V3s tarball install the same ARMv7 binaries and BusyBox service. Windows ARM64
-omits the amd64 Wintun DLL; TUN requires a matching architecture driver.
+V3s tarball install the same ARMv7 binaries and BusyBox service. Windows ARM64 and amd64 include their corresponding Wintun driver; enabling
+TUN still requires sufficient privileges and real network validation.

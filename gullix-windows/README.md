@@ -80,4 +80,4 @@ flutter test test/native_gateway_test.dart
 
 ## Linux / macOS / Windows ARM64
 
-多平台构建、依赖与发布流程见 [多平台发布说明](../docs/MULTIPLATFORM_RELEASES.md)。Linux 图形版支持 amd64/arm64；macOS 13+ 使用 Universal DMG，包含 Intel 和 Apple Silicon，采用 ad hoc 签名且尚未 Apple 公证。Windows ARM64 使用原生 ARM64 runner 构建，未捆绑 amd64 Wintun 驱动。
+多平台构建、依赖与发布流程见 [多平台发布说明](../docs/MULTIPLATFORM_RELEASES.md)。Linux 图形版支持 amd64/arm64；macOS 13+ 使用 Universal DMG，包含 Intel 和 Apple Silicon，采用 ad hoc 签名且尚未 Apple 公证。Windows ARM64 使用原生 ARM64 runner 构建，捆绑对应架构的官方 Wintun 驱动。

@@ -6,6 +6,10 @@ on:
         description: Rebuild macOS with the current deployment target
         type: boolean
         default: false
+      rebuild_windows_amd64:
+        description: Rebuild and inspect the Windows amd64 distribution
+        type: boolean
+        default: false
       rebuild_windows_arm64:
         description: Rebuild and inspect the Windows ARM64 distribution
         type: boolean
@@ -68,9 +72,17 @@ jobs:
           path: gullix-windows/dist/*.dmg
           if-no-files-found: error
           retention-days: 30
-  windows-arm64:
-    if: inputs.rebuild_windows_arm64
-    runs-on: windows-11-arm
+  windows:
+    if: inputs.rebuild_windows_arm64 || inputs.rebuild_windows_amd64
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            arch: amd64
+          - runner: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -84,14 +96,14 @@ jobs:
           git clone --depth 1 --branch 3.47.6 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
           "$env:RUNNER_TEMP/flutter/bin" >> $env:GITHUB_PATH
           & "$env:RUNNER_TEMP/flutter/bin/flutter.bat" --version
-      - name: Build and verify native Windows ARM64
+      - name: Build and verify native Windows package
         shell: pwsh
         env:
           GULLIX_NATIVE_SMOKE: '1'
-        run: ./gullix-windows/scripts/build-windows.ps1 -Architecture arm64
+        run: ./gullix-windows/scripts/build-windows.ps1 -Architecture '${{ matrix.arch }}'
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-windows-arm64-verified
+          name: desktop-windows-${{ matrix.arch }}-verified
           path: gullix-windows/dist/*
           if-no-files-found: error
           retention-days: 30
