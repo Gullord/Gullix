@@ -34,7 +34,9 @@ case "$(uname -s)" in
       done
       lipo -create "runtime/$target-amd64" "runtime/$target-arm64" -output "$app/Contents/Resources/runtime/$target"
       chmod 755 "$app/Contents/Resources/runtime/$target"
+      cp "$app/Contents/Resources/runtime/$target" "runtime/$target"
     done
+    GULLIX_NATIVE_SMOKE=1 flutter test --no-pub test/native_gateway_test.dart
     cp LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
     codesign --force --deep --sign - "$app"
     codesign --verify --deep --strict "$app"

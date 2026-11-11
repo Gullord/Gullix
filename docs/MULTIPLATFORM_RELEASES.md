@@ -23,6 +23,7 @@ Run `bash gullix-windows/scripts/build-desktop.sh` on Linux or macOS. Linux
 requires GTK3 development libraries, CMake, Ninja, Clang and Ayatana appindicator.
 macOS requires Xcode. Its DMG uses a universal Go runtime and ad hoc signing;
 Developer ID signing and Apple notarization require the owner's credentials.
+The macOS release requires macOS 13 or later, matching the Go 1.27 runtime.
 
 Build headless Linux amd64/arm64/armv7 archives with:
 

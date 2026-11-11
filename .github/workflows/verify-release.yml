@@ -1,0 +1,66 @@
+name: Verify published release
+on:
+  workflow_dispatch:
+    inputs:
+      rebuild_macos:
+        description: Rebuild macOS with the current deployment target
+        type: boolean
+        default: false
+      verify_registry:
+        description: Pull and start the public images on both CPU architectures
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  registry:
+    if: inputs.verify_registry
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Pull published image and verify device lifecycle
+        run: |
+          docker pull 2t2t.top/gullix/gullix:latest
+          docker image inspect 2t2t.top/gullix/gullix:latest --format '{{.Os}}/{{.Architecture}}'
+          docker volume create gullix-registry-smoke
+          docker run --rm -v gullix-registry-smoke:/data --entrypoint gullix-init 2t2t.top/gullix/gullix:latest --dir /data --name Registry-Smoke
+          docker run -d --name gullix-registry-smoke -v gullix-registry-smoke:/data 2t2t.top/gullix/gullix:latest
+          sleep 3
+          test "$(docker inspect -f '{{.State.Running}}' gullix-registry-smoke)" = true
+          docker stop --time 10 gullix-registry-smoke
+          test "$(docker inspect -f '{{.State.ExitCode}}' gullix-registry-smoke)" = 0
+          docker rm gullix-registry-smoke
+          docker volume rm gullix-registry-smoke
+  macos:
+    if: inputs.rebuild_macos
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.0'
+          cache-dependency-path: gullix-source/Gullix-core-main/go.sum
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch 3.47.6 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
+      - run: bash gullix-windows/scripts/build-desktop.sh
+      - name: Verify universal app and deployment target
+        run: |
+          app=gullix-windows/build/macos/Build/Products/Release/Gullix.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")" = 13.0
+          lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/Gullix"
+          lipo -verify_arch x86_64 arm64 "$app/Contents/Resources/runtime/gullix-core"
+          codesign --verify --deep --strict "$app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos13-universal
+          path: gullix-windows/dist/*.dmg
+          if-no-files-found: error
+          retention-days: 30
