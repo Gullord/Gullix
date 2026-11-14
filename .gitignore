@@ -73,3 +73,13 @@ jetty-core-linux-armv7
 /gullix-source/Gullix-core-main/IDEA.md
 /gullix-windows/docs/
 /gullix-website/docs/*.json
+
+# Production site content and operations remain local.
+**/business/
+**/site-content/
+/gullix-website/release-guides/
+/gullix-website/scripts/download-release.py
+/gullix-website/scripts/patch-site-links.py
+/gullix-website/scripts/production-qa.cjs
+/gullix-website/scripts/publish-download-pages.py
+/gullix-website/scripts/verify-production-links.py

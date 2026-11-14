@@ -17,12 +17,16 @@ on:
       verify_registry:
         description: Pull and start the public images on both CPU architectures
         type: boolean
-        default: true
+        default: false
+      registry_image:
+        description: Image reference supplied by the deployment operator
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
   registry:
-    if: inputs.verify_registry
+    if: inputs.verify_registry && inputs.registry_image != ''
     strategy:
       fail-fast: false
       matrix:
@@ -31,12 +35,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Pull published image and verify device lifecycle
+        env:
+          REGISTRY_IMAGE: ${{ inputs.registry_image }}
         run: |
-          docker pull 2t2t.top/gullix/gullix:latest
-          docker image inspect 2t2t.top/gullix/gullix:latest --format '{{.Os}}/{{.Architecture}}'
+          docker pull "$REGISTRY_IMAGE"
+          docker image inspect "$REGISTRY_IMAGE" --format '{{.Os}}/{{.Architecture}}'
           docker volume create gullix-registry-smoke
-          docker run --rm -v gullix-registry-smoke:/data --entrypoint gullix-init 2t2t.top/gullix/gullix:latest --dir /data --name Registry-Smoke
-          docker run -d --name gullix-registry-smoke -v gullix-registry-smoke:/data 2t2t.top/gullix/gullix:latest
+          docker run --rm -v gullix-registry-smoke:/data --entrypoint gullix-init "$REGISTRY_IMAGE" --dir /data --name Registry-Smoke
+          docker run -d --name gullix-registry-smoke -v gullix-registry-smoke:/data "$REGISTRY_IMAGE"
           sleep 3
           test "$(docker inspect -f '{{.State.Running}}' gullix-registry-smoke)" = true
           docker stop --time 10 gullix-registry-smoke

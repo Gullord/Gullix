@@ -59,58 +59,19 @@ The old `X140J-patch-1-Linux` branch was archived at remote tag
 `archive/X140J-patch-1-Linux-20261111` before deletion. The `hardware` branch
 remains unchanged.
 
-## Published downloads
+## Distribution interfaces
 
-The download site serves version 0.5.0 binary packages, a release manifest and
-SHA-256 sums. The standalone guides in `gullix-website/release-guides/` cover
-Linux desktop/node, V3s opkg installation, macOS and Docker persistent data.
-`gullix-website/scripts/publish-download-pages.py` updates all eleven localized
-pages from verified artifact metadata. It refuses to advertise an unverified
-registry or missing artifact. The original static site is deployed separately
-from the account portal; do not commit production snapshots or credentials.
+Release bundles must include architecture information, licenses and SHA-256
+checksums. Desktop applications, headless nodes and container archives have
+separate installation requirements. The V3s opkg architecture is
+`v3s_armv7_glibc`; the package and tarball install the same ARMv7 runtime.
 
-`gullix-website/scripts/build-image-registry.py` validates Buildx archive blobs
-and generates a read-only Nginx OCI registry for `2t2t.top/gullix/gullix`.
-Both `latest` and `0.5.0` select native Linux amd64/arm64 images. Native runners
-must pull, initialize, start and stop each architecture before publication.
-No Docker Hub credentials are needed for this server registry.
+`scripts/build-image-registry.py` in the website module generates a read-only
+OCI registry from verified Buildx archives. Its server and image references are
+operator inputs. The registry verification workflow accepts an explicit image
+reference and is disabled by default. Native runners should verify persistent
+identity initialization, startup and graceful shutdown on both architectures.
 
-The V3s opkg architecture is `v3s_armv7_glibc`. Both `.ipk` and the dedicated
-V3s tarball install the same ARMv7 binaries and BusyBox service. Windows ARM64 and amd64 include their corresponding Wintun driver; enabling
-TUN still requires sufficient privileges and real network validation.
-
-## Release verification · 2026-11-11
-
-Version 0.5.0 is published at the website download page in eleven languages.
-The legacy Windows URL serves the new amd64 installer. All 21 binary and guide
-files were verified by SHA-256 on the server before publishing. Public checks
-passed for 14 downloadable packages, HTTP content lengths and byte ranges,
-all eleven locale pages, 33 legacy account redirects, and the OCI index digest.
-Desktop and mobile browser checks matched the published HTML to the release.
-Nginx configuration validation passed; portal and lighthouse remained active.
-
-Successful private GitHub Actions runs:
-
-- `42985697226`: native Windows amd64 and ARM64, real core lifecycle integration,
-  installers, ZIPs, matching signed Wintun drivers and per-file PE architecture.
-- `42983179779`: macOS 13 deployment target, universal app and Go core,
-  real native gateway integration, ad hoc code-signature verification and DMG.
-- `42982632944`: public OCI pulls on native Linux amd64 and arm64, persistent
-  identity initialization, container startup and graceful shutdown.
-- `42980059544`: Linux desktop amd64/arm64 and original container builds.
-
-Linux amd64/arm64/armv7 node archives passed ELF architecture and Unix mode
-checks. The V3s opkg package passed independent Linux ar/tar inspection and shell
-syntax validation. Its opkg architecture matches the existing hardware OS.
-Physical V3s memory/network/reboot validation and Apple notarization remain
-unperformed. The existing V3s kernel continues to have TUN disabled.
-
-OCI index digest for both version 0.5.0 and latest:
-
-```text
-sha256:2bf3368a752a8051264a573896a1f94a74ed38d069904f3a4a5c3fa3f6641e71
-```
-
-The public `/downloads/release.json` records artifact sizes, checksums and the
-verification runs. `/downloads/SHA256SUMS` covers all release payloads. Production
-backups and generated verification reports stay outside Git.
+Production download pages, publishing scripts, registry destinations, support
+links and live deployment reports remain local or on the deployment server.
+Source archives use the tracked technical files only.
