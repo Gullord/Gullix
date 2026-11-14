@@ -7,16 +7,16 @@ Build from the core directory with Docker Buildx:
 docker buildx build --platform linux/amd64,linux/arm64 -t gullix-local:0.5.0 .
 ```
 
-Published multi-architecture image: `2t2t.top/gullix/gullix:0.5.0`.
-Use `docker pull 2t2t.top/gullix/gullix:latest` to select your native architecture.
-This server registry is read-only. Build your own image under a separate tag.
+Set `IMAGE` to a published multi-architecture image reference, including its
+registry, namespace, repository and tag. Use a tag that matches the release
+you want to install.
 
 Create a persistent volume and initialize the device once:
 
 ```sh
 docker volume create gullix-data
-docker run --rm -v gullix-data:/data --entrypoint gullix-init 2t2t.top/gullix/gullix:latest --dir /data --name Gullix-Docker
-docker run -d --name gullix --restart unless-stopped -p 5502:5502/udp -v gullix-data:/data 2t2t.top/gullix/gullix:latest
+docker run --rm -v gullix-data:/data --entrypoint gullix-init "$IMAGE" --dir /data --name Gullix-Docker
+docker run -d --name gullix --restart unless-stopped -p 5502:5502/udp -v gullix-data:/data "$IMAGE"
 ```
 
 The image runs as UID 10001 and does not enable TUN or privileged mode. Keep

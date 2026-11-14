@@ -55,10 +55,6 @@ Publish only successful artifacts and maintain checksums. Website buttons must
 distinguish graphical clients, headless nodes, Docker archives and unavailable
 platforms. Never turn a placeholder into a link before its artifact exists.
 
-The old `X140J-patch-1-Linux` branch was archived at remote tag
-`archive/X140J-patch-1-Linux-20261111` before deletion. The `hardware` branch
-remains unchanged.
-
 ## Distribution interfaces
 
 Release bundles must include architecture information, licenses and SHA-256
