@@ -9,3 +9,5 @@
 - Wintun：仓库没有包含预编译 DLL，启用和分发时另行准备匹配架构的运行库，并保留其许可。
 
 本文件提供来源索引。各文件和依赖本身的许可声明一并适用。更多记录见 gullix-windows/THIRD_PARTY_NOTICES.md。
+
+- 管理控制台：Refine Core 与 Refine React Router（MIT）；Ant Design、React、React Router、Vite 及图标依赖按 admin/package-lock.json 固定版本各自的许可声明适用。管理台自身代码遵循网站模块的 AGPL-3.0-only 许可。
