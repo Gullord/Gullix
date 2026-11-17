@@ -2,9 +2,11 @@ package load
 
 import (
 	"context"
+	"core/account"
 	"core/engine"
 	JettyNat "core/jetty_nat"
 	"core/logger"
+	"core/telemetry"
 	"fmt"
 	"sync"
 )
@@ -34,5 +36,10 @@ func Load(ctx context.Context, cancel context.CancelFunc) (wge *sync.WaitGroup, 
 		return nil, fmt.Errorf("核心控制接口启动失败: %w", err)
 	}
 
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		account.RunConnectionReports(ctx, ".", func() telemetry.Snapshot { return m.ConnectionSnapshot() })
+	}()
 	return &wg, nil
 }
