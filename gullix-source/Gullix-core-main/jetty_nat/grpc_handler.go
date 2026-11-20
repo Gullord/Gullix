@@ -65,6 +65,7 @@ func (j *jettyControlServer) GetPeerInfo(context.Context, *jetty_grpc.Null) (*je
 		Success:    true,
 		Name:       NatInfoMgr.Config.Common.Name,
 		MasterName: masterName,
+		PreferIPv6: NatInfoMgr.Config.PreferIPv6(),
 		PublicKey:  NatInfoMgr.Config.Key.PublicKey,
 	}, nil
 }
@@ -110,10 +111,20 @@ func (j *jettyControlServer) ToJettyConnect(c context.Context, r *jetty_grpc.ToJ
 }
 
 func (j *jettyControlServer) JettyConnectIncoming(c context.Context, r *jetty_grpc.JettyConnectIncomingRequest) (*jetty_grpc.JettyConnectIncomingRespown, error) {
+	if r == nil {
+		return nil, errors.New("缺少连接通知")
+	}
+	if j.discoveryOnly() && !NatInfoMgr.Config.Lighthouse.Serve && (!j.isRegistered() || !NatInfoMgr.Config.IsKeyAllowed(r.TargetName)) {
+		return nil, errors.New("请先添加对方的设备公钥")
+	}
 	logger.Sugar.Infof("收到连接信息: %s | Addr: %s", r.TargetName, r.Addr)
 	addr, err := net.ResolveUDPAddr("udp", r.Addr)
 	if err != nil {
 		return &jetty_grpc.JettyConnectIncomingRespown{Success: false}, err
+	}
+
+	if j.discoveryOnly() && !NatInfoMgr.Config.Lighthouse.Serve && addr.IP.To4() == nil && !NatInfoMgr.Config.PreferIPv6() {
+		return nil, errors.New("IPv6 优先已关闭")
 	}
 
 	go sendPackage(addr)

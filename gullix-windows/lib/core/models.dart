@@ -9,8 +9,10 @@ class Device {
     this.tun = '',
     this.services = 0,
     this.since = '',
+    this.delay = '',
+    this.relayKey = '',
   });
-  final String name, key, address, status, tun, since;
+  final String name, key, address, status, tun, since, delay, relayKey;
   final int services;
   bool get online =>
       status.toLowerCase() == 'connected' ||
@@ -75,9 +77,12 @@ class CoreSnapshot {
     this.trusted = const {},
     this.lighthouses = const [],
     this.tunEnabled = false,
+    this.preferIPv6 = false,
+    this.networkSummary = '',
   });
   final String name, publicKey;
-  final bool tunEnabled;
+  final bool tunEnabled, preferIPv6;
+  final String networkSummary;
   final List<Device> devices;
   final List<PublishedService> published;
   final List<ActiveService> active;
@@ -96,6 +101,13 @@ class CoreSnapshot {
       });
     return available.isEmpty ? null : available.first;
   }
+}
+
+class NetworkTopology {
+  const NetworkTopology(this.peers, this.relays, this.partial);
+  final Map<String, List<String>> peers;
+  final Map<String, Map<String, String>> relays;
+  final bool partial;
 }
 
 class CoreEvent {
@@ -132,6 +144,8 @@ abstract class CoreGateway {
   Future<void> closeService(String device, String name);
   Future<void> saveName(String name);
   Future<void> setTunEnabled(bool enabled);
+  Future<void> setPreferIPv6(bool enabled);
+  Future<NetworkTopology> topology();
   Future<void> dispose();
 }
 

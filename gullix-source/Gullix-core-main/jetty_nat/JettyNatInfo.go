@@ -36,12 +36,20 @@ import (
 )
 
 type Info struct {
-	tunSetupMu     sync.Mutex
-	lastTunAttempt time.Time
-	Status         string
-	Mod            int
-	Name           string
-	PublicKey      string
+	preferIPv6      bool
+	relayForwards   map[string]*relayForward
+	forwardSetupMu  sync.Mutex
+	forwardWorkers  sync.WaitGroup
+	stoppedForwards map[string]time.Time
+	isRelay         bool
+	relayPubKey     string
+	lastRTT         time.Duration
+	tunSetupMu      sync.Mutex
+	lastTunAttempt  time.Time
+	Status          string
+	Mod             int
+	Name            string
+	PublicKey       string
 
 	master *Info
 
@@ -130,15 +138,17 @@ func (info *Info) ToDTO() *core_grpc.InfoDTO {
 
 	// 3. 返回纯净的结构体
 	return &core_grpc.InfoDTO{
-		Name:        info.Name,
-		PublicKey:   info.PublicKey,
-		Status:      info.Status,
-		MasterName:  masterName,
-		Addr:        addrStr,
-		TunAddr:     tunAddrStr,
-		ConnectTime: info.connectTime.Format("2006-01-02 15:04:05"),
-		ActiveTime:  info.activeTime.String(),
-		ForwardNum:  int32(len(info.Forwards)),
+		Name:           info.Name,
+		PublicKey:      info.PublicKey,
+		RelayPublicKey: info.relayPubKey,
+		Delay:          formatRTT(info.lastRTT),
+		Status:         info.Status,
+		MasterName:     masterName,
+		Addr:           addrStr,
+		TunAddr:        tunAddrStr,
+		ConnectTime:    info.connectTime.Format("2006-01-02 15:04:05"),
+		ActiveTime:     info.activeTime.String(),
+		ForwardNum:     int32(len(info.Forwards)),
 	}
 }
 
@@ -203,6 +213,7 @@ func (info *Info) acceptInfo(ch chan error) (err error) {
 		info.mu.Lock()
 		info.Name = req.Name
 		info.PublicKey = req.PublicKey
+		info.preferIPv6 = req.PreferIPv6
 		info.mu.Unlock()
 	}
 	M, ok := NatInfoMgr.GetByName(req.MasterName)
@@ -236,6 +247,9 @@ func (info *Info) Remove() error {
 }
 
 func (info *Info) Close() error {
+	if info.cancel != nil {
+		info.cancel()
+	}
 	info.StopTun()
 
 	err := info.quic.Conn.CloseWithError(0, "close")
@@ -262,6 +276,7 @@ func (info *Info) watchConn(conn *quic.Conn) {
 				return
 			case <-ticker.C:
 				go info.tryAutoTun()
+				start := time.Now()
 				reqc := make(chan bool, 1)
 				errc := make(chan error, 1)
 				go func() {
@@ -277,6 +292,9 @@ func (info *Info) watchConn(conn *quic.Conn) {
 
 				select {
 				case <-reqc:
+					info.mu.Lock()
+					info.lastRTT = time.Since(start)
+					info.mu.Unlock()
 					info.SetStatus("Online")
 					info.SetActiveTimeSinceConnect()
 				case <-errc:

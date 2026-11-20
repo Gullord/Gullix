@@ -32,6 +32,36 @@ class CoreEngineClient extends $grpc.Client {
 
   CoreEngineClient(super.channel, {super.options, super.interceptors});
 
+  $grpc.ResponseFuture<$0.BaseResponse> connect(
+    $0.ConnectRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$connect, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.DiscoveryPreferences> getDiscoveryPreferences(
+    $0.NullRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getDiscoveryPreferences, request,
+        options: options);
+  }
+
+  $grpc.ResponseFuture<$0.BaseResponse> setDiscoveryPreferences(
+    $0.DiscoveryPreferences request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$setDiscoveryPreferences, request,
+        options: options);
+  }
+
+  $grpc.ResponseFuture<$0.LocalTopology> getLocalTopology(
+    $0.NullRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getLocalTopology, request, options: options);
+  }
+
   $grpc.ResponseFuture<$0.GetInfoForwardsResponse> getMyForwardServers(
     $0.NullRequest request, {
     $grpc.CallOptions? options,
@@ -242,6 +272,26 @@ class CoreEngineClient extends $grpc.Client {
 
   // method descriptors
 
+  static final _$connect =
+      $grpc.ClientMethod<$0.ConnectRequest, $0.BaseResponse>(
+          '/JettyNat.CoreEngine/Connect',
+          ($0.ConnectRequest value) => value.writeToBuffer(),
+          $0.BaseResponse.fromBuffer);
+  static final _$getDiscoveryPreferences =
+      $grpc.ClientMethod<$0.NullRequest, $0.DiscoveryPreferences>(
+          '/JettyNat.CoreEngine/GetDiscoveryPreferences',
+          ($0.NullRequest value) => value.writeToBuffer(),
+          $0.DiscoveryPreferences.fromBuffer);
+  static final _$setDiscoveryPreferences =
+      $grpc.ClientMethod<$0.DiscoveryPreferences, $0.BaseResponse>(
+          '/JettyNat.CoreEngine/SetDiscoveryPreferences',
+          ($0.DiscoveryPreferences value) => value.writeToBuffer(),
+          $0.BaseResponse.fromBuffer);
+  static final _$getLocalTopology =
+      $grpc.ClientMethod<$0.NullRequest, $0.LocalTopology>(
+          '/JettyNat.CoreEngine/GetLocalTopology',
+          ($0.NullRequest value) => value.writeToBuffer(),
+          $0.LocalTopology.fromBuffer);
   static final _$getMyForwardServers =
       $grpc.ClientMethod<$0.NullRequest, $0.GetInfoForwardsResponse>(
           '/JettyNat.CoreEngine/GetMyForwardServers',
@@ -389,6 +439,35 @@ abstract class CoreEngineServiceBase extends $grpc.Service {
   $core.String get $name => 'JettyNat.CoreEngine';
 
   CoreEngineServiceBase() {
+    $addMethod($grpc.ServiceMethod<$0.ConnectRequest, $0.BaseResponse>(
+        'Connect',
+        connect_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.ConnectRequest.fromBuffer(value),
+        ($0.BaseResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.NullRequest, $0.DiscoveryPreferences>(
+        'GetDiscoveryPreferences',
+        getDiscoveryPreferences_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.NullRequest.fromBuffer(value),
+        ($0.DiscoveryPreferences value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.DiscoveryPreferences, $0.BaseResponse>(
+        'SetDiscoveryPreferences',
+        setDiscoveryPreferences_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.DiscoveryPreferences.fromBuffer(value),
+        ($0.BaseResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.NullRequest, $0.LocalTopology>(
+        'GetLocalTopology',
+        getLocalTopology_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.NullRequest.fromBuffer(value),
+        ($0.LocalTopology value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.NullRequest, $0.GetInfoForwardsResponse>(
         'GetMyForwardServers',
         getMyForwardServers_Pre,
@@ -625,6 +704,39 @@ abstract class CoreEngineServiceBase extends $grpc.Service {
             $0.SubscribeConnectRequest.fromBuffer(value),
         ($0.CoreMsg value) => value.writeToBuffer()));
   }
+
+  $async.Future<$0.BaseResponse> connect_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.ConnectRequest> $request) async {
+    return connect($call, await $request);
+  }
+
+  $async.Future<$0.BaseResponse> connect(
+      $grpc.ServiceCall call, $0.ConnectRequest request);
+
+  $async.Future<$0.DiscoveryPreferences> getDiscoveryPreferences_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.NullRequest> $request) async {
+    return getDiscoveryPreferences($call, await $request);
+  }
+
+  $async.Future<$0.DiscoveryPreferences> getDiscoveryPreferences(
+      $grpc.ServiceCall call, $0.NullRequest request);
+
+  $async.Future<$0.BaseResponse> setDiscoveryPreferences_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.DiscoveryPreferences> $request) async {
+    return setDiscoveryPreferences($call, await $request);
+  }
+
+  $async.Future<$0.BaseResponse> setDiscoveryPreferences(
+      $grpc.ServiceCall call, $0.DiscoveryPreferences request);
+
+  $async.Future<$0.LocalTopology> getLocalTopology_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.NullRequest> $request) async {
+    return getLocalTopology($call, await $request);
+  }
+
+  $async.Future<$0.LocalTopology> getLocalTopology(
+      $grpc.ServiceCall call, $0.NullRequest request);
 
   $async.Future<$0.GetInfoForwardsResponse> getMyForwardServers_Pre(
       $grpc.ServiceCall $call, $async.Future<$0.NullRequest> $request) async {

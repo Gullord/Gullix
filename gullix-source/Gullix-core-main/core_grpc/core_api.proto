@@ -13,6 +13,8 @@ message InfoDTO {
   string ActiveTime = 7;
   int32 ForwardNum = 8;
   string PublicKey = 9;
+  string Delay = 10;
+  string RelayPublicKey = 11;
 }
 
 message ForwardDTO {
@@ -63,11 +65,26 @@ message CoreMsg {
 
 message NullRequest {}
 
-message GetAllConnectionsRequest {}
+message GetAllConnectionsRequest {
+  bool include_discovery_presence = 1;
+}
+
+message DiscoveryRegistration {
+  string public_key = 1;
+  repeated string endpoints = 2;
+}
+
+message DiscoverySite {
+  string public_key = 1;
+  bool healthy = 2;
+  repeated DiscoveryRegistration registrations = 3;
+  bool truncated = 4;
+}
 
 message GetAllConnectionsResponse {
   repeated InfoDTO list = 1;
   int32 total = 2;
+  repeated DiscoverySite discovery_sites = 3;
 }
 
 message GetOnForwardServersRequest {}
@@ -157,6 +174,8 @@ message CurrentSpeedMsg {
 message GetViewInfoResponse {
   int32 ConnectionNum = 1;
   int32 OnForwardNum = 2;
+  string Network = 3;
+  NetworkDiagnosticDTO NetworkDiagnostic = 4;
 }
 
 message ToPubKeyConnectRequest {
@@ -165,7 +184,34 @@ message ToPubKeyConnectRequest {
 
 message OpenForwardRequest { string TargetName = 1; string ForwardName = 2; string ListenAddr = 3; }
 message TrustPeerRequest { string PublicKey = 1; string Label = 2; bool Remove = 3; }
+message NetworkDiagnosticDTO {
+  string State = 1;
+  bool Reachable = 2;
+  string MappedAddr = 3;
+  string Mapping = 4;
+  string Filtering = 5;
+  string Server = 6;
+  string CheckedAt = 7;
+  string Detail = 8;
+  string Scope = 9;
+}
+
+message ConnectRequest { string Target = 1; string DiscoveryPublicKey = 2; }
+message DiscoveryPreferences { bool PreferIPv6 = 1; }
+message LocalTopology {
+  map<string, TopologyLinks> Nodes = 1;
+  bool Partial = 2;
+}
+message TopologyLinks {
+  repeated string Peers = 1;
+  map<string, string> Relay = 2;
+}
+
 service CoreEngine {
+  rpc Connect(ConnectRequest) returns (BaseResponse);
+  rpc GetDiscoveryPreferences(NullRequest) returns (DiscoveryPreferences);
+  rpc SetDiscoveryPreferences(DiscoveryPreferences) returns (BaseResponse);
+  rpc GetLocalTopology(NullRequest) returns (LocalTopology);
   rpc GetMyForwardServers (NullRequest) returns (GetInfoForwardsResponse);
   rpc OpenForward (OpenForwardRequest) returns (BaseResponse);
   rpc TrustPeer (TrustPeerRequest) returns (BaseResponse);

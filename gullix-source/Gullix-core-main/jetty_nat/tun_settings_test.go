@@ -60,7 +60,7 @@ func TestDesktopTunSettingsPersistAndPreserveIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := SaveDesktopName("改名电脑#panda"); err != nil {
+	if err := SaveDesktopName("改名电脑"); err != nil {
 		t.Fatal(err)
 	}
 	on := true
@@ -71,7 +71,7 @@ func TestDesktopTunSettingsPersistAndPreserveIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !after.TunEnabled() || before.Key != after.Key || after.Common.Name != "改名电脑#panda" {
+	if !after.TunEnabled() || before.Key != after.Key || after.Common.Name != "改名电脑" {
 		t.Fatal("TUN settings lost name or identity")
 	}
 	on = false

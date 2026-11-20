@@ -1,10 +1,19 @@
 package JettyNat
 
-import "core/telemetry"
+import (
+	"core/telemetry"
+)
 
 func (m *NatInfoManager) ConnectionSnapshot() telemetry.Snapshot {
 	result := telemetry.Snapshot{Connections: []telemetry.Connection{}, Forwards: []telemetry.Forward{}}
+	diagnostic := m.GetNetworkDiagnostic()
+	if !diagnostic.CheckedAt.IsZero() {
+		result.NAT = &telemetry.NAT{State: diagnostic.State, Mapping: diagnostic.Mapping, Filtering: diagnostic.Filtering, Endpoint: diagnostic.MappedAddr, CheckedAt: diagnostic.CheckedAt.Unix()}
+	}
 	for _, info := range m.GetAllConnectionsOrderByName() {
+		if m.Config != nil && m.Config.IsDiscoveryPeer(info.GetPubKey()) {
+			continue
+		}
 		info.mu.Lock()
 		if info.Status != "Online" {
 			info.mu.Unlock()
@@ -17,6 +26,9 @@ func (m *NatInfoManager) ConnectionSnapshot() telemetry.Snapshot {
 		if info.Mod == 2 {
 			item.Method = "quic-hole-punch"
 		}
+		if info.isRelay {
+			item.Method, item.ViaKey = "quic-relay", info.relayPubKey
+		}
 		master := info.master
 		if info.Addr != nil {
 			item.Remote = info.Addr.String()
@@ -28,7 +40,7 @@ func (m *NatInfoManager) ConnectionSnapshot() telemetry.Snapshot {
 			item.Tunnel = info.tun.tunAddr
 		}
 		info.mu.Unlock()
-		if master != nil {
+		if master != nil && item.ViaKey == "" {
 			item.ViaKey = master.GetPubKey()
 		}
 		if len(result.Connections) < 24 {

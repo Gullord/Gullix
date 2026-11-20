@@ -169,12 +169,26 @@ mixin LighthouseManagement {
               options: CallOptions(timeout: const Duration(seconds: 4)),
             );
             if (!trust.success) throw StateError('灯塔公钥授权失败');
-            if (!exists) {
-              final connect = await api.directConnect(
-                rpc.DirectConnectRequest(addr: target.address),
-                options: CallOptions(timeout: const Duration(seconds: 20)),
+            try {
+              final connect = await api.connect(
+                rpc.ConnectRequest(
+                  target: target.address,
+                  discoveryPublicKey: target.publicKey,
+                ),
+                options: CallOptions(timeout: const Duration(seconds: 17)),
               );
-              if (!connect.success) throw StateError('灯塔连接失败');
+              if (!connect.success) throw StateError(connect.message);
+            } on GrpcError catch (e) {
+              if (e.code != StatusCode.unimplemented) rethrow;
+              if (!exists) {
+                final connect = await api.directConnect(
+                  rpc.DirectConnectRequest(addr: target.address),
+                  options: CallOptions(timeout: const Duration(seconds: 17)),
+                );
+                if (!connect.success) throw StateError(connect.message);
+              }
+            }
+            if (!exists) {
               peers = await api.getAllConnections(
                 rpc.GetAllConnectionsRequest(),
                 options: CallOptions(timeout: const Duration(seconds: 4)),

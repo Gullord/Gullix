@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -12,10 +13,36 @@ _DesktopLifecycle? _lifecycle;
 Future<void> initializeDesktop(AppController controller) async {
   if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) return;
   await windowManager.ensureInitialized();
-  launchAtStartup.setup(
-    appName: 'Gullix',
-    appPath: Platform.resolvedExecutable,
-  );
+  if (Platform.isWindows) {
+    final systemRoot = Platform.environment['SystemRoot'] ?? r'C:\Windows';
+    final executable = Platform.resolvedExecutable.replaceAll("'", "''");
+    final workingDirectory = File(
+      Platform.resolvedExecutable,
+    ).parent.path.replaceAll("'", "''");
+    // Launch from the interactive user's session and keep the UAC prompt.
+    final script =
+        "Start-Process -FilePath '$executable' -WorkingDirectory '$workingDirectory' -Verb RunAs";
+    final encoded = base64Encode([
+      for (final unit in script.codeUnits) ...[unit & 255, unit >> 8],
+    ]);
+    launchAtStartup.setup(
+      appName: 'Gullix',
+      appPath:
+          '"$systemRoot\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"',
+      args: [
+        '-NoProfile',
+        '-WindowStyle',
+        'Hidden',
+        '-EncodedCommand',
+        encoded,
+      ],
+    );
+  } else {
+    launchAtStartup.setup(
+      appName: 'Gullix',
+      appPath: Platform.resolvedExecutable,
+    );
+  }
   await windowManager.waitUntilReadyToShow(
     const WindowOptions(
       size: Size(1280, 860),
@@ -73,11 +100,15 @@ class _DesktopLifecycle with WindowListener, TrayListener {
   Future<void> quit() async {
     if (quitting) return;
     quitting = true;
+    // Hide immediately and wait for the owned core to clean up out of sight.
     try {
-      await controller.shutdown();
+      await windowManager.hide();
     } catch (_) {}
     try {
       await trayManager.destroy();
+    } catch (_) {}
+    try {
+      await controller.shutdown();
     } catch (_) {}
     await windowManager.setPreventClose(false);
     await windowManager.destroy();

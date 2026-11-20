@@ -351,7 +351,7 @@ type CoreGrpcServer struct {
 	core_grpc.UnimplementedCoreEngineServer
 }
 
-func (s *CoreGrpcServer) GetAllConnections(context.Context, *core_grpc.GetAllConnectionsRequest) (*core_grpc.GetAllConnectionsResponse, error) {
+func (s *CoreGrpcServer) GetAllConnections(ctx context.Context, req *core_grpc.GetAllConnectionsRequest) (*core_grpc.GetAllConnectionsResponse, error) {
 	if s.coreMgr == nil {
 		return nil, status.Errorf(codes.Unavailable, "核心管理器尚未就绪，请稍候...")
 	}
@@ -362,7 +362,11 @@ func (s *CoreGrpcServer) GetAllConnections(context.Context, *core_grpc.GetAllCon
 		listDTO = append(listDTO, v.ToDTO())
 	}
 
-	return &core_grpc.GetAllConnectionsResponse{List: listDTO, Total: int32(len(list))}, nil
+	result := &core_grpc.GetAllConnectionsResponse{List: listDTO, Total: int32(len(list))}
+	if req.GetIncludeDiscoveryPresence() {
+		result.DiscoverySites = s.coreMgr.DiscoverySites(ctx)
+	}
+	return result, nil
 }
 func (*CoreGrpcServer) GetOnForwardServers(context.Context, *core_grpc.GetOnForwardServersRequest) (*core_grpc.GetOnForwardServersResponse, error) {
 	list := CoreManager.GetAllOnForWardServers()
@@ -649,10 +653,12 @@ func (*CoreGrpcServer) SubscribeCoreMsg(r *core_grpc.SubscribeConnectRequest, st
 	}
 }
 
-func (*CoreGrpcServer) GetViewInfo(context.Context, *core_grpc.NullRequest) (*core_grpc.GetViewInfoResponse, error) {
+func (s *CoreGrpcServer) GetViewInfo(context.Context, *core_grpc.NullRequest) (*core_grpc.GetViewInfoResponse, error) {
 	return &core_grpc.GetViewInfoResponse{
-		OnForwardNum:  int32(len(CoreManager.GetAllOnForWardServers())),
-		ConnectionNum: int32(len(CoreManager.GetAllConnections())),
+		OnForwardNum:      int32(len(s.coreMgr.GetAllOnForWardServers())),
+		ConnectionNum:     int32(len(s.coreMgr.GetAllConnections())),
+		Network:           s.coreMgr.GetNetworkDiagnostic().Summary(),
+		NetworkDiagnostic: s.coreMgr.NetworkDiagnosticDTO(),
 	}, nil
 }
 

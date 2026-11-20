@@ -12,8 +12,7 @@ func (j *jettyControlServer) isRegistered() bool {
 	if j.info == nil {
 		return false
 	}
-	peer, ok := NatInfoMgr.GetByName(j.info.GetPubKey())
-	return ok && peer == j.info
+	return NatInfoMgr.currentOnlinePeer(j.info)
 }
 
 // Public lighthouses answer only for directly registered peers. Never propagate
@@ -25,17 +24,24 @@ func (j *jettyControlServer) lighthouseDiscover(ctx context.Context, r *jetty_gr
 	if !j.info.allowDiscovery() {
 		return nil, errors.New("发现请求过于频繁")
 	}
-	target, ok := NatInfoMgr.GetByName(r.ToPubKey)
-	if !ok || target.GetPubKey() != r.ToPubKey || target.GetStatus() != "Online" {
-		return nil, errors.New("目标尚未接入此灯塔")
+	m := NatInfoMgr
+	if m.Config.federationPeer(j.info.GetPubKey()) || j.info.Addr == nil || r.ToPubKey == r.FormPubkey {
+		return nil, errors.New("无效的设备发现请求")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	_, err := target.grpcClient.JettyConnectIncoming(ctx, &jetty_grpc.JettyConnectIncomingRequest{TargetName: j.info.GetPubKey(), Addr: j.info.Addr.String(), Time: time.Now().UTC().Format(time.RFC3339Nano)})
-	if err != nil {
+	endpoint := j.info.Addr.String()
+	out, err := m.forwardDiscovery(ctx, r.FormPubkey, r.ToPubKey, endpoint)
+	if err == nil {
+		return out, nil
+	}
+	other, _ := m.GetInfoByPubKey(m.Config.Lighthouse.FederationKey)
+	if !m.Config.federationPeer(m.Config.Lighthouse.FederationKey) || !m.currentOnlinePeer(other) {
 		return nil, err
 	}
-	return &jetty_grpc.JettyPubConnectRespown{Addr: target.Addr.String()}, nil
+	return other.grpcClient.FederatedDiscover(ctx, &jetty_grpc.FederatedDiscoveryRequest{
+		SourceKey: r.FormPubkey, TargetKey: r.ToPubKey, SourceEndpoint: endpoint,
+	})
 }
 func (info *Info) allowDiscovery() bool {
 	info.mu.Lock()

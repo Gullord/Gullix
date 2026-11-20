@@ -5,8 +5,50 @@
 #include "flutter_window.h"
 #include "utils.h"
 
+namespace {
+bool IsElevated() {
+  HANDLE token = nullptr;
+  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return false;
+  TOKEN_ELEVATION elevation{};
+  DWORD size = 0;
+  const BOOL ok = GetTokenInformation(token, TokenElevation, &elevation,
+                                      sizeof(elevation), &size);
+  CloseHandle(token);
+  return ok && elevation.TokenIsElevated;
+}
+
+class InstanceLock {
+ public:
+  InstanceLock() {
+    handle_ = CreateMutexW(nullptr, FALSE, L"Global\\Gullix.Desktop.53E4B65F");
+    first_ = handle_ && GetLastError() != ERROR_ALREADY_EXISTS;
+  }
+  ~InstanceLock() { if (handle_) CloseHandle(handle_); }
+  bool first() const { return first_; }
+
+ private:
+  HANDLE handle_ = nullptr;
+  bool first_ = false;
+};
+}  // namespace
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  if (!IsElevated()) {
+    MessageBoxW(nullptr, L"Gullix requires administrator privileges.", L"Gullix",
+                MB_ICONWARNING | MB_OK);
+    return EXIT_FAILURE;
+  }
+  const InstanceLock instance_lock;
+  if (!instance_lock.first()) {
+    HWND existing = FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Gullix");
+    if (existing) {
+      ShowWindowAsync(existing, IsIconic(existing) ? SW_RESTORE : SW_SHOW);
+      SetForegroundWindow(existing);
+    }
+    return EXIT_SUCCESS;
+  }
+
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {

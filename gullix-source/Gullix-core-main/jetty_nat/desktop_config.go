@@ -63,7 +63,19 @@ func SaveDesktopSettings(name string, tunOn *bool) error {
 		return errors.New("配置无法读取")
 	}
 	if name != "" {
-		cfg.Section("CommonConfig").Key("name").SetValue(name)
+		key := cfg.Section("CommonConfig").Key("name")
+		_, currentTag, tagged := strings.Cut(key.String(), "#")
+		base, requestedTag, suppliedTag := strings.Cut(name, "#")
+		if suppliedTag && (!tagged || requestedTag != currentTag) {
+			return errors.New("账号标签固定，只能更改设备名称前缀")
+		}
+		if tagged {
+			name = base + "#" + currentTag
+		}
+		if !devicename.Valid(base) || !devicename.Valid(name) {
+			return errors.New("设备名称无效")
+		}
+		key.SetValue(name)
 	}
 	if tunOn != nil {
 		cfg.Section("TunConfig").Key("On").SetValue(strconv.FormatBool(*tunOn))

@@ -44,7 +44,7 @@ func (m *NatInfoManager) init() error {
 		return errors.New("用户名称为空！")
 	}
 
-	UDPAddr, err := net.ResolveUDPAddr("udp", "0.0.0.0:"+listenPort)
+	UDPAddr, err := net.ResolveUDPAddr("udp", ":"+listenPort)
 	if err != nil {
 		return err
 	}
@@ -95,6 +95,11 @@ func (m *NatInfoManager) init() error {
 		}
 	}()
 
+	if !cfg.Lighthouse.Serve {
+		m.startNetworkDiagnostics(cfg.Network)
+	} else {
+		m.startFederation(cfg.Lighthouse)
+	}
 	if cfg.Lighthouse.AutoConnect {
 		go func() {
 			targets := append([]string{cfg.Lighthouse.Addr}, LoadAutoConnKeys(autoConnPath)...)

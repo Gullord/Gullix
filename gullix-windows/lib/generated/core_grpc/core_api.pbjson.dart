@@ -28,6 +28,8 @@ const InfoDTO$json = {
     {'1': 'ActiveTime', '3': 7, '4': 1, '5': 9, '10': 'ActiveTime'},
     {'1': 'ForwardNum', '3': 8, '4': 1, '5': 5, '10': 'ForwardNum'},
     {'1': 'PublicKey', '3': 9, '4': 1, '5': 9, '10': 'PublicKey'},
+    {'1': 'Delay', '3': 10, '4': 1, '5': 9, '10': 'Delay'},
+    {'1': 'RelayPublicKey', '3': 11, '4': 1, '5': 9, '10': 'RelayPublicKey'},
   ],
 };
 
@@ -37,7 +39,8 @@ final $typed_data.Uint8List infoDTODescriptor = $convert.base64Decode(
     'oKTWFzdGVyTmFtZRgDIAEoCVIKTWFzdGVyTmFtZRISCgRBZGRyGAQgASgJUgRBZGRyEhgKB1R1'
     'bkFkZHIYBSABKAlSB1R1bkFkZHISIAoLQ29ubmVjdFRpbWUYBiABKAlSC0Nvbm5lY3RUaW1lEh'
     '4KCkFjdGl2ZVRpbWUYByABKAlSCkFjdGl2ZVRpbWUSHgoKRm9yd2FyZE51bRgIIAEoBVIKRm9y'
-    'd2FyZE51bRIcCglQdWJsaWNLZXkYCSABKAlSCVB1YmxpY0tleQ==');
+    'd2FyZE51bRIcCglQdWJsaWNLZXkYCSABKAlSCVB1YmxpY0tleRIUCgVEZWxheRgKIAEoCVIFRG'
+    'VsYXkSJgoOUmVsYXlQdWJsaWNLZXkYCyABKAlSDlJlbGF5UHVibGljS2V5');
 
 @$core.Deprecated('Use forwardDTODescriptor instead')
 const ForwardDTO$json = {
@@ -171,11 +174,61 @@ final $typed_data.Uint8List nullRequestDescriptor =
 @$core.Deprecated('Use getAllConnectionsRequestDescriptor instead')
 const GetAllConnectionsRequest$json = {
   '1': 'GetAllConnectionsRequest',
+  '2': [
+    {
+      '1': 'include_discovery_presence',
+      '3': 1,
+      '4': 1,
+      '5': 8,
+      '10': 'includeDiscoveryPresence'
+    },
+  ],
 };
 
 /// Descriptor for `GetAllConnectionsRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List getAllConnectionsRequestDescriptor =
-    $convert.base64Decode('ChhHZXRBbGxDb25uZWN0aW9uc1JlcXVlc3Q=');
+    $convert.base64Decode(
+        'ChhHZXRBbGxDb25uZWN0aW9uc1JlcXVlc3QSPAoaaW5jbHVkZV9kaXNjb3ZlcnlfcHJlc2VuY2'
+        'UYASABKAhSGGluY2x1ZGVEaXNjb3ZlcnlQcmVzZW5jZQ==');
+
+@$core.Deprecated('Use discoveryRegistrationDescriptor instead')
+const DiscoveryRegistration$json = {
+  '1': 'DiscoveryRegistration',
+  '2': [
+    {'1': 'public_key', '3': 1, '4': 1, '5': 9, '10': 'publicKey'},
+    {'1': 'endpoints', '3': 2, '4': 3, '5': 9, '10': 'endpoints'},
+  ],
+};
+
+/// Descriptor for `DiscoveryRegistration`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List discoveryRegistrationDescriptor = $convert.base64Decode(
+    'ChVEaXNjb3ZlcnlSZWdpc3RyYXRpb24SHQoKcHVibGljX2tleRgBIAEoCVIJcHVibGljS2V5Eh'
+    'wKCWVuZHBvaW50cxgCIAMoCVIJZW5kcG9pbnRz');
+
+@$core.Deprecated('Use discoverySiteDescriptor instead')
+const DiscoverySite$json = {
+  '1': 'DiscoverySite',
+  '2': [
+    {'1': 'public_key', '3': 1, '4': 1, '5': 9, '10': 'publicKey'},
+    {'1': 'healthy', '3': 2, '4': 1, '5': 8, '10': 'healthy'},
+    {
+      '1': 'registrations',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.JettyNat.DiscoveryRegistration',
+      '10': 'registrations'
+    },
+    {'1': 'truncated', '3': 4, '4': 1, '5': 8, '10': 'truncated'},
+  ],
+};
+
+/// Descriptor for `DiscoverySite`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List discoverySiteDescriptor = $convert.base64Decode(
+    'Cg1EaXNjb3ZlcnlTaXRlEh0KCnB1YmxpY19rZXkYASABKAlSCXB1YmxpY0tleRIYCgdoZWFsdG'
+    'h5GAIgASgIUgdoZWFsdGh5EkUKDXJlZ2lzdHJhdGlvbnMYAyADKAsyHy5KZXR0eU5hdC5EaXNj'
+    'b3ZlcnlSZWdpc3RyYXRpb25SDXJlZ2lzdHJhdGlvbnMSHAoJdHJ1bmNhdGVkGAQgASgIUgl0cn'
+    'VuY2F0ZWQ=');
 
 @$core.Deprecated('Use getAllConnectionsResponseDescriptor instead')
 const GetAllConnectionsResponse$json = {
@@ -190,14 +243,22 @@ const GetAllConnectionsResponse$json = {
       '10': 'list'
     },
     {'1': 'total', '3': 2, '4': 1, '5': 5, '10': 'total'},
+    {
+      '1': 'discovery_sites',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.JettyNat.DiscoverySite',
+      '10': 'discoverySites'
+    },
   ],
 };
 
 /// Descriptor for `GetAllConnectionsResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List getAllConnectionsResponseDescriptor =
-    $convert.base64Decode(
-        'ChlHZXRBbGxDb25uZWN0aW9uc1Jlc3BvbnNlEiUKBGxpc3QYASADKAsyES5KZXR0eU5hdC5Jbm'
-        'ZvRFRPUgRsaXN0EhQKBXRvdGFsGAIgASgFUgV0b3RhbA==');
+final $typed_data.Uint8List getAllConnectionsResponseDescriptor = $convert.base64Decode(
+    'ChlHZXRBbGxDb25uZWN0aW9uc1Jlc3BvbnNlEiUKBGxpc3QYASADKAsyES5KZXR0eU5hdC5Jbm'
+    'ZvRFRPUgRsaXN0EhQKBXRvdGFsGAIgASgFUgV0b3RhbBJACg9kaXNjb3Zlcnlfc2l0ZXMYAyAD'
+    'KAsyFy5KZXR0eU5hdC5EaXNjb3ZlcnlTaXRlUg5kaXNjb3ZlcnlTaXRlcw==');
 
 @$core.Deprecated('Use getOnForwardServersRequestDescriptor instead')
 const GetOnForwardServersRequest$json = {
@@ -513,13 +574,24 @@ const GetViewInfoResponse$json = {
   '2': [
     {'1': 'ConnectionNum', '3': 1, '4': 1, '5': 5, '10': 'ConnectionNum'},
     {'1': 'OnForwardNum', '3': 2, '4': 1, '5': 5, '10': 'OnForwardNum'},
+    {'1': 'Network', '3': 3, '4': 1, '5': 9, '10': 'Network'},
+    {
+      '1': 'NetworkDiagnostic',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.JettyNat.NetworkDiagnosticDTO',
+      '10': 'NetworkDiagnostic'
+    },
   ],
 };
 
 /// Descriptor for `GetViewInfoResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List getViewInfoResponseDescriptor = $convert.base64Decode(
     'ChNHZXRWaWV3SW5mb1Jlc3BvbnNlEiQKDUNvbm5lY3Rpb25OdW0YASABKAVSDUNvbm5lY3Rpb2'
-    '5OdW0SIgoMT25Gb3J3YXJkTnVtGAIgASgFUgxPbkZvcndhcmROdW0=');
+    '5OdW0SIgoMT25Gb3J3YXJkTnVtGAIgASgFUgxPbkZvcndhcmROdW0SGAoHTmV0d29yaxgDIAEo'
+    'CVIHTmV0d29yaxJMChFOZXR3b3JrRGlhZ25vc3RpYxgEIAEoCzIeLkpldHR5TmF0Lk5ldHdvcm'
+    'tEaWFnbm9zdGljRFRPUhFOZXR3b3JrRGlhZ25vc3RpYw==');
 
 @$core.Deprecated('Use toPubKeyConnectRequestDescriptor instead')
 const ToPubKeyConnectRequest$json = {
@@ -564,3 +636,133 @@ const TrustPeerRequest$json = {
 final $typed_data.Uint8List trustPeerRequestDescriptor = $convert.base64Decode(
     'ChBUcnVzdFBlZXJSZXF1ZXN0EhwKCVB1YmxpY0tleRgBIAEoCVIJUHVibGljS2V5EhQKBUxhYm'
     'VsGAIgASgJUgVMYWJlbBIWCgZSZW1vdmUYAyABKAhSBlJlbW92ZQ==');
+
+@$core.Deprecated('Use networkDiagnosticDTODescriptor instead')
+const NetworkDiagnosticDTO$json = {
+  '1': 'NetworkDiagnosticDTO',
+  '2': [
+    {'1': 'State', '3': 1, '4': 1, '5': 9, '10': 'State'},
+    {'1': 'Reachable', '3': 2, '4': 1, '5': 8, '10': 'Reachable'},
+    {'1': 'MappedAddr', '3': 3, '4': 1, '5': 9, '10': 'MappedAddr'},
+    {'1': 'Mapping', '3': 4, '4': 1, '5': 9, '10': 'Mapping'},
+    {'1': 'Filtering', '3': 5, '4': 1, '5': 9, '10': 'Filtering'},
+    {'1': 'Server', '3': 6, '4': 1, '5': 9, '10': 'Server'},
+    {'1': 'CheckedAt', '3': 7, '4': 1, '5': 9, '10': 'CheckedAt'},
+    {'1': 'Detail', '3': 8, '4': 1, '5': 9, '10': 'Detail'},
+    {'1': 'Scope', '3': 9, '4': 1, '5': 9, '10': 'Scope'},
+  ],
+};
+
+/// Descriptor for `NetworkDiagnosticDTO`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List networkDiagnosticDTODescriptor = $convert.base64Decode(
+    'ChROZXR3b3JrRGlhZ25vc3RpY0RUTxIUCgVTdGF0ZRgBIAEoCVIFU3RhdGUSHAoJUmVhY2hhYm'
+    'xlGAIgASgIUglSZWFjaGFibGUSHgoKTWFwcGVkQWRkchgDIAEoCVIKTWFwcGVkQWRkchIYCgdN'
+    'YXBwaW5nGAQgASgJUgdNYXBwaW5nEhwKCUZpbHRlcmluZxgFIAEoCVIJRmlsdGVyaW5nEhYKBl'
+    'NlcnZlchgGIAEoCVIGU2VydmVyEhwKCUNoZWNrZWRBdBgHIAEoCVIJQ2hlY2tlZEF0EhYKBkRl'
+    'dGFpbBgIIAEoCVIGRGV0YWlsEhQKBVNjb3BlGAkgASgJUgVTY29wZQ==');
+
+@$core.Deprecated('Use connectRequestDescriptor instead')
+const ConnectRequest$json = {
+  '1': 'ConnectRequest',
+  '2': [
+    {'1': 'Target', '3': 1, '4': 1, '5': 9, '10': 'Target'},
+    {
+      '1': 'DiscoveryPublicKey',
+      '3': 2,
+      '4': 1,
+      '5': 9,
+      '10': 'DiscoveryPublicKey'
+    },
+  ],
+};
+
+/// Descriptor for `ConnectRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List connectRequestDescriptor = $convert.base64Decode(
+    'Cg5Db25uZWN0UmVxdWVzdBIWCgZUYXJnZXQYASABKAlSBlRhcmdldBIuChJEaXNjb3ZlcnlQdW'
+    'JsaWNLZXkYAiABKAlSEkRpc2NvdmVyeVB1YmxpY0tleQ==');
+
+@$core.Deprecated('Use discoveryPreferencesDescriptor instead')
+const DiscoveryPreferences$json = {
+  '1': 'DiscoveryPreferences',
+  '2': [
+    {'1': 'PreferIPv6', '3': 1, '4': 1, '5': 8, '10': 'PreferIPv6'},
+  ],
+};
+
+/// Descriptor for `DiscoveryPreferences`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List discoveryPreferencesDescriptor = $convert.base64Decode(
+    'ChREaXNjb3ZlcnlQcmVmZXJlbmNlcxIeCgpQcmVmZXJJUHY2GAEgASgIUgpQcmVmZXJJUHY2');
+
+@$core.Deprecated('Use localTopologyDescriptor instead')
+const LocalTopology$json = {
+  '1': 'LocalTopology',
+  '2': [
+    {
+      '1': 'Nodes',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.JettyNat.LocalTopology.NodesEntry',
+      '10': 'Nodes'
+    },
+    {'1': 'Partial', '3': 2, '4': 1, '5': 8, '10': 'Partial'},
+  ],
+  '3': [LocalTopology_NodesEntry$json],
+};
+
+@$core.Deprecated('Use localTopologyDescriptor instead')
+const LocalTopology_NodesEntry$json = {
+  '1': 'NodesEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {
+      '1': 'value',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.JettyNat.TopologyLinks',
+      '10': 'value'
+    },
+  ],
+  '7': {'7': true},
+};
+
+/// Descriptor for `LocalTopology`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List localTopologyDescriptor = $convert.base64Decode(
+    'Cg1Mb2NhbFRvcG9sb2d5EjgKBU5vZGVzGAEgAygLMiIuSmV0dHlOYXQuTG9jYWxUb3BvbG9neS'
+    '5Ob2Rlc0VudHJ5UgVOb2RlcxIYCgdQYXJ0aWFsGAIgASgIUgdQYXJ0aWFsGlEKCk5vZGVzRW50'
+    'cnkSEAoDa2V5GAEgASgJUgNrZXkSLQoFdmFsdWUYAiABKAsyFy5KZXR0eU5hdC5Ub3BvbG9neU'
+    'xpbmtzUgV2YWx1ZToCOAE=');
+
+@$core.Deprecated('Use topologyLinksDescriptor instead')
+const TopologyLinks$json = {
+  '1': 'TopologyLinks',
+  '2': [
+    {'1': 'Peers', '3': 1, '4': 3, '5': 9, '10': 'Peers'},
+    {
+      '1': 'Relay',
+      '3': 2,
+      '4': 3,
+      '5': 11,
+      '6': '.JettyNat.TopologyLinks.RelayEntry',
+      '10': 'Relay'
+    },
+  ],
+  '3': [TopologyLinks_RelayEntry$json],
+};
+
+@$core.Deprecated('Use topologyLinksDescriptor instead')
+const TopologyLinks_RelayEntry$json = {
+  '1': 'RelayEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {'1': 'value', '3': 2, '4': 1, '5': 9, '10': 'value'},
+  ],
+  '7': {'7': true},
+};
+
+/// Descriptor for `TopologyLinks`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List topologyLinksDescriptor = $convert.base64Decode(
+    'Cg1Ub3BvbG9neUxpbmtzEhQKBVBlZXJzGAEgAygJUgVQZWVycxI4CgVSZWxheRgCIAMoCzIiLk'
+    'pldHR5TmF0LlRvcG9sb2d5TGlua3MuUmVsYXlFbnRyeVIFUmVsYXkaOAoKUmVsYXlFbnRyeRIQ'
+    'CgNrZXkYASABKAlSA2tleRIUCgV2YWx1ZRgCIAEoCVIFdmFsdWU6AjgB');

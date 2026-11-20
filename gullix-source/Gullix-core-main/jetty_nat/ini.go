@@ -35,6 +35,7 @@ const (
 
 // AppConfig 对应整个 ini 文件
 type AppConfig struct {
+	Network    NetworkConfig     `ini:"NetworkConfig"`
 	Key        KeyConfig         `ini:"KeyConfig"`
 	Common     CommonConfig      `ini:"CommonConfig"`
 	Lighthouse LighthouseConfig  `ini:"LighthouseConfig"`
@@ -66,10 +67,18 @@ type ThemeConfig struct {
 	IsDark bool   `ini:"IsDark"`
 }
 
+type NetworkConfig struct {
+	Disabled   bool   `ini:"Disabled"`
+	Server     string `ini:"Server"`
+	PreferIPv6 bool   `ini:"PreferIPv6"`
+}
+
 type LighthouseConfig struct {
-	Serve       bool   `ini:"Serve"` // Discovery only: never expose forwarding or TUN services.
-	AutoConnect bool   `ini:"AutoConnect"`
-	Addr        string `ini:"Addr"`
+	FederationAddr string `ini:"FederationAddr"`
+	FederationKey  string `ini:"FederationKey"`
+	Serve          bool   `ini:"Serve"` // Discovery only: never expose forwarding or TUN services.
+	AutoConnect    bool   `ini:"AutoConnect"`
+	Addr           string `ini:"Addr"`
 }
 
 type CommonConfig struct {

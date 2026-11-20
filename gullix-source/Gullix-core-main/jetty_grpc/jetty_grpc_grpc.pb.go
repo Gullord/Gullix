@@ -19,6 +19,15 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	ControlService_FederatedPresence_FullMethodName    = "/JettyNat.ControlService/FederatedPresence"
+	ControlService_FederatedDiscover_FullMethodName    = "/JettyNat.ControlService/FederatedDiscover"
+	ControlService_StartForward_FullMethodName         = "/JettyNat.ControlService/StartForward"
+	ControlService_ForwardStream_FullMethodName        = "/JettyNat.ControlService/ForwardStream"
+	ControlService_ToRelayRequest_FullMethodName       = "/JettyNat.ControlService/ToRelayRequest"
+	ControlService_RelayConnectIncoming_FullMethodName = "/JettyNat.ControlService/RelayConnectIncoming"
+	ControlService_AutoRelayConnect_FullMethodName     = "/JettyNat.ControlService/AutoRelayConnect"
+	ControlService_StopForward_FullMethodName          = "/JettyNat.ControlService/StopForward"
+	ControlService_GetConnectionMap_FullMethodName     = "/JettyNat.ControlService/GetConnectionMap"
 	ControlService_SendCommand_FullMethodName          = "/JettyNat.ControlService/SendCommand"
 	ControlService_Test_FullMethodName                 = "/JettyNat.ControlService/Test"
 	ControlService_GetPeerInfo_FullMethodName          = "/JettyNat.ControlService/GetPeerInfo"
@@ -37,6 +46,15 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ControlServiceClient interface {
+	FederatedPresence(ctx context.Context, in *DiscoveryPresenceRequest, opts ...grpc.CallOption) (*DiscoveryPresenceResponse, error)
+	FederatedDiscover(ctx context.Context, in *FederatedDiscoveryRequest, opts ...grpc.CallOption) (*JettyPubConnectRespown, error)
+	StartForward(ctx context.Context, in *ForwardRequest, opts ...grpc.CallOption) (*ForwardRespown, error)
+	ForwardStream(ctx context.Context, in *ForwardStreamRequest, opts ...grpc.CallOption) (*BaseRespown, error)
+	ToRelayRequest(ctx context.Context, in *RelayRequest, opts ...grpc.CallOption) (*BaseRespown, error)
+	RelayConnectIncoming(ctx context.Context, in *RelayConnectIncomingRequest, opts ...grpc.CallOption) (*BaseRespown, error)
+	AutoRelayConnect(ctx context.Context, in *AutoRelayConnectRequest, opts ...grpc.CallOption) (*AutoRelayConnectRespown, error)
+	StopForward(ctx context.Context, in *ForwardRespown, opts ...grpc.CallOption) (*BaseRespown, error)
+	GetConnectionMap(ctx context.Context, in *GetConnectionMapRequest, opts ...grpc.CallOption) (*GetConnectionMapRespown, error)
 	SendCommand(ctx context.Context, in *ControlMsg, opts ...grpc.CallOption) (*ControlMsg, error)
 	Test(ctx context.Context, in *BaseRespown, opts ...grpc.CallOption) (*BaseRespown, error)
 	GetPeerInfo(ctx context.Context, in *Null, opts ...grpc.CallOption) (*GetPeerInfoRespown, error)
@@ -57,6 +75,96 @@ type controlServiceClient struct {
 
 func NewControlServiceClient(cc grpc.ClientConnInterface) ControlServiceClient {
 	return &controlServiceClient{cc}
+}
+
+func (c *controlServiceClient) FederatedPresence(ctx context.Context, in *DiscoveryPresenceRequest, opts ...grpc.CallOption) (*DiscoveryPresenceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DiscoveryPresenceResponse)
+	err := c.cc.Invoke(ctx, ControlService_FederatedPresence_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlServiceClient) FederatedDiscover(ctx context.Context, in *FederatedDiscoveryRequest, opts ...grpc.CallOption) (*JettyPubConnectRespown, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(JettyPubConnectRespown)
+	err := c.cc.Invoke(ctx, ControlService_FederatedDiscover_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlServiceClient) StartForward(ctx context.Context, in *ForwardRequest, opts ...grpc.CallOption) (*ForwardRespown, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ForwardRespown)
+	err := c.cc.Invoke(ctx, ControlService_StartForward_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlServiceClient) ForwardStream(ctx context.Context, in *ForwardStreamRequest, opts ...grpc.CallOption) (*BaseRespown, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseRespown)
+	err := c.cc.Invoke(ctx, ControlService_ForwardStream_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlServiceClient) ToRelayRequest(ctx context.Context, in *RelayRequest, opts ...grpc.CallOption) (*BaseRespown, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseRespown)
+	err := c.cc.Invoke(ctx, ControlService_ToRelayRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlServiceClient) RelayConnectIncoming(ctx context.Context, in *RelayConnectIncomingRequest, opts ...grpc.CallOption) (*BaseRespown, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseRespown)
+	err := c.cc.Invoke(ctx, ControlService_RelayConnectIncoming_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlServiceClient) AutoRelayConnect(ctx context.Context, in *AutoRelayConnectRequest, opts ...grpc.CallOption) (*AutoRelayConnectRespown, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AutoRelayConnectRespown)
+	err := c.cc.Invoke(ctx, ControlService_AutoRelayConnect_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlServiceClient) StopForward(ctx context.Context, in *ForwardRespown, opts ...grpc.CallOption) (*BaseRespown, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseRespown)
+	err := c.cc.Invoke(ctx, ControlService_StopForward_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controlServiceClient) GetConnectionMap(ctx context.Context, in *GetConnectionMapRequest, opts ...grpc.CallOption) (*GetConnectionMapRespown, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetConnectionMapRespown)
+	err := c.cc.Invoke(ctx, ControlService_GetConnectionMap_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *controlServiceClient) SendCommand(ctx context.Context, in *ControlMsg, opts ...grpc.CallOption) (*ControlMsg, error) {
@@ -186,6 +294,15 @@ type ControlService_TunnelStreamClient = grpc.BidiStreamingClient[ControlMsg, Co
 // All implementations must embed UnimplementedControlServiceServer
 // for forward compatibility.
 type ControlServiceServer interface {
+	FederatedPresence(context.Context, *DiscoveryPresenceRequest) (*DiscoveryPresenceResponse, error)
+	FederatedDiscover(context.Context, *FederatedDiscoveryRequest) (*JettyPubConnectRespown, error)
+	StartForward(context.Context, *ForwardRequest) (*ForwardRespown, error)
+	ForwardStream(context.Context, *ForwardStreamRequest) (*BaseRespown, error)
+	ToRelayRequest(context.Context, *RelayRequest) (*BaseRespown, error)
+	RelayConnectIncoming(context.Context, *RelayConnectIncomingRequest) (*BaseRespown, error)
+	AutoRelayConnect(context.Context, *AutoRelayConnectRequest) (*AutoRelayConnectRespown, error)
+	StopForward(context.Context, *ForwardRespown) (*BaseRespown, error)
+	GetConnectionMap(context.Context, *GetConnectionMapRequest) (*GetConnectionMapRespown, error)
 	SendCommand(context.Context, *ControlMsg) (*ControlMsg, error)
 	Test(context.Context, *BaseRespown) (*BaseRespown, error)
 	GetPeerInfo(context.Context, *Null) (*GetPeerInfoRespown, error)
@@ -208,6 +325,33 @@ type ControlServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedControlServiceServer struct{}
 
+func (UnimplementedControlServiceServer) FederatedPresence(context.Context, *DiscoveryPresenceRequest) (*DiscoveryPresenceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method FederatedPresence not implemented")
+}
+func (UnimplementedControlServiceServer) FederatedDiscover(context.Context, *FederatedDiscoveryRequest) (*JettyPubConnectRespown, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method FederatedDiscover not implemented")
+}
+func (UnimplementedControlServiceServer) StartForward(context.Context, *ForwardRequest) (*ForwardRespown, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StartForward not implemented")
+}
+func (UnimplementedControlServiceServer) ForwardStream(context.Context, *ForwardStreamRequest) (*BaseRespown, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ForwardStream not implemented")
+}
+func (UnimplementedControlServiceServer) ToRelayRequest(context.Context, *RelayRequest) (*BaseRespown, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ToRelayRequest not implemented")
+}
+func (UnimplementedControlServiceServer) RelayConnectIncoming(context.Context, *RelayConnectIncomingRequest) (*BaseRespown, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RelayConnectIncoming not implemented")
+}
+func (UnimplementedControlServiceServer) AutoRelayConnect(context.Context, *AutoRelayConnectRequest) (*AutoRelayConnectRespown, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AutoRelayConnect not implemented")
+}
+func (UnimplementedControlServiceServer) StopForward(context.Context, *ForwardRespown) (*BaseRespown, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StopForward not implemented")
+}
+func (UnimplementedControlServiceServer) GetConnectionMap(context.Context, *GetConnectionMapRequest) (*GetConnectionMapRespown, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetConnectionMap not implemented")
+}
 func (UnimplementedControlServiceServer) SendCommand(context.Context, *ControlMsg) (*ControlMsg, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SendCommand not implemented")
 }
@@ -263,6 +407,168 @@ func RegisterControlServiceServer(s grpc.ServiceRegistrar, srv ControlServiceSer
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&ControlService_ServiceDesc, srv)
+}
+
+func _ControlService_FederatedPresence_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DiscoveryPresenceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).FederatedPresence(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_FederatedPresence_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).FederatedPresence(ctx, req.(*DiscoveryPresenceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ControlService_FederatedDiscover_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FederatedDiscoveryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).FederatedDiscover(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_FederatedDiscover_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).FederatedDiscover(ctx, req.(*FederatedDiscoveryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ControlService_StartForward_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ForwardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).StartForward(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_StartForward_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).StartForward(ctx, req.(*ForwardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ControlService_ForwardStream_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ForwardStreamRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).ForwardStream(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_ForwardStream_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).ForwardStream(ctx, req.(*ForwardStreamRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ControlService_ToRelayRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RelayRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).ToRelayRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_ToRelayRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).ToRelayRequest(ctx, req.(*RelayRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ControlService_RelayConnectIncoming_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RelayConnectIncomingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).RelayConnectIncoming(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_RelayConnectIncoming_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).RelayConnectIncoming(ctx, req.(*RelayConnectIncomingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ControlService_AutoRelayConnect_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AutoRelayConnectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).AutoRelayConnect(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_AutoRelayConnect_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).AutoRelayConnect(ctx, req.(*AutoRelayConnectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ControlService_StopForward_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ForwardRespown)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).StopForward(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_StopForward_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).StopForward(ctx, req.(*ForwardRespown))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ControlService_GetConnectionMap_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetConnectionMapRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).GetConnectionMap(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_GetConnectionMap_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).GetConnectionMap(ctx, req.(*GetConnectionMapRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _ControlService_SendCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -477,6 +783,42 @@ var ControlService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "JettyNat.ControlService",
 	HandlerType: (*ControlServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "FederatedPresence",
+			Handler:    _ControlService_FederatedPresence_Handler,
+		},
+		{
+			MethodName: "FederatedDiscover",
+			Handler:    _ControlService_FederatedDiscover_Handler,
+		},
+		{
+			MethodName: "StartForward",
+			Handler:    _ControlService_StartForward_Handler,
+		},
+		{
+			MethodName: "ForwardStream",
+			Handler:    _ControlService_ForwardStream_Handler,
+		},
+		{
+			MethodName: "ToRelayRequest",
+			Handler:    _ControlService_ToRelayRequest_Handler,
+		},
+		{
+			MethodName: "RelayConnectIncoming",
+			Handler:    _ControlService_RelayConnectIncoming_Handler,
+		},
+		{
+			MethodName: "AutoRelayConnect",
+			Handler:    _ControlService_AutoRelayConnect_Handler,
+		},
+		{
+			MethodName: "StopForward",
+			Handler:    _ControlService_StopForward_Handler,
+		},
+		{
+			MethodName: "GetConnectionMap",
+			Handler:    _ControlService_GetConnectionMap_Handler,
+		},
 		{
 			MethodName: "SendCommand",
 			Handler:    _ControlService_SendCommand_Handler,

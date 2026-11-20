@@ -155,6 +155,7 @@ type GetPeerInfoRespown struct {
 	Name          string                 `protobuf:"bytes,2,opt,name=Name,proto3" json:"Name,omitempty"`
 	MasterName    string                 `protobuf:"bytes,3,opt,name=MasterName,proto3" json:"MasterName,omitempty"`
 	PublicKey     string                 `protobuf:"bytes,4,opt,name=PublicKey,proto3" json:"PublicKey,omitempty"`
+	PreferIPv6    bool                   `protobuf:"varint,5,opt,name=PreferIPv6,proto3" json:"PreferIPv6,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -215,6 +216,13 @@ func (x *GetPeerInfoRespown) GetPublicKey() string {
 		return x.PublicKey
 	}
 	return ""
+}
+
+func (x *GetPeerInfoRespown) GetPreferIPv6() bool {
+	if x != nil {
+		return x.PreferIPv6
+	}
+	return false
 }
 
 type AuthChallengeRequest struct {
@@ -587,6 +595,7 @@ type ForwardServer struct {
 	Notice        string                 `protobuf:"bytes,2,opt,name=Notice,proto3" json:"Notice,omitempty"`
 	LAddr         string                 `protobuf:"bytes,3,opt,name=LAddr,proto3" json:"LAddr,omitempty"`
 	Proto         string                 `protobuf:"bytes,4,opt,name=Proto,proto3" json:"Proto,omitempty"`
+	RAddr         string                 `protobuf:"bytes,5,opt,name=RAddr,proto3" json:"RAddr,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -645,6 +654,13 @@ func (x *ForwardServer) GetLAddr() string {
 func (x *ForwardServer) GetProto() string {
 	if x != nil {
 		return x.Proto
+	}
+	return ""
+}
+
+func (x *ForwardServer) GetRAddr() string {
+	if x != nil {
+		return x.RAddr
 	}
 	return ""
 }
@@ -977,6 +993,902 @@ func (x *StartTunModeRespown) GetLeaseID() string {
 	return ""
 }
 
+type ForwardRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Forward       *ForwardServer         `protobuf:"bytes,1,opt,name=Forward,proto3" json:"Forward,omitempty"`
+	ForwardId     string                 `protobuf:"bytes,2,opt,name=ForwardId,proto3" json:"ForwardId,omitempty"` // 发起端预分配 ID，创建超时后仍可通过 StopForward 回滚
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ForwardRequest) Reset() {
+	*x = ForwardRequest{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ForwardRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ForwardRequest) ProtoMessage() {}
+
+func (x *ForwardRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ForwardRequest.ProtoReflect.Descriptor instead.
+func (*ForwardRequest) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ForwardRequest) GetForward() *ForwardServer {
+	if x != nil {
+		return x.Forward
+	}
+	return nil
+}
+
+func (x *ForwardRequest) GetForwardId() string {
+	if x != nil {
+		return x.ForwardId
+	}
+	return ""
+}
+
+type ForwardRespown struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ForwardId     []byte                 `protobuf:"bytes,1,opt,name=ForwardId,proto3" json:"ForwardId,omitempty"`
+	RAddr         string                 `protobuf:"bytes,2,opt,name=RAddr,proto3" json:"RAddr,omitempty"` // 实际监听地址，包含系统分配的动态端口
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ForwardRespown) Reset() {
+	*x = ForwardRespown{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ForwardRespown) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ForwardRespown) ProtoMessage() {}
+
+func (x *ForwardRespown) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ForwardRespown.ProtoReflect.Descriptor instead.
+func (*ForwardRespown) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ForwardRespown) GetForwardId() []byte {
+	if x != nil {
+		return x.ForwardId
+	}
+	return nil
+}
+
+func (x *ForwardRespown) GetRAddr() string {
+	if x != nil {
+		return x.RAddr
+	}
+	return ""
+}
+
+type ForwardStreamRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	StreamID      uint64                 `protobuf:"varint,1,opt,name=StreamID,proto3" json:"StreamID,omitempty"`
+	ForwardId     string                 `protobuf:"bytes,2,opt,name=ForwardId,proto3" json:"ForwardId,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ForwardStreamRequest) Reset() {
+	*x = ForwardStreamRequest{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ForwardStreamRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ForwardStreamRequest) ProtoMessage() {}
+
+func (x *ForwardStreamRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ForwardStreamRequest.ProtoReflect.Descriptor instead.
+func (*ForwardStreamRequest) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ForwardStreamRequest) GetStreamID() uint64 {
+	if x != nil {
+		return x.StreamID
+	}
+	return 0
+}
+
+func (x *ForwardStreamRequest) GetForwardId() string {
+	if x != nil {
+		return x.ForwardId
+	}
+	return ""
+}
+
+type RelayRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ForwardId     string                 `protobuf:"bytes,3,opt,name=ForwardId,proto3" json:"ForwardId,omitempty"`
+	ToPubKey      string                 `protobuf:"bytes,1,opt,name=ToPubKey,proto3" json:"ToPubKey,omitempty"`
+	FromPubKey    string                 `protobuf:"bytes,2,opt,name=FromPubKey,proto3" json:"FromPubKey,omitempty"`
+	RequireDirect bool                   `protobuf:"varint,4,opt,name=RequireDirect,proto3" json:"RequireDirect,omitempty"` // 自动选路只使用已有直连，不发起发现或多层中继
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RelayRequest) Reset() {
+	*x = RelayRequest{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RelayRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RelayRequest) ProtoMessage() {}
+
+func (x *RelayRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RelayRequest.ProtoReflect.Descriptor instead.
+func (*RelayRequest) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *RelayRequest) GetForwardId() string {
+	if x != nil {
+		return x.ForwardId
+	}
+	return ""
+}
+
+func (x *RelayRequest) GetToPubKey() string {
+	if x != nil {
+		return x.ToPubKey
+	}
+	return ""
+}
+
+func (x *RelayRequest) GetFromPubKey() string {
+	if x != nil {
+		return x.FromPubKey
+	}
+	return ""
+}
+
+func (x *RelayRequest) GetRequireDirect() bool {
+	if x != nil {
+		return x.RequireDirect
+	}
+	return false
+}
+
+type RelayConnectIncomingRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ForwardId     string                 `protobuf:"bytes,1,opt,name=ForwardId,proto3" json:"ForwardId,omitempty"`
+	SourcePubKey  string                 `protobuf:"bytes,2,opt,name=SourcePubKey,proto3" json:"SourcePubKey,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RelayConnectIncomingRequest) Reset() {
+	*x = RelayConnectIncomingRequest{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RelayConnectIncomingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RelayConnectIncomingRequest) ProtoMessage() {}
+
+func (x *RelayConnectIncomingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RelayConnectIncomingRequest.ProtoReflect.Descriptor instead.
+func (*RelayConnectIncomingRequest) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *RelayConnectIncomingRequest) GetForwardId() string {
+	if x != nil {
+		return x.ForwardId
+	}
+	return ""
+}
+
+func (x *RelayConnectIncomingRequest) GetSourcePubKey() string {
+	if x != nil {
+		return x.SourcePubKey
+	}
+	return ""
+}
+
+type AutoRelayConnectRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ToPubKey      string                 `protobuf:"bytes,3,opt,name=ToPubKey,proto3" json:"ToPubKey,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AutoRelayConnectRequest) Reset() {
+	*x = AutoRelayConnectRequest{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AutoRelayConnectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AutoRelayConnectRequest) ProtoMessage() {}
+
+func (x *AutoRelayConnectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AutoRelayConnectRequest.ProtoReflect.Descriptor instead.
+func (*AutoRelayConnectRequest) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *AutoRelayConnectRequest) GetToPubKey() string {
+	if x != nil {
+		return x.ToPubKey
+	}
+	return ""
+}
+
+type AutoRelayConnectRespown struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ToPubKey      string                 `protobuf:"bytes,2,opt,name=ToPubKey,proto3" json:"ToPubKey,omitempty"`
+	TargetRttNs   int64                  `protobuf:"varint,3,opt,name=TargetRttNs,proto3" json:"TargetRttNs,omitempty"` // 中继到目标的一次实时 RTT，0 也是有效样本
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AutoRelayConnectRespown) Reset() {
+	*x = AutoRelayConnectRespown{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AutoRelayConnectRespown) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AutoRelayConnectRespown) ProtoMessage() {}
+
+func (x *AutoRelayConnectRespown) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AutoRelayConnectRespown.ProtoReflect.Descriptor instead.
+func (*AutoRelayConnectRespown) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *AutoRelayConnectRespown) GetToPubKey() string {
+	if x != nil {
+		return x.ToPubKey
+	}
+	return ""
+}
+
+func (x *AutoRelayConnectRespown) GetTargetRttNs() int64 {
+	if x != nil {
+		return x.TargetRttNs
+	}
+	return 0
+}
+
+type GetConnectionMapRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UUID          []byte                 `protobuf:"bytes,1,opt,name=UUID,proto3" json:"UUID,omitempty"`
+	Map           map[string]*List       `protobuf:"bytes,2,rep,name=Map,proto3" json:"Map,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	FormPubkey    string                 `protobuf:"bytes,3,opt,name=FormPubkey,proto3" json:"FormPubkey,omitempty"`
+	Time          string                 `protobuf:"bytes,4,opt,name=Time,proto3" json:"Time,omitempty"`
+	RemainingHops *uint32                `protobuf:"varint,5,opt,name=remaining_hops,json=remainingHops,proto3,oneof" json:"remaining_hops,omitempty"`
+	NodeBudget    *uint32                `protobuf:"varint,6,opt,name=node_budget,json=nodeBudget,proto3,oneof" json:"node_budget,omitempty"`
+	Visited       []string               `protobuf:"bytes,7,rep,name=visited,proto3" json:"visited,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetConnectionMapRequest) Reset() {
+	*x = GetConnectionMapRequest{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetConnectionMapRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetConnectionMapRequest) ProtoMessage() {}
+
+func (x *GetConnectionMapRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetConnectionMapRequest.ProtoReflect.Descriptor instead.
+func (*GetConnectionMapRequest) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *GetConnectionMapRequest) GetUUID() []byte {
+	if x != nil {
+		return x.UUID
+	}
+	return nil
+}
+
+func (x *GetConnectionMapRequest) GetMap() map[string]*List {
+	if x != nil {
+		return x.Map
+	}
+	return nil
+}
+
+func (x *GetConnectionMapRequest) GetFormPubkey() string {
+	if x != nil {
+		return x.FormPubkey
+	}
+	return ""
+}
+
+func (x *GetConnectionMapRequest) GetTime() string {
+	if x != nil {
+		return x.Time
+	}
+	return ""
+}
+
+func (x *GetConnectionMapRequest) GetRemainingHops() uint32 {
+	if x != nil && x.RemainingHops != nil {
+		return *x.RemainingHops
+	}
+	return 0
+}
+
+func (x *GetConnectionMapRequest) GetNodeBudget() uint32 {
+	if x != nil && x.NodeBudget != nil {
+		return *x.NodeBudget
+	}
+	return 0
+}
+
+func (x *GetConnectionMapRequest) GetVisited() []string {
+	if x != nil {
+		return x.Visited
+	}
+	return nil
+}
+
+type List struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	List          []string               `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
+	Relay         map[string]string      `protobuf:"bytes,2,rep,name=relay,proto3" json:"relay,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	RelayedPeers  []string               `protobuf:"bytes,3,rep,name=relayed_peers,json=relayedPeers,proto3" json:"relayed_peers,omitempty"`
+	RelaySessions []*RelaySession        `protobuf:"bytes,4,rep,name=relay_sessions,json=relaySessions,proto3" json:"relay_sessions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *List) Reset() {
+	*x = List{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *List) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*List) ProtoMessage() {}
+
+func (x *List) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use List.ProtoReflect.Descriptor instead.
+func (*List) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *List) GetList() []string {
+	if x != nil {
+		return x.List
+	}
+	return nil
+}
+
+func (x *List) GetRelay() map[string]string {
+	if x != nil {
+		return x.Relay
+	}
+	return nil
+}
+
+func (x *List) GetRelayedPeers() []string {
+	if x != nil {
+		return x.RelayedPeers
+	}
+	return nil
+}
+
+func (x *List) GetRelaySessions() []*RelaySession {
+	if x != nil {
+		return x.RelaySessions
+	}
+	return nil
+}
+
+type RelaySession struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	SourcePubKey    string                 `protobuf:"bytes,1,opt,name=source_pub_key,json=sourcePubKey,proto3" json:"source_pub_key,omitempty"`
+	TargetPubKey    string                 `protobuf:"bytes,2,opt,name=target_pub_key,json=targetPubKey,proto3" json:"target_pub_key,omitempty"`
+	SourceForwardId string                 `protobuf:"bytes,3,opt,name=source_forward_id,json=sourceForwardId,proto3" json:"source_forward_id,omitempty"`
+	TargetForwardId string                 `protobuf:"bytes,4,opt,name=target_forward_id,json=targetForwardId,proto3" json:"target_forward_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *RelaySession) Reset() {
+	*x = RelaySession{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RelaySession) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RelaySession) ProtoMessage() {}
+
+func (x *RelaySession) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RelaySession.ProtoReflect.Descriptor instead.
+func (*RelaySession) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *RelaySession) GetSourcePubKey() string {
+	if x != nil {
+		return x.SourcePubKey
+	}
+	return ""
+}
+
+func (x *RelaySession) GetTargetPubKey() string {
+	if x != nil {
+		return x.TargetPubKey
+	}
+	return ""
+}
+
+func (x *RelaySession) GetSourceForwardId() string {
+	if x != nil {
+		return x.SourceForwardId
+	}
+	return ""
+}
+
+func (x *RelaySession) GetTargetForwardId() string {
+	if x != nil {
+		return x.TargetForwardId
+	}
+	return ""
+}
+
+type RelayMap struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Peer          map[string]string      `protobuf:"bytes,1,rep,name=peer,proto3" json:"peer,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RelayMap) Reset() {
+	*x = RelayMap{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RelayMap) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RelayMap) ProtoMessage() {}
+
+func (x *RelayMap) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RelayMap.ProtoReflect.Descriptor instead.
+func (*RelayMap) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *RelayMap) GetPeer() map[string]string {
+	if x != nil {
+		return x.Peer
+	}
+	return nil
+}
+
+type GetConnectionMapRespown struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Map           map[string]*List       `protobuf:"bytes,1,rep,name=map,proto3" json:"map,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Partial       bool                   `protobuf:"varint,2,opt,name=partial,proto3" json:"partial,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetConnectionMapRespown) Reset() {
+	*x = GetConnectionMapRespown{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetConnectionMapRespown) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetConnectionMapRespown) ProtoMessage() {}
+
+func (x *GetConnectionMapRespown) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetConnectionMapRespown.ProtoReflect.Descriptor instead.
+func (*GetConnectionMapRespown) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *GetConnectionMapRespown) GetMap() map[string]*List {
+	if x != nil {
+		return x.Map
+	}
+	return nil
+}
+
+func (x *GetConnectionMapRespown) GetPartial() bool {
+	if x != nil {
+		return x.Partial
+	}
+	return false
+}
+
+type FederatedDiscoveryRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	SourceKey      string                 `protobuf:"bytes,1,opt,name=source_key,json=sourceKey,proto3" json:"source_key,omitempty"`
+	TargetKey      string                 `protobuf:"bytes,2,opt,name=target_key,json=targetKey,proto3" json:"target_key,omitempty"`
+	SourceEndpoint string                 `protobuf:"bytes,3,opt,name=source_endpoint,json=sourceEndpoint,proto3" json:"source_endpoint,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *FederatedDiscoveryRequest) Reset() {
+	*x = FederatedDiscoveryRequest{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FederatedDiscoveryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FederatedDiscoveryRequest) ProtoMessage() {}
+
+func (x *FederatedDiscoveryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FederatedDiscoveryRequest.ProtoReflect.Descriptor instead.
+func (*FederatedDiscoveryRequest) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *FederatedDiscoveryRequest) GetSourceKey() string {
+	if x != nil {
+		return x.SourceKey
+	}
+	return ""
+}
+
+func (x *FederatedDiscoveryRequest) GetTargetKey() string {
+	if x != nil {
+		return x.TargetKey
+	}
+	return ""
+}
+
+func (x *FederatedDiscoveryRequest) GetSourceEndpoint() string {
+	if x != nil {
+		return x.SourceEndpoint
+	}
+	return ""
+}
+
+type FederatedRegistration struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PublicKey     string                 `protobuf:"bytes,1,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
+	Endpoints     []string               `protobuf:"bytes,2,rep,name=endpoints,proto3" json:"endpoints,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FederatedRegistration) Reset() {
+	*x = FederatedRegistration{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FederatedRegistration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FederatedRegistration) ProtoMessage() {}
+
+func (x *FederatedRegistration) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FederatedRegistration.ProtoReflect.Descriptor instead.
+func (*FederatedRegistration) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *FederatedRegistration) GetPublicKey() string {
+	if x != nil {
+		return x.PublicKey
+	}
+	return ""
+}
+
+func (x *FederatedRegistration) GetEndpoints() []string {
+	if x != nil {
+		return x.Endpoints
+	}
+	return nil
+}
+
+type DiscoveryPresenceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiscoveryPresenceRequest) Reset() {
+	*x = DiscoveryPresenceRequest{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiscoveryPresenceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiscoveryPresenceRequest) ProtoMessage() {}
+
+func (x *DiscoveryPresenceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiscoveryPresenceRequest.ProtoReflect.Descriptor instead.
+func (*DiscoveryPresenceRequest) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{31}
+}
+
+type DiscoveryPresenceResponse struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Registrations []*FederatedRegistration `protobuf:"bytes,1,rep,name=registrations,proto3" json:"registrations,omitempty"`
+	Truncated     bool                     `protobuf:"varint,2,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiscoveryPresenceResponse) Reset() {
+	*x = DiscoveryPresenceResponse{}
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiscoveryPresenceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiscoveryPresenceResponse) ProtoMessage() {}
+
+func (x *DiscoveryPresenceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_jetty_grpc_jetty_grpc_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiscoveryPresenceResponse.ProtoReflect.Descriptor instead.
+func (*DiscoveryPresenceResponse) Descriptor() ([]byte, []int) {
+	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *DiscoveryPresenceResponse) GetRegistrations() []*FederatedRegistration {
+	if x != nil {
+		return x.Registrations
+	}
+	return nil
+}
+
+func (x *DiscoveryPresenceResponse) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
 var File_jetty_grpc_jetty_grpc_proto protoreflect.FileDescriptor
 
 const file_jetty_grpc_jetty_grpc_proto_rawDesc = "" +
@@ -991,14 +1903,17 @@ const file_jetty_grpc_jetty_grpc_proto_rawDesc = "" +
 	"\bStreamID\x18\x05 \x01(\x04R\bStreamID\"A\n" +
 	"\vBaseRespown\x12\x18\n" +
 	"\aSuccess\x18\x01 \x01(\bR\aSuccess\x12\x18\n" +
-	"\aMessage\x18\x02 \x01(\tR\aMessage\"\x80\x01\n" +
+	"\aMessage\x18\x02 \x01(\tR\aMessage\"\xa0\x01\n" +
 	"\x12GetPeerInfoRespown\x12\x18\n" +
 	"\aSuccess\x18\x01 \x01(\bR\aSuccess\x12\x12\n" +
 	"\x04Name\x18\x02 \x01(\tR\x04Name\x12\x1e\n" +
 	"\n" +
 	"MasterName\x18\x03 \x01(\tR\n" +
 	"MasterName\x12\x1c\n" +
-	"\tPublicKey\x18\x04 \x01(\tR\tPublicKey\"D\n" +
+	"\tPublicKey\x18\x04 \x01(\tR\tPublicKey\x12\x1e\n" +
+	"\n" +
+	"PreferIPv6\x18\x05 \x01(\bR\n" +
+	"PreferIPv6\"D\n" +
 	"\x14AuthChallengeRequest\x12\x18\n" +
 	"\aSuccess\x18\x01 \x01(\bR\aSuccess\x12\x12\n" +
 	"\x04Code\x18\x02 \x01(\tR\x04Code\"N\n" +
@@ -1023,12 +1938,13 @@ const file_jetty_grpc_jetty_grpc_proto_rawDesc = "" +
 	"\x1bJettyConnectIncomingRespown\x12\x18\n" +
 	"\aSuccess\x18\x01 \x01(\bR\aSuccess\"+\n" +
 	"\x15GetConnectionsRespown\x12\x12\n" +
-	"\x04list\x18\x01 \x03(\tR\x04list\"g\n" +
+	"\x04list\x18\x01 \x03(\tR\x04list\"}\n" +
 	"\rForwardServer\x12\x12\n" +
 	"\x04Name\x18\x01 \x01(\tR\x04Name\x12\x16\n" +
 	"\x06Notice\x18\x02 \x01(\tR\x06Notice\x12\x14\n" +
 	"\x05LAddr\x18\x03 \x01(\tR\x05LAddr\x12\x14\n" +
-	"\x05Proto\x18\x04 \x01(\tR\x05Proto\"G\n" +
+	"\x05Proto\x18\x04 \x01(\tR\x05Proto\x12\x14\n" +
+	"\x05RAddr\x18\x05 \x01(\tR\x05RAddr\"G\n" +
 	"\x18GetForwardServersRespown\x12+\n" +
 	"\x04list\x18\x01 \x03(\v2\x17.JettyNat.ForwardServerR\x04list\"\x06\n" +
 	"\x04Null\"#\n" +
@@ -1050,8 +1966,96 @@ const file_jetty_grpc_jetty_grpc_proto_rawDesc = "" +
 	"\x04CIDR\x18\x03 \x01(\tR\x04CIDR\x12\x18\n" +
 	"\aGateway\x18\x04 \x01(\tR\aGateway\x12\x1c\n" +
 	"\tVirtualIP\x18\x05 \x01(\tR\tVirtualIP\x12\x18\n" +
-	"\aLeaseID\x18\x06 \x01(\tR\aLeaseID2\xf3\x06\n" +
-	"\x0eControlService\x129\n" +
+	"\aLeaseID\x18\x06 \x01(\tR\aLeaseID\"a\n" +
+	"\x0eForwardRequest\x121\n" +
+	"\aForward\x18\x01 \x01(\v2\x17.JettyNat.ForwardServerR\aForward\x12\x1c\n" +
+	"\tForwardId\x18\x02 \x01(\tR\tForwardId\"D\n" +
+	"\x0eForwardRespown\x12\x1c\n" +
+	"\tForwardId\x18\x01 \x01(\fR\tForwardId\x12\x14\n" +
+	"\x05RAddr\x18\x02 \x01(\tR\x05RAddr\"P\n" +
+	"\x14ForwardStreamRequest\x12\x1a\n" +
+	"\bStreamID\x18\x01 \x01(\x04R\bStreamID\x12\x1c\n" +
+	"\tForwardId\x18\x02 \x01(\tR\tForwardId\"\x8e\x01\n" +
+	"\fRelayRequest\x12\x1c\n" +
+	"\tForwardId\x18\x03 \x01(\tR\tForwardId\x12\x1a\n" +
+	"\bToPubKey\x18\x01 \x01(\tR\bToPubKey\x12\x1e\n" +
+	"\n" +
+	"FromPubKey\x18\x02 \x01(\tR\n" +
+	"FromPubKey\x12$\n" +
+	"\rRequireDirect\x18\x04 \x01(\bR\rRequireDirect\"_\n" +
+	"\x1bRelayConnectIncomingRequest\x12\x1c\n" +
+	"\tForwardId\x18\x01 \x01(\tR\tForwardId\x12\"\n" +
+	"\fSourcePubKey\x18\x02 \x01(\tR\fSourcePubKey\"5\n" +
+	"\x17AutoRelayConnectRequest\x12\x1a\n" +
+	"\bToPubKey\x18\x03 \x01(\tR\bToPubKey\"W\n" +
+	"\x17AutoRelayConnectRespown\x12\x1a\n" +
+	"\bToPubKey\x18\x02 \x01(\tR\bToPubKey\x12 \n" +
+	"\vTargetRttNs\x18\x03 \x01(\x03R\vTargetRttNs\"\xf6\x02\n" +
+	"\x17GetConnectionMapRequest\x12\x12\n" +
+	"\x04UUID\x18\x01 \x01(\fR\x04UUID\x12<\n" +
+	"\x03Map\x18\x02 \x03(\v2*.JettyNat.GetConnectionMapRequest.MapEntryR\x03Map\x12\x1e\n" +
+	"\n" +
+	"FormPubkey\x18\x03 \x01(\tR\n" +
+	"FormPubkey\x12\x12\n" +
+	"\x04Time\x18\x04 \x01(\tR\x04Time\x12*\n" +
+	"\x0eremaining_hops\x18\x05 \x01(\rH\x00R\rremainingHops\x88\x01\x01\x12$\n" +
+	"\vnode_budget\x18\x06 \x01(\rH\x01R\n" +
+	"nodeBudget\x88\x01\x01\x12\x18\n" +
+	"\avisited\x18\a \x03(\tR\avisited\x1aF\n" +
+	"\bMapEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12$\n" +
+	"\x05value\x18\x02 \x01(\v2\x0e.JettyNat.listR\x05value:\x028\x01B\x11\n" +
+	"\x0f_remaining_hopsB\x0e\n" +
+	"\f_node_budget\"\xe9\x01\n" +
+	"\x04list\x12\x12\n" +
+	"\x04list\x18\x01 \x03(\tR\x04list\x12/\n" +
+	"\x05relay\x18\x02 \x03(\v2\x19.JettyNat.list.RelayEntryR\x05relay\x12#\n" +
+	"\rrelayed_peers\x18\x03 \x03(\tR\frelayedPeers\x12=\n" +
+	"\x0erelay_sessions\x18\x04 \x03(\v2\x16.JettyNat.RelaySessionR\rrelaySessions\x1a8\n" +
+	"\n" +
+	"RelayEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb2\x01\n" +
+	"\fRelaySession\x12$\n" +
+	"\x0esource_pub_key\x18\x01 \x01(\tR\fsourcePubKey\x12$\n" +
+	"\x0etarget_pub_key\x18\x02 \x01(\tR\ftargetPubKey\x12*\n" +
+	"\x11source_forward_id\x18\x03 \x01(\tR\x0fsourceForwardId\x12*\n" +
+	"\x11target_forward_id\x18\x04 \x01(\tR\x0ftargetForwardId\"u\n" +
+	"\brelayMap\x120\n" +
+	"\x04peer\x18\x01 \x03(\v2\x1c.JettyNat.relayMap.PeerEntryR\x04peer\x1a7\n" +
+	"\tPeerEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb9\x01\n" +
+	"\x17GetConnectionMapRespown\x12<\n" +
+	"\x03map\x18\x01 \x03(\v2*.JettyNat.GetConnectionMapRespown.MapEntryR\x03map\x12\x18\n" +
+	"\apartial\x18\x02 \x01(\bR\apartial\x1aF\n" +
+	"\bMapEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12$\n" +
+	"\x05value\x18\x02 \x01(\v2\x0e.JettyNat.listR\x05value:\x028\x01\"\x82\x01\n" +
+	"\x19FederatedDiscoveryRequest\x12\x1d\n" +
+	"\n" +
+	"source_key\x18\x01 \x01(\tR\tsourceKey\x12\x1d\n" +
+	"\n" +
+	"target_key\x18\x02 \x01(\tR\ttargetKey\x12'\n" +
+	"\x0fsource_endpoint\x18\x03 \x01(\tR\x0esourceEndpoint\"T\n" +
+	"\x15FederatedRegistration\x12\x1d\n" +
+	"\n" +
+	"public_key\x18\x01 \x01(\tR\tpublicKey\x12\x1c\n" +
+	"\tendpoints\x18\x02 \x03(\tR\tendpoints\"\x1a\n" +
+	"\x18DiscoveryPresenceRequest\"\x80\x01\n" +
+	"\x19DiscoveryPresenceResponse\x12E\n" +
+	"\rregistrations\x18\x01 \x03(\v2\x1f.JettyNat.FederatedRegistrationR\rregistrations\x12\x1c\n" +
+	"\ttruncated\x18\x02 \x01(\bR\ttruncated2\xc4\f\n" +
+	"\x0eControlService\x12\\\n" +
+	"\x11FederatedPresence\x12\".JettyNat.DiscoveryPresenceRequest\x1a#.JettyNat.DiscoveryPresenceResponse\x12Z\n" +
+	"\x11FederatedDiscover\x12#.JettyNat.FederatedDiscoveryRequest\x1a .JettyNat.JettyPubConnectRespown\x12B\n" +
+	"\fStartForward\x12\x18.JettyNat.ForwardRequest\x1a\x18.JettyNat.ForwardRespown\x12F\n" +
+	"\rForwardStream\x12\x1e.JettyNat.ForwardStreamRequest\x1a\x15.JettyNat.BaseRespown\x12?\n" +
+	"\x0eToRelayRequest\x12\x16.JettyNat.RelayRequest\x1a\x15.JettyNat.BaseRespown\x12T\n" +
+	"\x14RelayConnectIncoming\x12%.JettyNat.RelayConnectIncomingRequest\x1a\x15.JettyNat.BaseRespown\x12X\n" +
+	"\x10AutoRelayConnect\x12!.JettyNat.AutoRelayConnectRequest\x1a!.JettyNat.AutoRelayConnectRespown\x12>\n" +
+	"\vStopForward\x12\x18.JettyNat.ForwardRespown\x1a\x15.JettyNat.BaseRespown\x12X\n" +
+	"\x10GetConnectionMap\x12!.JettyNat.GetConnectionMapRequest\x1a!.JettyNat.GetConnectionMapRespown\x129\n" +
 	"\vSendCommand\x12\x14.JettyNat.ControlMsg\x1a\x14.JettyNat.ControlMsg\x124\n" +
 	"\x04Test\x12\x15.JettyNat.BaseRespown\x1a\x15.JettyNat.BaseRespown\x12;\n" +
 	"\vGetPeerInfo\x12\x0e.JettyNat.Null\x1a\x1c.JettyNat.GetPeerInfoRespown\x12O\n" +
@@ -1077,7 +2081,7 @@ func file_jetty_grpc_jetty_grpc_proto_rawDescGZIP() []byte {
 	return file_jetty_grpc_jetty_grpc_proto_rawDescData
 }
 
-var file_jetty_grpc_jetty_grpc_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_jetty_grpc_jetty_grpc_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_jetty_grpc_jetty_grpc_proto_goTypes = []any{
 	(*ControlMsg)(nil),                  // 0: JettyNat.ControlMsg
 	(*BaseRespown)(nil),                 // 1: JettyNat.BaseRespown
@@ -1096,38 +2100,85 @@ var file_jetty_grpc_jetty_grpc_proto_goTypes = []any{
 	(*JettyPubConnectRequest)(nil),      // 14: JettyNat.JettyPubConnectRequest
 	(*JettyPubConnectRespown)(nil),      // 15: JettyNat.JettyPubConnectRespown
 	(*StartTunModeRespown)(nil),         // 16: JettyNat.StartTunModeRespown
+	(*ForwardRequest)(nil),              // 17: JettyNat.ForwardRequest
+	(*ForwardRespown)(nil),              // 18: JettyNat.ForwardRespown
+	(*ForwardStreamRequest)(nil),        // 19: JettyNat.ForwardStreamRequest
+	(*RelayRequest)(nil),                // 20: JettyNat.RelayRequest
+	(*RelayConnectIncomingRequest)(nil), // 21: JettyNat.RelayConnectIncomingRequest
+	(*AutoRelayConnectRequest)(nil),     // 22: JettyNat.AutoRelayConnectRequest
+	(*AutoRelayConnectRespown)(nil),     // 23: JettyNat.AutoRelayConnectRespown
+	(*GetConnectionMapRequest)(nil),     // 24: JettyNat.GetConnectionMapRequest
+	(*List)(nil),                        // 25: JettyNat.list
+	(*RelaySession)(nil),                // 26: JettyNat.RelaySession
+	(*RelayMap)(nil),                    // 27: JettyNat.relayMap
+	(*GetConnectionMapRespown)(nil),     // 28: JettyNat.GetConnectionMapRespown
+	(*FederatedDiscoveryRequest)(nil),   // 29: JettyNat.FederatedDiscoveryRequest
+	(*FederatedRegistration)(nil),       // 30: JettyNat.FederatedRegistration
+	(*DiscoveryPresenceRequest)(nil),    // 31: JettyNat.DiscoveryPresenceRequest
+	(*DiscoveryPresenceResponse)(nil),   // 32: JettyNat.DiscoveryPresenceResponse
+	nil,                                 // 33: JettyNat.GetConnectionMapRequest.MapEntry
+	nil,                                 // 34: JettyNat.list.RelayEntry
+	nil,                                 // 35: JettyNat.relayMap.PeerEntry
+	nil,                                 // 36: JettyNat.GetConnectionMapRespown.MapEntry
 }
 var file_jetty_grpc_jetty_grpc_proto_depIdxs = []int32{
 	10, // 0: JettyNat.GetForwardServersRespown.list:type_name -> JettyNat.ForwardServer
-	0,  // 1: JettyNat.ControlService.SendCommand:input_type -> JettyNat.ControlMsg
-	1,  // 2: JettyNat.ControlService.Test:input_type -> JettyNat.BaseRespown
-	12, // 3: JettyNat.ControlService.GetPeerInfo:input_type -> JettyNat.Null
-	3,  // 4: JettyNat.ControlService.AuthChallenge:input_type -> JettyNat.AuthChallengeRequest
-	5,  // 5: JettyNat.ControlService.ToJettyConnect:input_type -> JettyNat.ToJettyConnectRequest
-	7,  // 6: JettyNat.ControlService.JettyConnectIncoming:input_type -> JettyNat.JettyConnectIncomingRequest
-	12, // 7: JettyNat.ControlService.GetConnections:input_type -> JettyNat.Null
-	12, // 8: JettyNat.ControlService.GetForwardServers:input_type -> JettyNat.Null
-	1,  // 9: JettyNat.ControlService.DoTunMode:input_type -> JettyNat.BaseRespown
-	13, // 10: JettyNat.ControlService.StartTunMode:input_type -> JettyNat.DateStreamRespown
-	14, // 11: JettyNat.ControlService.JettyPubConnect:input_type -> JettyNat.JettyPubConnectRequest
-	0,  // 12: JettyNat.ControlService.TunnelStream:input_type -> JettyNat.ControlMsg
-	0,  // 13: JettyNat.ControlService.SendCommand:output_type -> JettyNat.ControlMsg
-	1,  // 14: JettyNat.ControlService.Test:output_type -> JettyNat.BaseRespown
-	2,  // 15: JettyNat.ControlService.GetPeerInfo:output_type -> JettyNat.GetPeerInfoRespown
-	4,  // 16: JettyNat.ControlService.AuthChallenge:output_type -> JettyNat.AuthChallengeRespown
-	6,  // 17: JettyNat.ControlService.ToJettyConnect:output_type -> JettyNat.ToJettyConnectRespown
-	8,  // 18: JettyNat.ControlService.JettyConnectIncoming:output_type -> JettyNat.JettyConnectIncomingRespown
-	9,  // 19: JettyNat.ControlService.GetConnections:output_type -> JettyNat.GetConnectionsRespown
-	11, // 20: JettyNat.ControlService.GetForwardServers:output_type -> JettyNat.GetForwardServersRespown
-	1,  // 21: JettyNat.ControlService.DoTunMode:output_type -> JettyNat.BaseRespown
-	16, // 22: JettyNat.ControlService.StartTunMode:output_type -> JettyNat.StartTunModeRespown
-	15, // 23: JettyNat.ControlService.JettyPubConnect:output_type -> JettyNat.JettyPubConnectRespown
-	0,  // 24: JettyNat.ControlService.TunnelStream:output_type -> JettyNat.ControlMsg
-	13, // [13:25] is the sub-list for method output_type
-	1,  // [1:13] is the sub-list for method input_type
-	1,  // [1:1] is the sub-list for extension type_name
-	1,  // [1:1] is the sub-list for extension extendee
-	0,  // [0:1] is the sub-list for field type_name
+	10, // 1: JettyNat.ForwardRequest.Forward:type_name -> JettyNat.ForwardServer
+	33, // 2: JettyNat.GetConnectionMapRequest.Map:type_name -> JettyNat.GetConnectionMapRequest.MapEntry
+	34, // 3: JettyNat.list.relay:type_name -> JettyNat.list.RelayEntry
+	26, // 4: JettyNat.list.relay_sessions:type_name -> JettyNat.RelaySession
+	35, // 5: JettyNat.relayMap.peer:type_name -> JettyNat.relayMap.PeerEntry
+	36, // 6: JettyNat.GetConnectionMapRespown.map:type_name -> JettyNat.GetConnectionMapRespown.MapEntry
+	30, // 7: JettyNat.DiscoveryPresenceResponse.registrations:type_name -> JettyNat.FederatedRegistration
+	25, // 8: JettyNat.GetConnectionMapRequest.MapEntry.value:type_name -> JettyNat.list
+	25, // 9: JettyNat.GetConnectionMapRespown.MapEntry.value:type_name -> JettyNat.list
+	31, // 10: JettyNat.ControlService.FederatedPresence:input_type -> JettyNat.DiscoveryPresenceRequest
+	29, // 11: JettyNat.ControlService.FederatedDiscover:input_type -> JettyNat.FederatedDiscoveryRequest
+	17, // 12: JettyNat.ControlService.StartForward:input_type -> JettyNat.ForwardRequest
+	19, // 13: JettyNat.ControlService.ForwardStream:input_type -> JettyNat.ForwardStreamRequest
+	20, // 14: JettyNat.ControlService.ToRelayRequest:input_type -> JettyNat.RelayRequest
+	21, // 15: JettyNat.ControlService.RelayConnectIncoming:input_type -> JettyNat.RelayConnectIncomingRequest
+	22, // 16: JettyNat.ControlService.AutoRelayConnect:input_type -> JettyNat.AutoRelayConnectRequest
+	18, // 17: JettyNat.ControlService.StopForward:input_type -> JettyNat.ForwardRespown
+	24, // 18: JettyNat.ControlService.GetConnectionMap:input_type -> JettyNat.GetConnectionMapRequest
+	0,  // 19: JettyNat.ControlService.SendCommand:input_type -> JettyNat.ControlMsg
+	1,  // 20: JettyNat.ControlService.Test:input_type -> JettyNat.BaseRespown
+	12, // 21: JettyNat.ControlService.GetPeerInfo:input_type -> JettyNat.Null
+	3,  // 22: JettyNat.ControlService.AuthChallenge:input_type -> JettyNat.AuthChallengeRequest
+	5,  // 23: JettyNat.ControlService.ToJettyConnect:input_type -> JettyNat.ToJettyConnectRequest
+	7,  // 24: JettyNat.ControlService.JettyConnectIncoming:input_type -> JettyNat.JettyConnectIncomingRequest
+	12, // 25: JettyNat.ControlService.GetConnections:input_type -> JettyNat.Null
+	12, // 26: JettyNat.ControlService.GetForwardServers:input_type -> JettyNat.Null
+	1,  // 27: JettyNat.ControlService.DoTunMode:input_type -> JettyNat.BaseRespown
+	13, // 28: JettyNat.ControlService.StartTunMode:input_type -> JettyNat.DateStreamRespown
+	14, // 29: JettyNat.ControlService.JettyPubConnect:input_type -> JettyNat.JettyPubConnectRequest
+	0,  // 30: JettyNat.ControlService.TunnelStream:input_type -> JettyNat.ControlMsg
+	32, // 31: JettyNat.ControlService.FederatedPresence:output_type -> JettyNat.DiscoveryPresenceResponse
+	15, // 32: JettyNat.ControlService.FederatedDiscover:output_type -> JettyNat.JettyPubConnectRespown
+	18, // 33: JettyNat.ControlService.StartForward:output_type -> JettyNat.ForwardRespown
+	1,  // 34: JettyNat.ControlService.ForwardStream:output_type -> JettyNat.BaseRespown
+	1,  // 35: JettyNat.ControlService.ToRelayRequest:output_type -> JettyNat.BaseRespown
+	1,  // 36: JettyNat.ControlService.RelayConnectIncoming:output_type -> JettyNat.BaseRespown
+	23, // 37: JettyNat.ControlService.AutoRelayConnect:output_type -> JettyNat.AutoRelayConnectRespown
+	1,  // 38: JettyNat.ControlService.StopForward:output_type -> JettyNat.BaseRespown
+	28, // 39: JettyNat.ControlService.GetConnectionMap:output_type -> JettyNat.GetConnectionMapRespown
+	0,  // 40: JettyNat.ControlService.SendCommand:output_type -> JettyNat.ControlMsg
+	1,  // 41: JettyNat.ControlService.Test:output_type -> JettyNat.BaseRespown
+	2,  // 42: JettyNat.ControlService.GetPeerInfo:output_type -> JettyNat.GetPeerInfoRespown
+	4,  // 43: JettyNat.ControlService.AuthChallenge:output_type -> JettyNat.AuthChallengeRespown
+	6,  // 44: JettyNat.ControlService.ToJettyConnect:output_type -> JettyNat.ToJettyConnectRespown
+	8,  // 45: JettyNat.ControlService.JettyConnectIncoming:output_type -> JettyNat.JettyConnectIncomingRespown
+	9,  // 46: JettyNat.ControlService.GetConnections:output_type -> JettyNat.GetConnectionsRespown
+	11, // 47: JettyNat.ControlService.GetForwardServers:output_type -> JettyNat.GetForwardServersRespown
+	1,  // 48: JettyNat.ControlService.DoTunMode:output_type -> JettyNat.BaseRespown
+	16, // 49: JettyNat.ControlService.StartTunMode:output_type -> JettyNat.StartTunModeRespown
+	15, // 50: JettyNat.ControlService.JettyPubConnect:output_type -> JettyNat.JettyPubConnectRespown
+	0,  // 51: JettyNat.ControlService.TunnelStream:output_type -> JettyNat.ControlMsg
+	31, // [31:52] is the sub-list for method output_type
+	10, // [10:31] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_jetty_grpc_jetty_grpc_proto_init() }
@@ -1135,13 +2186,14 @@ func file_jetty_grpc_jetty_grpc_proto_init() {
 	if File_jetty_grpc_jetty_grpc_proto != nil {
 		return
 	}
+	file_jetty_grpc_jetty_grpc_proto_msgTypes[24].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_jetty_grpc_jetty_grpc_proto_rawDesc), len(file_jetty_grpc_jetty_grpc_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

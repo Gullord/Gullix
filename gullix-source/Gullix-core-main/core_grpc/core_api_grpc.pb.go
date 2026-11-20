@@ -19,40 +19,48 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CoreEngine_GetMyForwardServers_FullMethodName   = "/JettyNat.CoreEngine/GetMyForwardServers"
-	CoreEngine_OpenForward_FullMethodName           = "/JettyNat.CoreEngine/OpenForward"
-	CoreEngine_TrustPeer_FullMethodName             = "/JettyNat.CoreEngine/TrustPeer"
-	CoreEngine_GetViewInfo_FullMethodName           = "/JettyNat.CoreEngine/GetViewInfo"
-	CoreEngine_GetAllConnections_FullMethodName     = "/JettyNat.CoreEngine/GetAllConnections"
-	CoreEngine_GetOnForwardServers_FullMethodName   = "/JettyNat.CoreEngine/GetOnForwardServers"
-	CoreEngine_GetCoreConfig_FullMethodName         = "/JettyNat.CoreEngine/GetCoreConfig"
-	CoreEngine_GetInfoByName_FullMethodName         = "/JettyNat.CoreEngine/GetInfoByName"
-	CoreEngine_GetInfoConnections_FullMethodName    = "/JettyNat.CoreEngine/GetInfoConnections"
-	CoreEngine_GetInfoForwards_FullMethodName       = "/JettyNat.CoreEngine/GetInfoForwards"
-	CoreEngine_GetInfoOnForwards_FullMethodName     = "/JettyNat.CoreEngine/GetInfoOnForwards"
-	CoreEngine_SetNewForward_FullMethodName         = "/JettyNat.CoreEngine/SetNewForward"
-	CoreEngine_StopOnForwardServer_FullMethodName   = "/JettyNat.CoreEngine/StopOnForwardServer"
-	CoreEngine_UpdateConfig_FullMethodName          = "/JettyNat.CoreEngine/UpdateConfig"
-	CoreEngine_DeleteForward_FullMethodName         = "/JettyNat.CoreEngine/DeleteForward"
-	CoreEngine_DirectConnect_FullMethodName         = "/JettyNat.CoreEngine/DirectConnect"
-	CoreEngine_JettyConnect_FullMethodName          = "/JettyNat.CoreEngine/JettyConnect"
-	CoreEngine_DisconnectInfoByName_FullMethodName  = "/JettyNat.CoreEngine/DisconnectInfoByName"
-	CoreEngine_RemoveInfoByName_FullMethodName      = "/JettyNat.CoreEngine/RemoveInfoByName"
-	CoreEngine_ReconnectInfoByName_FullMethodName   = "/JettyNat.CoreEngine/ReconnectInfoByName"
-	CoreEngine_RestartEngine_FullMethodName         = "/JettyNat.CoreEngine/RestartEngine"
-	CoreEngine_CloseCore_FullMethodName             = "/JettyNat.CoreEngine/CloseCore"
-	CoreEngine_StartTunMode_FullMethodName          = "/JettyNat.CoreEngine/StartTunMode"
-	CoreEngine_ToPubKeyConnect_FullMethodName       = "/JettyNat.CoreEngine/ToPubKeyConnect"
-	CoreEngine_SubscribeConnect_FullMethodName      = "/JettyNat.CoreEngine/SubscribeConnect"
-	CoreEngine_SubscribeForward_FullMethodName      = "/JettyNat.CoreEngine/SubscribeForward"
-	CoreEngine_SubscribeCurrentSpeed_FullMethodName = "/JettyNat.CoreEngine/SubscribeCurrentSpeed"
-	CoreEngine_SubscribeCoreMsg_FullMethodName      = "/JettyNat.CoreEngine/SubscribeCoreMsg"
+	CoreEngine_Connect_FullMethodName                 = "/JettyNat.CoreEngine/Connect"
+	CoreEngine_GetDiscoveryPreferences_FullMethodName = "/JettyNat.CoreEngine/GetDiscoveryPreferences"
+	CoreEngine_SetDiscoveryPreferences_FullMethodName = "/JettyNat.CoreEngine/SetDiscoveryPreferences"
+	CoreEngine_GetLocalTopology_FullMethodName        = "/JettyNat.CoreEngine/GetLocalTopology"
+	CoreEngine_GetMyForwardServers_FullMethodName     = "/JettyNat.CoreEngine/GetMyForwardServers"
+	CoreEngine_OpenForward_FullMethodName             = "/JettyNat.CoreEngine/OpenForward"
+	CoreEngine_TrustPeer_FullMethodName               = "/JettyNat.CoreEngine/TrustPeer"
+	CoreEngine_GetViewInfo_FullMethodName             = "/JettyNat.CoreEngine/GetViewInfo"
+	CoreEngine_GetAllConnections_FullMethodName       = "/JettyNat.CoreEngine/GetAllConnections"
+	CoreEngine_GetOnForwardServers_FullMethodName     = "/JettyNat.CoreEngine/GetOnForwardServers"
+	CoreEngine_GetCoreConfig_FullMethodName           = "/JettyNat.CoreEngine/GetCoreConfig"
+	CoreEngine_GetInfoByName_FullMethodName           = "/JettyNat.CoreEngine/GetInfoByName"
+	CoreEngine_GetInfoConnections_FullMethodName      = "/JettyNat.CoreEngine/GetInfoConnections"
+	CoreEngine_GetInfoForwards_FullMethodName         = "/JettyNat.CoreEngine/GetInfoForwards"
+	CoreEngine_GetInfoOnForwards_FullMethodName       = "/JettyNat.CoreEngine/GetInfoOnForwards"
+	CoreEngine_SetNewForward_FullMethodName           = "/JettyNat.CoreEngine/SetNewForward"
+	CoreEngine_StopOnForwardServer_FullMethodName     = "/JettyNat.CoreEngine/StopOnForwardServer"
+	CoreEngine_UpdateConfig_FullMethodName            = "/JettyNat.CoreEngine/UpdateConfig"
+	CoreEngine_DeleteForward_FullMethodName           = "/JettyNat.CoreEngine/DeleteForward"
+	CoreEngine_DirectConnect_FullMethodName           = "/JettyNat.CoreEngine/DirectConnect"
+	CoreEngine_JettyConnect_FullMethodName            = "/JettyNat.CoreEngine/JettyConnect"
+	CoreEngine_DisconnectInfoByName_FullMethodName    = "/JettyNat.CoreEngine/DisconnectInfoByName"
+	CoreEngine_RemoveInfoByName_FullMethodName        = "/JettyNat.CoreEngine/RemoveInfoByName"
+	CoreEngine_ReconnectInfoByName_FullMethodName     = "/JettyNat.CoreEngine/ReconnectInfoByName"
+	CoreEngine_RestartEngine_FullMethodName           = "/JettyNat.CoreEngine/RestartEngine"
+	CoreEngine_CloseCore_FullMethodName               = "/JettyNat.CoreEngine/CloseCore"
+	CoreEngine_StartTunMode_FullMethodName            = "/JettyNat.CoreEngine/StartTunMode"
+	CoreEngine_ToPubKeyConnect_FullMethodName         = "/JettyNat.CoreEngine/ToPubKeyConnect"
+	CoreEngine_SubscribeConnect_FullMethodName        = "/JettyNat.CoreEngine/SubscribeConnect"
+	CoreEngine_SubscribeForward_FullMethodName        = "/JettyNat.CoreEngine/SubscribeForward"
+	CoreEngine_SubscribeCurrentSpeed_FullMethodName   = "/JettyNat.CoreEngine/SubscribeCurrentSpeed"
+	CoreEngine_SubscribeCoreMsg_FullMethodName        = "/JettyNat.CoreEngine/SubscribeCoreMsg"
 )
 
 // CoreEngineClient is the client API for CoreEngine service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CoreEngineClient interface {
+	Connect(ctx context.Context, in *ConnectRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	GetDiscoveryPreferences(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*DiscoveryPreferences, error)
+	SetDiscoveryPreferences(ctx context.Context, in *DiscoveryPreferences, opts ...grpc.CallOption) (*BaseResponse, error)
+	GetLocalTopology(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*LocalTopology, error)
 	GetMyForwardServers(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*GetInfoForwardsResponse, error)
 	OpenForward(ctx context.Context, in *OpenForwardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	TrustPeer(ctx context.Context, in *TrustPeerRequest, opts ...grpc.CallOption) (*BaseResponse, error)
@@ -93,6 +101,46 @@ type coreEngineClient struct {
 
 func NewCoreEngineClient(cc grpc.ClientConnInterface) CoreEngineClient {
 	return &coreEngineClient{cc}
+}
+
+func (c *coreEngineClient) Connect(ctx context.Context, in *ConnectRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, CoreEngine_Connect_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreEngineClient) GetDiscoveryPreferences(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*DiscoveryPreferences, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DiscoveryPreferences)
+	err := c.cc.Invoke(ctx, CoreEngine_GetDiscoveryPreferences_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreEngineClient) SetDiscoveryPreferences(ctx context.Context, in *DiscoveryPreferences, opts ...grpc.CallOption) (*BaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, CoreEngine_SetDiscoveryPreferences_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreEngineClient) GetLocalTopology(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*LocalTopology, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LocalTopology)
+	err := c.cc.Invoke(ctx, CoreEngine_GetLocalTopology_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *coreEngineClient) GetMyForwardServers(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*GetInfoForwardsResponse, error) {
@@ -415,6 +463,10 @@ type CoreEngine_SubscribeCoreMsgClient = grpc.ServerStreamingClient[CoreMsg]
 // All implementations must embed UnimplementedCoreEngineServer
 // for forward compatibility.
 type CoreEngineServer interface {
+	Connect(context.Context, *ConnectRequest) (*BaseResponse, error)
+	GetDiscoveryPreferences(context.Context, *NullRequest) (*DiscoveryPreferences, error)
+	SetDiscoveryPreferences(context.Context, *DiscoveryPreferences) (*BaseResponse, error)
+	GetLocalTopology(context.Context, *NullRequest) (*LocalTopology, error)
 	GetMyForwardServers(context.Context, *NullRequest) (*GetInfoForwardsResponse, error)
 	OpenForward(context.Context, *OpenForwardRequest) (*BaseResponse, error)
 	TrustPeer(context.Context, *TrustPeerRequest) (*BaseResponse, error)
@@ -457,6 +509,18 @@ type CoreEngineServer interface {
 // pointer dereference when methods are called.
 type UnimplementedCoreEngineServer struct{}
 
+func (UnimplementedCoreEngineServer) Connect(context.Context, *ConnectRequest) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Connect not implemented")
+}
+func (UnimplementedCoreEngineServer) GetDiscoveryPreferences(context.Context, *NullRequest) (*DiscoveryPreferences, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetDiscoveryPreferences not implemented")
+}
+func (UnimplementedCoreEngineServer) SetDiscoveryPreferences(context.Context, *DiscoveryPreferences) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetDiscoveryPreferences not implemented")
+}
+func (UnimplementedCoreEngineServer) GetLocalTopology(context.Context, *NullRequest) (*LocalTopology, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetLocalTopology not implemented")
+}
 func (UnimplementedCoreEngineServer) GetMyForwardServers(context.Context, *NullRequest) (*GetInfoForwardsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetMyForwardServers not implemented")
 }
@@ -560,6 +624,78 @@ func RegisterCoreEngineServer(s grpc.ServiceRegistrar, srv CoreEngineServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&CoreEngine_ServiceDesc, srv)
+}
+
+func _CoreEngine_Connect_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConnectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreEngineServer).Connect(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreEngine_Connect_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreEngineServer).Connect(ctx, req.(*ConnectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreEngine_GetDiscoveryPreferences_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NullRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreEngineServer).GetDiscoveryPreferences(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreEngine_GetDiscoveryPreferences_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreEngineServer).GetDiscoveryPreferences(ctx, req.(*NullRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreEngine_SetDiscoveryPreferences_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DiscoveryPreferences)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreEngineServer).SetDiscoveryPreferences(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreEngine_SetDiscoveryPreferences_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreEngineServer).SetDiscoveryPreferences(ctx, req.(*DiscoveryPreferences))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreEngine_GetLocalTopology_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NullRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreEngineServer).GetLocalTopology(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreEngine_GetLocalTopology_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreEngineServer).GetLocalTopology(ctx, req.(*NullRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _CoreEngine_GetMyForwardServers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -1045,6 +1181,22 @@ var CoreEngine_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "JettyNat.CoreEngine",
 	HandlerType: (*CoreEngineServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Connect",
+			Handler:    _CoreEngine_Connect_Handler,
+		},
+		{
+			MethodName: "GetDiscoveryPreferences",
+			Handler:    _CoreEngine_GetDiscoveryPreferences_Handler,
+		},
+		{
+			MethodName: "SetDiscoveryPreferences",
+			Handler:    _CoreEngine_SetDiscoveryPreferences_Handler,
+		},
+		{
+			MethodName: "GetLocalTopology",
+			Handler:    _CoreEngine_GetLocalTopology_Handler,
+		},
 		{
 			MethodName: "GetMyForwardServers",
 			Handler:    _CoreEngine_GetMyForwardServers_Handler,

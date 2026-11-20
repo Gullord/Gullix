@@ -1124,6 +1124,33 @@ extension _Pages on _GullixShellState {
             ),
             const Divider(),
             settingRow(
+              Icons.speed_outlined,
+              'IPv6 加速',
+              '双方启用且有可用 IPv6 路径时优先直连，失败后回退 IPv4',
+              Switch(
+                value: c.snapshot.preferIPv6,
+                onChanged: c.connected && !c.busy
+                    ? (value) => perform(
+                        () => c.gateway.setPreferIPv6(value),
+                        success: value ? '已启用 IPv6 优先' : '已关闭 IPv6 优先',
+                      )
+                    : null,
+              ),
+            ),
+            const Divider(),
+            settingRow(
+              Icons.lan_outlined,
+              '网络诊断与地图',
+              c.snapshot.networkSummary.isEmpty
+                  ? '等待核心上报'
+                  : c.snapshot.networkSummary,
+              TextButton(
+                onPressed: c.connected ? showTopology : null,
+                child: const Text('网络地图'),
+              ),
+            ),
+            const Divider(),
+            settingRow(
               Icons.hub_outlined,
               'TUN 模式组网',
               !c.connected

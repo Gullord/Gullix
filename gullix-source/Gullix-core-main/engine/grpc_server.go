@@ -95,7 +95,7 @@ func StartGRPCServer(ctx context.Context, wg *sync.WaitGroup, core *JettyNat.Nat
 		go func() { grpcServer.GracefulStop(); close(done) }()
 		select {
 		case <-done:
-		case <-time.After(2 * time.Second):
+		case <-time.After(500 * time.Millisecond):
 			grpcServer.Stop()
 		}
 		logger.Sugar.Infof("核心 gRPC 监听引擎已退出，Addr: %s", addr)

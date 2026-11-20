@@ -176,7 +176,7 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 		t.Fatal("TUN consent not reflected")
 	}
 	settings.Data.TunOn = false
-	settings.Data.Name = "Windows电脑#integration"
+	settings.Data.Name = "新名称"
 	updated, err := a.api.UpdateConfig(a.ctx, &pb.UpdateConfigRequest{Data: settings.Data})
 	must(t, updated, err)
 	settings, err = a.api.GetCoreConfig(a.ctx, &pb.GetCoreConfigRequest{})
@@ -187,10 +187,23 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	r, e := a.api.TrustPeer(a.ctx, &pb.TrustPeerRequest{PublicKey: b.pub, Label: "B"})
 	must(t, r, e)
 	_, denied := a.api.DirectConnect(a.ctx, &pb.DirectConnectRequest{Addr: b.udp})
-	if denied == nil || !strings.Contains(denied.Error(), "未授权的公钥代号 "+a.pub) {
-		t.Fatalf("one-sided trust must reject caller A at B, got: %v", denied)
+	if denied == nil {
+		t.Fatal("one-sided trust accepted caller A at B")
 	}
-	t.Log("reproduced unauthorized public key: B rejected A because only A trusted B")
+	// The QUIC rejection may close the reverse stream before its reason is delivered.
+	if !strings.Contains(denied.Error(), "未授权的公钥代号 "+a.pub) && status.Code(denied) != codes.Canceled {
+		t.Fatalf("unexpected one-sided trust error: %v", denied)
+	}
+	connections, err := b.api.GetAllConnections(b.ctx, &pb.GetAllConnectionsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, peer := range connections.GetList() {
+		if peer.GetPublicKey() == a.pub && peer.GetStatus() == "Online" {
+			t.Fatal("untrusted caller registered as online")
+		}
+	}
+	t.Log("one-sided trust rejected and did not register the caller")
 	r, e = b.api.TrustPeer(b.ctx, &pb.TrustPeerRequest{PublicKey: a.pub, Label: "A"})
 	must(t, r, e)
 	r, e = a.api.DirectConnect(a.ctx, &pb.DirectConnectRequest{Addr: b.udp})

@@ -28,6 +28,8 @@ class InfoDTO extends $pb.GeneratedMessage {
     $core.String? activeTime,
     $core.int? forwardNum,
     $core.String? publicKey,
+    $core.String? delay,
+    $core.String? relayPublicKey,
   }) {
     final result = InfoDTO._();
     if (name != null) result.name = name;
@@ -39,6 +41,8 @@ class InfoDTO extends $pb.GeneratedMessage {
     if (activeTime != null) result.activeTime = activeTime;
     if (forwardNum != null) result.forwardNum = forwardNum;
     if (publicKey != null) result.publicKey = publicKey;
+    if (delay != null) result.delay = delay;
+    if (relayPublicKey != null) result.relayPublicKey = relayPublicKey;
     return result;
   }
 
@@ -64,6 +68,9 @@ class InfoDTO extends $pb.GeneratedMessage {
     ..aOS(7, _omitFieldNames ? '' : 'ActiveTime', protoName: 'ActiveTime')
     ..aI(8, _omitFieldNames ? '' : 'ForwardNum', protoName: 'ForwardNum')
     ..aOS(9, _omitFieldNames ? '' : 'PublicKey', protoName: 'PublicKey')
+    ..aOS(10, _omitFieldNames ? '' : 'Delay', protoName: 'Delay')
+    ..aOS(11, _omitFieldNames ? '' : 'RelayPublicKey',
+        protoName: 'RelayPublicKey')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -166,6 +173,24 @@ class InfoDTO extends $pb.GeneratedMessage {
   $core.bool hasPublicKey() => $_has(8);
   @$pb.TagNumber(9)
   void clearPublicKey() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.String get delay => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set delay($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasDelay() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearDelay() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.String get relayPublicKey => $_getSZ(10);
+  @$pb.TagNumber(11)
+  set relayPublicKey($core.String value) => $_setString(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasRelayPublicKey() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearRelayPublicKey() => $_clearField(11);
 }
 
 class ForwardDTO extends $pb.GeneratedMessage {
@@ -804,7 +829,14 @@ class NullRequest extends $pb.GeneratedMessage {
 }
 
 class GetAllConnectionsRequest extends $pb.GeneratedMessage {
-  factory GetAllConnectionsRequest() => GetAllConnectionsRequest._();
+  factory GetAllConnectionsRequest({
+    $core.bool? includeDiscoveryPresence,
+  }) {
+    final result = GetAllConnectionsRequest._();
+    if (includeDiscoveryPresence != null)
+      result.includeDiscoveryPresence = includeDiscoveryPresence;
+    return result;
+  }
 
   GetAllConnectionsRequest._();
 
@@ -819,6 +851,7 @@ class GetAllConnectionsRequest extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'GetAllConnectionsRequest',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
       createEmptyInstance: GetAllConnectionsRequest.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'includeDiscoveryPresence')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -845,16 +878,180 @@ class GetAllConnectionsRequest extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<GetAllConnectionsRequest>(
           GetAllConnectionsRequest.$_createMessage);
   static GetAllConnectionsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get includeDiscoveryPresence => $_getBF(0);
+  @$pb.TagNumber(1)
+  set includeDiscoveryPresence($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasIncludeDiscoveryPresence() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearIncludeDiscoveryPresence() => $_clearField(1);
+}
+
+class DiscoveryRegistration extends $pb.GeneratedMessage {
+  factory DiscoveryRegistration({
+    $core.String? publicKey,
+    $core.Iterable<$core.String>? endpoints,
+  }) {
+    final result = DiscoveryRegistration._();
+    if (publicKey != null) result.publicKey = publicKey;
+    if (endpoints != null) result.endpoints.addAll(endpoints);
+    return result;
+  }
+
+  DiscoveryRegistration._();
+
+  factory DiscoveryRegistration.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DiscoveryRegistration()..mergeFromBuffer(data, registry);
+  factory DiscoveryRegistration.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DiscoveryRegistration()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DiscoveryRegistration',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: DiscoveryRegistration.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'publicKey')
+    ..pPS(2, _omitFieldNames ? '' : 'endpoints')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DiscoveryRegistration clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DiscoveryRegistration copyWith(
+          void Function(DiscoveryRegistration) updates) =>
+      super.copyWith((message) => updates(message as DiscoveryRegistration))
+          as DiscoveryRegistration;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DiscoveryRegistration() / DiscoveryRegistration.new instead')
+  static DiscoveryRegistration create() => DiscoveryRegistration._();
+  static $pb.GeneratedMessage $_createMessage() => DiscoveryRegistration._();
+  @$core.override
+  DiscoveryRegistration createEmptyInstance() => DiscoveryRegistration._();
+  @$core.pragma('dart2js:noInline')
+  static DiscoveryRegistration getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DiscoveryRegistration>(
+          DiscoveryRegistration.$_createMessage);
+  static DiscoveryRegistration? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get publicKey => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set publicKey($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPublicKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPublicKey() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get endpoints => $_getList(1);
+}
+
+class DiscoverySite extends $pb.GeneratedMessage {
+  factory DiscoverySite({
+    $core.String? publicKey,
+    $core.bool? healthy,
+    $core.Iterable<DiscoveryRegistration>? registrations,
+    $core.bool? truncated,
+  }) {
+    final result = DiscoverySite._();
+    if (publicKey != null) result.publicKey = publicKey;
+    if (healthy != null) result.healthy = healthy;
+    if (registrations != null) result.registrations.addAll(registrations);
+    if (truncated != null) result.truncated = truncated;
+    return result;
+  }
+
+  DiscoverySite._();
+
+  factory DiscoverySite.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DiscoverySite()..mergeFromBuffer(data, registry);
+  factory DiscoverySite.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DiscoverySite()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DiscoverySite',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: DiscoverySite.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'publicKey')
+    ..aOB(2, _omitFieldNames ? '' : 'healthy')
+    ..pPM<DiscoveryRegistration>(3, _omitFieldNames ? '' : 'registrations',
+        subBuilder: DiscoveryRegistration.$_createMessage)
+    ..aOB(4, _omitFieldNames ? '' : 'truncated')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DiscoverySite clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DiscoverySite copyWith(void Function(DiscoverySite) updates) =>
+      super.copyWith((message) => updates(message as DiscoverySite))
+          as DiscoverySite;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DiscoverySite() / DiscoverySite.new instead')
+  static DiscoverySite create() => DiscoverySite._();
+  static $pb.GeneratedMessage $_createMessage() => DiscoverySite._();
+  @$core.override
+  DiscoverySite createEmptyInstance() => DiscoverySite._();
+  @$core.pragma('dart2js:noInline')
+  static DiscoverySite getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<DiscoverySite>(
+          DiscoverySite.$_createMessage);
+  static DiscoverySite? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get publicKey => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set publicKey($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPublicKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPublicKey() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get healthy => $_getBF(1);
+  @$pb.TagNumber(2)
+  set healthy($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasHealthy() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearHealthy() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<DiscoveryRegistration> get registrations => $_getList(2);
+
+  @$pb.TagNumber(4)
+  $core.bool get truncated => $_getBF(3);
+  @$pb.TagNumber(4)
+  set truncated($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTruncated() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTruncated() => $_clearField(4);
 }
 
 class GetAllConnectionsResponse extends $pb.GeneratedMessage {
   factory GetAllConnectionsResponse({
     $core.Iterable<InfoDTO>? list,
     $core.int? total,
+    $core.Iterable<DiscoverySite>? discoverySites,
   }) {
     final result = GetAllConnectionsResponse._();
     if (list != null) result.list.addAll(list);
     if (total != null) result.total = total;
+    if (discoverySites != null) result.discoverySites.addAll(discoverySites);
     return result;
   }
 
@@ -874,6 +1071,8 @@ class GetAllConnectionsResponse extends $pb.GeneratedMessage {
     ..pPM<InfoDTO>(1, _omitFieldNames ? '' : 'list',
         subBuilder: InfoDTO.$_createMessage)
     ..aI(2, _omitFieldNames ? '' : 'total')
+    ..pPM<DiscoverySite>(3, _omitFieldNames ? '' : 'discoverySites',
+        subBuilder: DiscoverySite.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -913,6 +1112,9 @@ class GetAllConnectionsResponse extends $pb.GeneratedMessage {
   $core.bool hasTotal() => $_has(1);
   @$pb.TagNumber(2)
   void clearTotal() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<DiscoverySite> get discoverySites => $_getList(2);
 }
 
 class GetOnForwardServersRequest extends $pb.GeneratedMessage {
@@ -2150,10 +2352,14 @@ class GetViewInfoResponse extends $pb.GeneratedMessage {
   factory GetViewInfoResponse({
     $core.int? connectionNum,
     $core.int? onForwardNum,
+    $core.String? network,
+    NetworkDiagnosticDTO? networkDiagnostic,
   }) {
     final result = GetViewInfoResponse._();
     if (connectionNum != null) result.connectionNum = connectionNum;
     if (onForwardNum != null) result.onForwardNum = onForwardNum;
+    if (network != null) result.network = network;
+    if (networkDiagnostic != null) result.networkDiagnostic = networkDiagnostic;
     return result;
   }
 
@@ -2172,6 +2378,10 @@ class GetViewInfoResponse extends $pb.GeneratedMessage {
       createEmptyInstance: GetViewInfoResponse.$_createMessage)
     ..aI(1, _omitFieldNames ? '' : 'ConnectionNum', protoName: 'ConnectionNum')
     ..aI(2, _omitFieldNames ? '' : 'OnForwardNum', protoName: 'OnForwardNum')
+    ..aOS(3, _omitFieldNames ? '' : 'Network', protoName: 'Network')
+    ..aOM<NetworkDiagnosticDTO>(4, _omitFieldNames ? '' : 'NetworkDiagnostic',
+        protoName: 'NetworkDiagnostic',
+        subBuilder: NetworkDiagnosticDTO.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2214,6 +2424,26 @@ class GetViewInfoResponse extends $pb.GeneratedMessage {
   $core.bool hasOnForwardNum() => $_has(1);
   @$pb.TagNumber(2)
   void clearOnForwardNum() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get network => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set network($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasNetwork() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearNetwork() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  NetworkDiagnosticDTO get networkDiagnostic => $_getN(3);
+  @$pb.TagNumber(4)
+  set networkDiagnostic(NetworkDiagnosticDTO value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasNetworkDiagnostic() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearNetworkDiagnostic() => $_clearField(4);
+  @$pb.TagNumber(4)
+  NetworkDiagnosticDTO ensureNetworkDiagnostic() => $_ensure(3);
 }
 
 class ToPubKeyConnectRequest extends $pb.GeneratedMessage {
@@ -2435,6 +2665,421 @@ class TrustPeerRequest extends $pb.GeneratedMessage {
   $core.bool hasRemove() => $_has(2);
   @$pb.TagNumber(3)
   void clearRemove() => $_clearField(3);
+}
+
+class NetworkDiagnosticDTO extends $pb.GeneratedMessage {
+  factory NetworkDiagnosticDTO({
+    $core.String? state,
+    $core.bool? reachable,
+    $core.String? mappedAddr,
+    $core.String? mapping,
+    $core.String? filtering,
+    $core.String? server,
+    $core.String? checkedAt,
+    $core.String? detail,
+    $core.String? scope,
+  }) {
+    final result = NetworkDiagnosticDTO._();
+    if (state != null) result.state = state;
+    if (reachable != null) result.reachable = reachable;
+    if (mappedAddr != null) result.mappedAddr = mappedAddr;
+    if (mapping != null) result.mapping = mapping;
+    if (filtering != null) result.filtering = filtering;
+    if (server != null) result.server = server;
+    if (checkedAt != null) result.checkedAt = checkedAt;
+    if (detail != null) result.detail = detail;
+    if (scope != null) result.scope = scope;
+    return result;
+  }
+
+  NetworkDiagnosticDTO._();
+
+  factory NetworkDiagnosticDTO.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NetworkDiagnosticDTO()..mergeFromBuffer(data, registry);
+  factory NetworkDiagnosticDTO.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NetworkDiagnosticDTO()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'NetworkDiagnosticDTO',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: NetworkDiagnosticDTO.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'State', protoName: 'State')
+    ..aOB(2, _omitFieldNames ? '' : 'Reachable', protoName: 'Reachable')
+    ..aOS(3, _omitFieldNames ? '' : 'MappedAddr', protoName: 'MappedAddr')
+    ..aOS(4, _omitFieldNames ? '' : 'Mapping', protoName: 'Mapping')
+    ..aOS(5, _omitFieldNames ? '' : 'Filtering', protoName: 'Filtering')
+    ..aOS(6, _omitFieldNames ? '' : 'Server', protoName: 'Server')
+    ..aOS(7, _omitFieldNames ? '' : 'CheckedAt', protoName: 'CheckedAt')
+    ..aOS(8, _omitFieldNames ? '' : 'Detail', protoName: 'Detail')
+    ..aOS(9, _omitFieldNames ? '' : 'Scope', protoName: 'Scope')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NetworkDiagnosticDTO clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NetworkDiagnosticDTO copyWith(void Function(NetworkDiagnosticDTO) updates) =>
+      super.copyWith((message) => updates(message as NetworkDiagnosticDTO))
+          as NetworkDiagnosticDTO;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use NetworkDiagnosticDTO() / NetworkDiagnosticDTO.new instead')
+  static NetworkDiagnosticDTO create() => NetworkDiagnosticDTO._();
+  static $pb.GeneratedMessage $_createMessage() => NetworkDiagnosticDTO._();
+  @$core.override
+  NetworkDiagnosticDTO createEmptyInstance() => NetworkDiagnosticDTO._();
+  @$core.pragma('dart2js:noInline')
+  static NetworkDiagnosticDTO getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<NetworkDiagnosticDTO>(
+          NetworkDiagnosticDTO.$_createMessage);
+  static NetworkDiagnosticDTO? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get state => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set state($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasState() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearState() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get reachable => $_getBF(1);
+  @$pb.TagNumber(2)
+  set reachable($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasReachable() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearReachable() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get mappedAddr => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set mappedAddr($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasMappedAddr() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearMappedAddr() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get mapping => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set mapping($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasMapping() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearMapping() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get filtering => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set filtering($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasFiltering() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearFiltering() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get server => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set server($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasServer() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearServer() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get checkedAt => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set checkedAt($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasCheckedAt() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearCheckedAt() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get detail => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set detail($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasDetail() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearDetail() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get scope => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set scope($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasScope() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearScope() => $_clearField(9);
+}
+
+class ConnectRequest extends $pb.GeneratedMessage {
+  factory ConnectRequest({
+    $core.String? target,
+    $core.String? discoveryPublicKey,
+  }) {
+    final result = ConnectRequest._();
+    if (target != null) result.target = target;
+    if (discoveryPublicKey != null)
+      result.discoveryPublicKey = discoveryPublicKey;
+    return result;
+  }
+
+  ConnectRequest._();
+
+  factory ConnectRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ConnectRequest()..mergeFromBuffer(data, registry);
+  factory ConnectRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ConnectRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ConnectRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: ConnectRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'Target', protoName: 'Target')
+    ..aOS(2, _omitFieldNames ? '' : 'DiscoveryPublicKey',
+        protoName: 'DiscoveryPublicKey')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ConnectRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ConnectRequest copyWith(void Function(ConnectRequest) updates) =>
+      super.copyWith((message) => updates(message as ConnectRequest))
+          as ConnectRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ConnectRequest() / ConnectRequest.new instead')
+  static ConnectRequest create() => ConnectRequest._();
+  static $pb.GeneratedMessage $_createMessage() => ConnectRequest._();
+  @$core.override
+  ConnectRequest createEmptyInstance() => ConnectRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ConnectRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ConnectRequest>(
+          ConnectRequest.$_createMessage);
+  static ConnectRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get target => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set target($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTarget() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTarget() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get discoveryPublicKey => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set discoveryPublicKey($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDiscoveryPublicKey() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDiscoveryPublicKey() => $_clearField(2);
+}
+
+class DiscoveryPreferences extends $pb.GeneratedMessage {
+  factory DiscoveryPreferences({
+    $core.bool? preferIPv6,
+  }) {
+    final result = DiscoveryPreferences._();
+    if (preferIPv6 != null) result.preferIPv6 = preferIPv6;
+    return result;
+  }
+
+  DiscoveryPreferences._();
+
+  factory DiscoveryPreferences.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DiscoveryPreferences()..mergeFromBuffer(data, registry);
+  factory DiscoveryPreferences.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DiscoveryPreferences()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DiscoveryPreferences',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: DiscoveryPreferences.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'PreferIPv6', protoName: 'PreferIPv6')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DiscoveryPreferences clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DiscoveryPreferences copyWith(void Function(DiscoveryPreferences) updates) =>
+      super.copyWith((message) => updates(message as DiscoveryPreferences))
+          as DiscoveryPreferences;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DiscoveryPreferences() / DiscoveryPreferences.new instead')
+  static DiscoveryPreferences create() => DiscoveryPreferences._();
+  static $pb.GeneratedMessage $_createMessage() => DiscoveryPreferences._();
+  @$core.override
+  DiscoveryPreferences createEmptyInstance() => DiscoveryPreferences._();
+  @$core.pragma('dart2js:noInline')
+  static DiscoveryPreferences getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DiscoveryPreferences>(
+          DiscoveryPreferences.$_createMessage);
+  static DiscoveryPreferences? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get preferIPv6 => $_getBF(0);
+  @$pb.TagNumber(1)
+  set preferIPv6($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPreferIPv6() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPreferIPv6() => $_clearField(1);
+}
+
+class LocalTopology extends $pb.GeneratedMessage {
+  factory LocalTopology({
+    $core.Iterable<$core.MapEntry<$core.String, TopologyLinks>>? nodes,
+    $core.bool? partial,
+  }) {
+    final result = LocalTopology._();
+    if (nodes != null) result.nodes.addEntries(nodes);
+    if (partial != null) result.partial = partial;
+    return result;
+  }
+
+  LocalTopology._();
+
+  factory LocalTopology.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      LocalTopology()..mergeFromBuffer(data, registry);
+  factory LocalTopology.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      LocalTopology()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'LocalTopology',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: LocalTopology.$_createMessage)
+    ..m<$core.String, TopologyLinks>(1, _omitFieldNames ? '' : 'Nodes',
+        protoName: 'Nodes',
+        entryClassName: 'LocalTopology.NodesEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OM,
+        valueCreator: TopologyLinks.$_createMessage,
+        valueDefaultOrMaker: TopologyLinks.getDefault,
+        packageName: const $pb.PackageName('JettyNat'))
+    ..aOB(2, _omitFieldNames ? '' : 'Partial', protoName: 'Partial')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LocalTopology clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LocalTopology copyWith(void Function(LocalTopology) updates) =>
+      super.copyWith((message) => updates(message as LocalTopology))
+          as LocalTopology;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use LocalTopology() / LocalTopology.new instead')
+  static LocalTopology create() => LocalTopology._();
+  static $pb.GeneratedMessage $_createMessage() => LocalTopology._();
+  @$core.override
+  LocalTopology createEmptyInstance() => LocalTopology._();
+  @$core.pragma('dart2js:noInline')
+  static LocalTopology getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<LocalTopology>(
+          LocalTopology.$_createMessage);
+  static LocalTopology? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbMap<$core.String, TopologyLinks> get nodes => $_getMap(0);
+
+  @$pb.TagNumber(2)
+  $core.bool get partial => $_getBF(1);
+  @$pb.TagNumber(2)
+  set partial($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPartial() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPartial() => $_clearField(2);
+}
+
+class TopologyLinks extends $pb.GeneratedMessage {
+  factory TopologyLinks({
+    $core.Iterable<$core.String>? peers,
+    $core.Iterable<$core.MapEntry<$core.String, $core.String>>? relay,
+  }) {
+    final result = TopologyLinks._();
+    if (peers != null) result.peers.addAll(peers);
+    if (relay != null) result.relay.addEntries(relay);
+    return result;
+  }
+
+  TopologyLinks._();
+
+  factory TopologyLinks.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TopologyLinks()..mergeFromBuffer(data, registry);
+  factory TopologyLinks.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TopologyLinks()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TopologyLinks',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: TopologyLinks.$_createMessage)
+    ..pPS(1, _omitFieldNames ? '' : 'Peers', protoName: 'Peers')
+    ..m<$core.String, $core.String>(2, _omitFieldNames ? '' : 'Relay',
+        protoName: 'Relay',
+        entryClassName: 'TopologyLinks.RelayEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OS,
+        packageName: const $pb.PackageName('JettyNat'))
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TopologyLinks clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TopologyLinks copyWith(void Function(TopologyLinks) updates) =>
+      super.copyWith((message) => updates(message as TopologyLinks))
+          as TopologyLinks;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use TopologyLinks() / TopologyLinks.new instead')
+  static TopologyLinks create() => TopologyLinks._();
+  static $pb.GeneratedMessage $_createMessage() => TopologyLinks._();
+  @$core.override
+  TopologyLinks createEmptyInstance() => TopologyLinks._();
+  @$core.pragma('dart2js:noInline')
+  static TopologyLinks getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<TopologyLinks>(
+          TopologyLinks.$_createMessage);
+  static TopologyLinks? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get peers => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbMap<$core.String, $core.String> get relay => $_getMap(1);
 }
 
 const $core.bool _omitFieldNames =

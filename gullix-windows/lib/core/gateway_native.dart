@@ -265,12 +265,23 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
         rpc.GetOnForwardServersRequest(),
       );
       final published = await api.getMyForwardServers(rpc.NullRequest());
+      final network = await api.getViewInfo(rpc.NullRequest());
+      var preferIPv6 = false;
+      try {
+        preferIPv6 = (await api.getDiscoveryPreferences(
+          rpc.NullRequest(),
+        )).preferIPv6;
+      } on GrpcError catch (e) {
+        if (e.code != StatusCode.unimplemented) rethrow;
+      }
       if (enableLighthouses) {
         unawaited(maintainLighthouses(config.data.publicKey));
       }
       return CoreSnapshot(
         name: config.data.name,
         tunEnabled: config.data.tunOn,
+        preferIPv6: preferIPv6,
+        networkSummary: network.network,
         publicKey: config.data.publicKey,
         trusted: Map.of(config.data.whitelist),
         lighthouses: lighthouseStatuses,
@@ -287,6 +298,8 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
                 tun: d.tunAddr,
                 services: d.forwardNum,
                 since: d.connectTime,
+                delay: d.delay,
+                relayKey: d.relayPublicKey,
               ),
             )
             .toList(),
@@ -408,13 +421,17 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     final process = _process;
     if (process == null) throw StateError('此核心由其他程序启动，请在启动它的程序中关闭');
     try {
-      await api.closeCore(rpc.GetAllConnectionsRequest());
+      await _cancelSubscriptions();
+      await api.closeCore(
+        rpc.GetAllConnectionsRequest(),
+        options: CallOptions(timeout: const Duration(milliseconds: 650)),
+      );
     } catch (_) {}
     try {
-      await process.exitCode.timeout(const Duration(seconds: 5));
+      await process.exitCode.timeout(const Duration(milliseconds: 1250));
     } on TimeoutException {
       process.kill();
-      await process.exitCode.timeout(const Duration(seconds: 3));
+      await process.exitCode.timeout(const Duration(milliseconds: 500));
     }
     _process = null;
     await _closeChannel();
@@ -445,7 +462,19 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
 
   @override
   Future<void> connectKey(String key) async {
-    _check(await api.toPubKeyConnect(rpc.ToPubKeyConnectRequest(pubKey: key)));
+    try {
+      _check(
+        await api.connect(
+          rpc.ConnectRequest(target: key),
+          options: CallOptions(timeout: const Duration(seconds: 48)),
+        ),
+      );
+    } on GrpcError catch (e) {
+      if (e.code != StatusCode.unimplemented) rethrow;
+      _check(
+        await api.toPubKeyConnect(rpc.ToPubKeyConnectRequest(pubKey: key)),
+      );
+    }
   }
 
   @override
@@ -545,12 +574,38 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     _check(await api.updateConfig(rpc.UpdateConfigRequest(data: config)));
   }
 
-  Future<void> _closeChannel() async {
+  @override
+  Future<void> setPreferIPv6(bool enabled) async {
+    _check(
+      await api.setDiscoveryPreferences(
+        rpc.DiscoveryPreferences(preferIPv6: enabled),
+      ),
+    );
+    _lastLighthouseProbe = DateTime(2000);
+  }
+
+  @override
+  Future<NetworkTopology> topology() async {
+    final result = await api.getLocalTopology(
+      rpc.NullRequest(),
+      options: CallOptions(timeout: const Duration(seconds: 5)),
+    );
+    return NetworkTopology(
+      result.nodes.map((key, value) => MapEntry(key, List.of(value.peers))),
+      result.nodes.map((key, value) => MapEntry(key, Map.of(value.relay))),
+      result.partial,
+    );
+  }
+
+  Future<void> _cancelSubscriptions() async {
     _subscribed = false;
-    for (final s in _subscriptions) {
-      await s.cancel();
-    }
+    final subscriptions = List.of(_subscriptions);
     _subscriptions.clear();
+    await Future.wait(subscriptions.map((s) => s.cancel()));
+  }
+
+  Future<void> _closeChannel() async {
+    await _cancelSubscriptions();
     await _channel?.shutdown();
     _channel = null;
     _client = null;

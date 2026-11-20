@@ -22,18 +22,20 @@ const (
 )
 
 type InfoDTO struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=Name,proto3" json:"Name,omitempty"`
-	Status        string                 `protobuf:"bytes,2,opt,name=Status,proto3" json:"Status,omitempty"`
-	MasterName    string                 `protobuf:"bytes,3,opt,name=MasterName,proto3" json:"MasterName,omitempty"`
-	Addr          string                 `protobuf:"bytes,4,opt,name=Addr,proto3" json:"Addr,omitempty"`
-	TunAddr       string                 `protobuf:"bytes,5,opt,name=TunAddr,proto3" json:"TunAddr,omitempty"`
-	ConnectTime   string                 `protobuf:"bytes,6,opt,name=ConnectTime,proto3" json:"ConnectTime,omitempty"`
-	ActiveTime    string                 `protobuf:"bytes,7,opt,name=ActiveTime,proto3" json:"ActiveTime,omitempty"`
-	ForwardNum    int32                  `protobuf:"varint,8,opt,name=ForwardNum,proto3" json:"ForwardNum,omitempty"`
-	PublicKey     string                 `protobuf:"bytes,9,opt,name=PublicKey,proto3" json:"PublicKey,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Name           string                 `protobuf:"bytes,1,opt,name=Name,proto3" json:"Name,omitempty"`
+	Status         string                 `protobuf:"bytes,2,opt,name=Status,proto3" json:"Status,omitempty"`
+	MasterName     string                 `protobuf:"bytes,3,opt,name=MasterName,proto3" json:"MasterName,omitempty"`
+	Addr           string                 `protobuf:"bytes,4,opt,name=Addr,proto3" json:"Addr,omitempty"`
+	TunAddr        string                 `protobuf:"bytes,5,opt,name=TunAddr,proto3" json:"TunAddr,omitempty"`
+	ConnectTime    string                 `protobuf:"bytes,6,opt,name=ConnectTime,proto3" json:"ConnectTime,omitempty"`
+	ActiveTime     string                 `protobuf:"bytes,7,opt,name=ActiveTime,proto3" json:"ActiveTime,omitempty"`
+	ForwardNum     int32                  `protobuf:"varint,8,opt,name=ForwardNum,proto3" json:"ForwardNum,omitempty"`
+	PublicKey      string                 `protobuf:"bytes,9,opt,name=PublicKey,proto3" json:"PublicKey,omitempty"`
+	Delay          string                 `protobuf:"bytes,10,opt,name=Delay,proto3" json:"Delay,omitempty"`
+	RelayPublicKey string                 `protobuf:"bytes,11,opt,name=RelayPublicKey,proto3" json:"RelayPublicKey,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *InfoDTO) Reset() {
@@ -125,6 +127,20 @@ func (x *InfoDTO) GetForwardNum() int32 {
 func (x *InfoDTO) GetPublicKey() string {
 	if x != nil {
 		return x.PublicKey
+	}
+	return ""
+}
+
+func (x *InfoDTO) GetDelay() string {
+	if x != nil {
+		return x.Delay
+	}
+	return ""
+}
+
+func (x *InfoDTO) GetRelayPublicKey() string {
+	if x != nil {
+		return x.RelayPublicKey
 	}
 	return ""
 }
@@ -594,9 +610,10 @@ func (*NullRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetAllConnectionsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	IncludeDiscoveryPresence bool                   `protobuf:"varint,1,opt,name=include_discovery_presence,json=includeDiscoveryPresence,proto3" json:"include_discovery_presence,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
 }
 
 func (x *GetAllConnectionsRequest) Reset() {
@@ -629,17 +646,145 @@ func (*GetAllConnectionsRequest) Descriptor() ([]byte, []int) {
 	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{7}
 }
 
-type GetAllConnectionsResponse struct {
+func (x *GetAllConnectionsRequest) GetIncludeDiscoveryPresence() bool {
+	if x != nil {
+		return x.IncludeDiscoveryPresence
+	}
+	return false
+}
+
+type DiscoveryRegistration struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*InfoDTO             `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Total         int32                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	PublicKey     string                 `protobuf:"bytes,1,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
+	Endpoints     []string               `protobuf:"bytes,2,rep,name=endpoints,proto3" json:"endpoints,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
+func (x *DiscoveryRegistration) Reset() {
+	*x = DiscoveryRegistration{}
+	mi := &file_core_grpc_core_api_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiscoveryRegistration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiscoveryRegistration) ProtoMessage() {}
+
+func (x *DiscoveryRegistration) ProtoReflect() protoreflect.Message {
+	mi := &file_core_grpc_core_api_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiscoveryRegistration.ProtoReflect.Descriptor instead.
+func (*DiscoveryRegistration) Descriptor() ([]byte, []int) {
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *DiscoveryRegistration) GetPublicKey() string {
+	if x != nil {
+		return x.PublicKey
+	}
+	return ""
+}
+
+func (x *DiscoveryRegistration) GetEndpoints() []string {
+	if x != nil {
+		return x.Endpoints
+	}
+	return nil
+}
+
+type DiscoverySite struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	PublicKey     string                   `protobuf:"bytes,1,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
+	Healthy       bool                     `protobuf:"varint,2,opt,name=healthy,proto3" json:"healthy,omitempty"`
+	Registrations []*DiscoveryRegistration `protobuf:"bytes,3,rep,name=registrations,proto3" json:"registrations,omitempty"`
+	Truncated     bool                     `protobuf:"varint,4,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiscoverySite) Reset() {
+	*x = DiscoverySite{}
+	mi := &file_core_grpc_core_api_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiscoverySite) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiscoverySite) ProtoMessage() {}
+
+func (x *DiscoverySite) ProtoReflect() protoreflect.Message {
+	mi := &file_core_grpc_core_api_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiscoverySite.ProtoReflect.Descriptor instead.
+func (*DiscoverySite) Descriptor() ([]byte, []int) {
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *DiscoverySite) GetPublicKey() string {
+	if x != nil {
+		return x.PublicKey
+	}
+	return ""
+}
+
+func (x *DiscoverySite) GetHealthy() bool {
+	if x != nil {
+		return x.Healthy
+	}
+	return false
+}
+
+func (x *DiscoverySite) GetRegistrations() []*DiscoveryRegistration {
+	if x != nil {
+		return x.Registrations
+	}
+	return nil
+}
+
+func (x *DiscoverySite) GetTruncated() bool {
+	if x != nil {
+		return x.Truncated
+	}
+	return false
+}
+
+type GetAllConnectionsResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	List           []*InfoDTO             `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
+	Total          int32                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	DiscoverySites []*DiscoverySite       `protobuf:"bytes,3,rep,name=discovery_sites,json=discoverySites,proto3" json:"discovery_sites,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
 func (x *GetAllConnectionsResponse) Reset() {
 	*x = GetAllConnectionsResponse{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[8]
+	mi := &file_core_grpc_core_api_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -651,7 +796,7 @@ func (x *GetAllConnectionsResponse) String() string {
 func (*GetAllConnectionsResponse) ProtoMessage() {}
 
 func (x *GetAllConnectionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[8]
+	mi := &file_core_grpc_core_api_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -664,7 +809,7 @@ func (x *GetAllConnectionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAllConnectionsResponse.ProtoReflect.Descriptor instead.
 func (*GetAllConnectionsResponse) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{8}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetAllConnectionsResponse) GetList() []*InfoDTO {
@@ -681,6 +826,13 @@ func (x *GetAllConnectionsResponse) GetTotal() int32 {
 	return 0
 }
 
+func (x *GetAllConnectionsResponse) GetDiscoverySites() []*DiscoverySite {
+	if x != nil {
+		return x.DiscoverySites
+	}
+	return nil
+}
+
 type GetOnForwardServersRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -689,7 +841,7 @@ type GetOnForwardServersRequest struct {
 
 func (x *GetOnForwardServersRequest) Reset() {
 	*x = GetOnForwardServersRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[9]
+	mi := &file_core_grpc_core_api_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -701,7 +853,7 @@ func (x *GetOnForwardServersRequest) String() string {
 func (*GetOnForwardServersRequest) ProtoMessage() {}
 
 func (x *GetOnForwardServersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[9]
+	mi := &file_core_grpc_core_api_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -714,7 +866,7 @@ func (x *GetOnForwardServersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOnForwardServersRequest.ProtoReflect.Descriptor instead.
 func (*GetOnForwardServersRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{9}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{11}
 }
 
 type GetOnForwardServersResponse struct {
@@ -727,7 +879,7 @@ type GetOnForwardServersResponse struct {
 
 func (x *GetOnForwardServersResponse) Reset() {
 	*x = GetOnForwardServersResponse{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[10]
+	mi := &file_core_grpc_core_api_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -739,7 +891,7 @@ func (x *GetOnForwardServersResponse) String() string {
 func (*GetOnForwardServersResponse) ProtoMessage() {}
 
 func (x *GetOnForwardServersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[10]
+	mi := &file_core_grpc_core_api_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -752,7 +904,7 @@ func (x *GetOnForwardServersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOnForwardServersResponse.ProtoReflect.Descriptor instead.
 func (*GetOnForwardServersResponse) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{10}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetOnForwardServersResponse) GetList() []*ForwardDTO {
@@ -777,7 +929,7 @@ type GetCoreConfigRequest struct {
 
 func (x *GetCoreConfigRequest) Reset() {
 	*x = GetCoreConfigRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[11]
+	mi := &file_core_grpc_core_api_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -789,7 +941,7 @@ func (x *GetCoreConfigRequest) String() string {
 func (*GetCoreConfigRequest) ProtoMessage() {}
 
 func (x *GetCoreConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[11]
+	mi := &file_core_grpc_core_api_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -802,7 +954,7 @@ func (x *GetCoreConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCoreConfigRequest.ProtoReflect.Descriptor instead.
 func (*GetCoreConfigRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{11}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{13}
 }
 
 type GetCoreConfigResponse struct {
@@ -815,7 +967,7 @@ type GetCoreConfigResponse struct {
 
 func (x *GetCoreConfigResponse) Reset() {
 	*x = GetCoreConfigResponse{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[12]
+	mi := &file_core_grpc_core_api_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -827,7 +979,7 @@ func (x *GetCoreConfigResponse) String() string {
 func (*GetCoreConfigResponse) ProtoMessage() {}
 
 func (x *GetCoreConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[12]
+	mi := &file_core_grpc_core_api_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -840,7 +992,7 @@ func (x *GetCoreConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCoreConfigResponse.ProtoReflect.Descriptor instead.
 func (*GetCoreConfigResponse) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{12}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetCoreConfigResponse) GetSuccess() bool {
@@ -866,7 +1018,7 @@ type UpdateConfigRequest struct {
 
 func (x *UpdateConfigRequest) Reset() {
 	*x = UpdateConfigRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[13]
+	mi := &file_core_grpc_core_api_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -878,7 +1030,7 @@ func (x *UpdateConfigRequest) String() string {
 func (*UpdateConfigRequest) ProtoMessage() {}
 
 func (x *UpdateConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[13]
+	mi := &file_core_grpc_core_api_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -891,7 +1043,7 @@ func (x *UpdateConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateConfigRequest.ProtoReflect.Descriptor instead.
 func (*UpdateConfigRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{13}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *UpdateConfigRequest) GetData() *AppConfigDTO {
@@ -910,7 +1062,7 @@ type GetInfoByNameRequest struct {
 
 func (x *GetInfoByNameRequest) Reset() {
 	*x = GetInfoByNameRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[14]
+	mi := &file_core_grpc_core_api_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -922,7 +1074,7 @@ func (x *GetInfoByNameRequest) String() string {
 func (*GetInfoByNameRequest) ProtoMessage() {}
 
 func (x *GetInfoByNameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[14]
+	mi := &file_core_grpc_core_api_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -935,7 +1087,7 @@ func (x *GetInfoByNameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInfoByNameRequest.ProtoReflect.Descriptor instead.
 func (*GetInfoByNameRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{14}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetInfoByNameRequest) GetName() string {
@@ -955,7 +1107,7 @@ type GetInfoByNameResponse struct {
 
 func (x *GetInfoByNameResponse) Reset() {
 	*x = GetInfoByNameResponse{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[15]
+	mi := &file_core_grpc_core_api_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -967,7 +1119,7 @@ func (x *GetInfoByNameResponse) String() string {
 func (*GetInfoByNameResponse) ProtoMessage() {}
 
 func (x *GetInfoByNameResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[15]
+	mi := &file_core_grpc_core_api_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -980,7 +1132,7 @@ func (x *GetInfoByNameResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInfoByNameResponse.ProtoReflect.Descriptor instead.
 func (*GetInfoByNameResponse) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{15}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetInfoByNameResponse) GetSuccess() bool {
@@ -1007,7 +1159,7 @@ type GetInfoConnectionsResponse struct {
 
 func (x *GetInfoConnectionsResponse) Reset() {
 	*x = GetInfoConnectionsResponse{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[16]
+	mi := &file_core_grpc_core_api_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1019,7 +1171,7 @@ func (x *GetInfoConnectionsResponse) String() string {
 func (*GetInfoConnectionsResponse) ProtoMessage() {}
 
 func (x *GetInfoConnectionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[16]
+	mi := &file_core_grpc_core_api_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1032,7 +1184,7 @@ func (x *GetInfoConnectionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInfoConnectionsResponse.ProtoReflect.Descriptor instead.
 func (*GetInfoConnectionsResponse) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{16}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetInfoConnectionsResponse) GetSuccess() bool {
@@ -1059,7 +1211,7 @@ type GetInfoForwardsResponse struct {
 
 func (x *GetInfoForwardsResponse) Reset() {
 	*x = GetInfoForwardsResponse{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[17]
+	mi := &file_core_grpc_core_api_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1071,7 +1223,7 @@ func (x *GetInfoForwardsResponse) String() string {
 func (*GetInfoForwardsResponse) ProtoMessage() {}
 
 func (x *GetInfoForwardsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[17]
+	mi := &file_core_grpc_core_api_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1084,7 +1236,7 @@ func (x *GetInfoForwardsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInfoForwardsResponse.ProtoReflect.Descriptor instead.
 func (*GetInfoForwardsResponse) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{17}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetInfoForwardsResponse) GetSuccess() bool {
@@ -1111,7 +1263,7 @@ type GetInfoOnForwardsResponse struct {
 
 func (x *GetInfoOnForwardsResponse) Reset() {
 	*x = GetInfoOnForwardsResponse{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[18]
+	mi := &file_core_grpc_core_api_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1123,7 +1275,7 @@ func (x *GetInfoOnForwardsResponse) String() string {
 func (*GetInfoOnForwardsResponse) ProtoMessage() {}
 
 func (x *GetInfoOnForwardsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[18]
+	mi := &file_core_grpc_core_api_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1136,7 +1288,7 @@ func (x *GetInfoOnForwardsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInfoOnForwardsResponse.ProtoReflect.Descriptor instead.
 func (*GetInfoOnForwardsResponse) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{18}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetInfoOnForwardsResponse) GetSuccess() bool {
@@ -1165,7 +1317,7 @@ type SetNewForwardRequest struct {
 
 func (x *SetNewForwardRequest) Reset() {
 	*x = SetNewForwardRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[19]
+	mi := &file_core_grpc_core_api_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1177,7 +1329,7 @@ func (x *SetNewForwardRequest) String() string {
 func (*SetNewForwardRequest) ProtoMessage() {}
 
 func (x *SetNewForwardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[19]
+	mi := &file_core_grpc_core_api_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1190,7 +1342,7 @@ func (x *SetNewForwardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetNewForwardRequest.ProtoReflect.Descriptor instead.
 func (*SetNewForwardRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{19}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SetNewForwardRequest) GetIP() string {
@@ -1231,7 +1383,7 @@ type StopOnForwardServerRequest struct {
 
 func (x *StopOnForwardServerRequest) Reset() {
 	*x = StopOnForwardServerRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[20]
+	mi := &file_core_grpc_core_api_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1243,7 +1395,7 @@ func (x *StopOnForwardServerRequest) String() string {
 func (*StopOnForwardServerRequest) ProtoMessage() {}
 
 func (x *StopOnForwardServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[20]
+	mi := &file_core_grpc_core_api_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1256,7 +1408,7 @@ func (x *StopOnForwardServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopOnForwardServerRequest.ProtoReflect.Descriptor instead.
 func (*StopOnForwardServerRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{20}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *StopOnForwardServerRequest) GetInfoName() string {
@@ -1282,7 +1434,7 @@ type DeleteForwardServerRequest struct {
 
 func (x *DeleteForwardServerRequest) Reset() {
 	*x = DeleteForwardServerRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[21]
+	mi := &file_core_grpc_core_api_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1294,7 +1446,7 @@ func (x *DeleteForwardServerRequest) String() string {
 func (*DeleteForwardServerRequest) ProtoMessage() {}
 
 func (x *DeleteForwardServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[21]
+	mi := &file_core_grpc_core_api_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1307,7 +1459,7 @@ func (x *DeleteForwardServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteForwardServerRequest.ProtoReflect.Descriptor instead.
 func (*DeleteForwardServerRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{21}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DeleteForwardServerRequest) GetForwardName() []string {
@@ -1326,7 +1478,7 @@ type DirectConnectRequest struct {
 
 func (x *DirectConnectRequest) Reset() {
 	*x = DirectConnectRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[22]
+	mi := &file_core_grpc_core_api_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1338,7 +1490,7 @@ func (x *DirectConnectRequest) String() string {
 func (*DirectConnectRequest) ProtoMessage() {}
 
 func (x *DirectConnectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[22]
+	mi := &file_core_grpc_core_api_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1351,7 +1503,7 @@ func (x *DirectConnectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectConnectRequest.ProtoReflect.Descriptor instead.
 func (*DirectConnectRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{22}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DirectConnectRequest) GetAddr() string {
@@ -1371,7 +1523,7 @@ type JettyConnectRequest struct {
 
 func (x *JettyConnectRequest) Reset() {
 	*x = JettyConnectRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[23]
+	mi := &file_core_grpc_core_api_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1383,7 +1535,7 @@ func (x *JettyConnectRequest) String() string {
 func (*JettyConnectRequest) ProtoMessage() {}
 
 func (x *JettyConnectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[23]
+	mi := &file_core_grpc_core_api_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1396,7 +1548,7 @@ func (x *JettyConnectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JettyConnectRequest.ProtoReflect.Descriptor instead.
 func (*JettyConnectRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{23}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *JettyConnectRequest) GetFrom() string {
@@ -1421,7 +1573,7 @@ type SubscribeConnectRequest struct {
 
 func (x *SubscribeConnectRequest) Reset() {
 	*x = SubscribeConnectRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[24]
+	mi := &file_core_grpc_core_api_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1433,7 +1585,7 @@ func (x *SubscribeConnectRequest) String() string {
 func (*SubscribeConnectRequest) ProtoMessage() {}
 
 func (x *SubscribeConnectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[24]
+	mi := &file_core_grpc_core_api_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1446,7 +1598,7 @@ func (x *SubscribeConnectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscribeConnectRequest.ProtoReflect.Descriptor instead.
 func (*SubscribeConnectRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{24}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{26}
 }
 
 type InfoConnected struct {
@@ -1459,7 +1611,7 @@ type InfoConnected struct {
 
 func (x *InfoConnected) Reset() {
 	*x = InfoConnected{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[25]
+	mi := &file_core_grpc_core_api_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1471,7 +1623,7 @@ func (x *InfoConnected) String() string {
 func (*InfoConnected) ProtoMessage() {}
 
 func (x *InfoConnected) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[25]
+	mi := &file_core_grpc_core_api_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1484,7 +1636,7 @@ func (x *InfoConnected) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InfoConnected.ProtoReflect.Descriptor instead.
 func (*InfoConnected) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{25}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *InfoConnected) GetIsConnect() bool {
@@ -1511,7 +1663,7 @@ type NewForwardMsg struct {
 
 func (x *NewForwardMsg) Reset() {
 	*x = NewForwardMsg{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[26]
+	mi := &file_core_grpc_core_api_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1523,7 +1675,7 @@ func (x *NewForwardMsg) String() string {
 func (*NewForwardMsg) ProtoMessage() {}
 
 func (x *NewForwardMsg) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[26]
+	mi := &file_core_grpc_core_api_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1536,7 +1688,7 @@ func (x *NewForwardMsg) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewForwardMsg.ProtoReflect.Descriptor instead.
 func (*NewForwardMsg) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{26}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *NewForwardMsg) GetIsStart() bool {
@@ -1563,7 +1715,7 @@ type CurrentSpeedMsg struct {
 
 func (x *CurrentSpeedMsg) Reset() {
 	*x = CurrentSpeedMsg{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[27]
+	mi := &file_core_grpc_core_api_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1575,7 +1727,7 @@ func (x *CurrentSpeedMsg) String() string {
 func (*CurrentSpeedMsg) ProtoMessage() {}
 
 func (x *CurrentSpeedMsg) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[27]
+	mi := &file_core_grpc_core_api_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1588,7 +1740,7 @@ func (x *CurrentSpeedMsg) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CurrentSpeedMsg.ProtoReflect.Descriptor instead.
 func (*CurrentSpeedMsg) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{27}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CurrentSpeedMsg) GetUp() uint64 {
@@ -1606,16 +1758,18 @@ func (x *CurrentSpeedMsg) GetDown() uint64 {
 }
 
 type GetViewInfoResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ConnectionNum int32                  `protobuf:"varint,1,opt,name=ConnectionNum,proto3" json:"ConnectionNum,omitempty"`
-	OnForwardNum  int32                  `protobuf:"varint,2,opt,name=OnForwardNum,proto3" json:"OnForwardNum,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	ConnectionNum     int32                  `protobuf:"varint,1,opt,name=ConnectionNum,proto3" json:"ConnectionNum,omitempty"`
+	OnForwardNum      int32                  `protobuf:"varint,2,opt,name=OnForwardNum,proto3" json:"OnForwardNum,omitempty"`
+	Network           string                 `protobuf:"bytes,3,opt,name=Network,proto3" json:"Network,omitempty"`
+	NetworkDiagnostic *NetworkDiagnosticDTO  `protobuf:"bytes,4,opt,name=NetworkDiagnostic,proto3" json:"NetworkDiagnostic,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetViewInfoResponse) Reset() {
 	*x = GetViewInfoResponse{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[28]
+	mi := &file_core_grpc_core_api_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1627,7 +1781,7 @@ func (x *GetViewInfoResponse) String() string {
 func (*GetViewInfoResponse) ProtoMessage() {}
 
 func (x *GetViewInfoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[28]
+	mi := &file_core_grpc_core_api_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1640,7 +1794,7 @@ func (x *GetViewInfoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetViewInfoResponse.ProtoReflect.Descriptor instead.
 func (*GetViewInfoResponse) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{28}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetViewInfoResponse) GetConnectionNum() int32 {
@@ -1657,6 +1811,20 @@ func (x *GetViewInfoResponse) GetOnForwardNum() int32 {
 	return 0
 }
 
+func (x *GetViewInfoResponse) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+func (x *GetViewInfoResponse) GetNetworkDiagnostic() *NetworkDiagnosticDTO {
+	if x != nil {
+		return x.NetworkDiagnostic
+	}
+	return nil
+}
+
 type ToPubKeyConnectRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PubKey        string                 `protobuf:"bytes,1,opt,name=PubKey,proto3" json:"PubKey,omitempty"`
@@ -1666,7 +1834,7 @@ type ToPubKeyConnectRequest struct {
 
 func (x *ToPubKeyConnectRequest) Reset() {
 	*x = ToPubKeyConnectRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[29]
+	mi := &file_core_grpc_core_api_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1678,7 +1846,7 @@ func (x *ToPubKeyConnectRequest) String() string {
 func (*ToPubKeyConnectRequest) ProtoMessage() {}
 
 func (x *ToPubKeyConnectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[29]
+	mi := &file_core_grpc_core_api_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1691,7 +1859,7 @@ func (x *ToPubKeyConnectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToPubKeyConnectRequest.ProtoReflect.Descriptor instead.
 func (*ToPubKeyConnectRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{29}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ToPubKeyConnectRequest) GetPubKey() string {
@@ -1712,7 +1880,7 @@ type OpenForwardRequest struct {
 
 func (x *OpenForwardRequest) Reset() {
 	*x = OpenForwardRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[30]
+	mi := &file_core_grpc_core_api_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1724,7 +1892,7 @@ func (x *OpenForwardRequest) String() string {
 func (*OpenForwardRequest) ProtoMessage() {}
 
 func (x *OpenForwardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[30]
+	mi := &file_core_grpc_core_api_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1737,7 +1905,7 @@ func (x *OpenForwardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenForwardRequest.ProtoReflect.Descriptor instead.
 func (*OpenForwardRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{30}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *OpenForwardRequest) GetTargetName() string {
@@ -1772,7 +1940,7 @@ type TrustPeerRequest struct {
 
 func (x *TrustPeerRequest) Reset() {
 	*x = TrustPeerRequest{}
-	mi := &file_core_grpc_core_api_proto_msgTypes[31]
+	mi := &file_core_grpc_core_api_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1784,7 +1952,7 @@ func (x *TrustPeerRequest) String() string {
 func (*TrustPeerRequest) ProtoMessage() {}
 
 func (x *TrustPeerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_core_grpc_core_api_proto_msgTypes[31]
+	mi := &file_core_grpc_core_api_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1797,7 +1965,7 @@ func (x *TrustPeerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrustPeerRequest.ProtoReflect.Descriptor instead.
 func (*TrustPeerRequest) Descriptor() ([]byte, []int) {
-	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{31}
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *TrustPeerRequest) GetPublicKey() string {
@@ -1821,11 +1989,319 @@ func (x *TrustPeerRequest) GetRemove() bool {
 	return false
 }
 
+type NetworkDiagnosticDTO struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	State         string                 `protobuf:"bytes,1,opt,name=State,proto3" json:"State,omitempty"`
+	Reachable     bool                   `protobuf:"varint,2,opt,name=Reachable,proto3" json:"Reachable,omitempty"`
+	MappedAddr    string                 `protobuf:"bytes,3,opt,name=MappedAddr,proto3" json:"MappedAddr,omitempty"`
+	Mapping       string                 `protobuf:"bytes,4,opt,name=Mapping,proto3" json:"Mapping,omitempty"`
+	Filtering     string                 `protobuf:"bytes,5,opt,name=Filtering,proto3" json:"Filtering,omitempty"`
+	Server        string                 `protobuf:"bytes,6,opt,name=Server,proto3" json:"Server,omitempty"`
+	CheckedAt     string                 `protobuf:"bytes,7,opt,name=CheckedAt,proto3" json:"CheckedAt,omitempty"`
+	Detail        string                 `protobuf:"bytes,8,opt,name=Detail,proto3" json:"Detail,omitempty"`
+	Scope         string                 `protobuf:"bytes,9,opt,name=Scope,proto3" json:"Scope,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NetworkDiagnosticDTO) Reset() {
+	*x = NetworkDiagnosticDTO{}
+	mi := &file_core_grpc_core_api_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NetworkDiagnosticDTO) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NetworkDiagnosticDTO) ProtoMessage() {}
+
+func (x *NetworkDiagnosticDTO) ProtoReflect() protoreflect.Message {
+	mi := &file_core_grpc_core_api_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NetworkDiagnosticDTO.ProtoReflect.Descriptor instead.
+func (*NetworkDiagnosticDTO) Descriptor() ([]byte, []int) {
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *NetworkDiagnosticDTO) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *NetworkDiagnosticDTO) GetReachable() bool {
+	if x != nil {
+		return x.Reachable
+	}
+	return false
+}
+
+func (x *NetworkDiagnosticDTO) GetMappedAddr() string {
+	if x != nil {
+		return x.MappedAddr
+	}
+	return ""
+}
+
+func (x *NetworkDiagnosticDTO) GetMapping() string {
+	if x != nil {
+		return x.Mapping
+	}
+	return ""
+}
+
+func (x *NetworkDiagnosticDTO) GetFiltering() string {
+	if x != nil {
+		return x.Filtering
+	}
+	return ""
+}
+
+func (x *NetworkDiagnosticDTO) GetServer() string {
+	if x != nil {
+		return x.Server
+	}
+	return ""
+}
+
+func (x *NetworkDiagnosticDTO) GetCheckedAt() string {
+	if x != nil {
+		return x.CheckedAt
+	}
+	return ""
+}
+
+func (x *NetworkDiagnosticDTO) GetDetail() string {
+	if x != nil {
+		return x.Detail
+	}
+	return ""
+}
+
+func (x *NetworkDiagnosticDTO) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+type ConnectRequest struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Target             string                 `protobuf:"bytes,1,opt,name=Target,proto3" json:"Target,omitempty"`
+	DiscoveryPublicKey string                 `protobuf:"bytes,2,opt,name=DiscoveryPublicKey,proto3" json:"DiscoveryPublicKey,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ConnectRequest) Reset() {
+	*x = ConnectRequest{}
+	mi := &file_core_grpc_core_api_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConnectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConnectRequest) ProtoMessage() {}
+
+func (x *ConnectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_core_grpc_core_api_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConnectRequest.ProtoReflect.Descriptor instead.
+func (*ConnectRequest) Descriptor() ([]byte, []int) {
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *ConnectRequest) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
+}
+
+func (x *ConnectRequest) GetDiscoveryPublicKey() string {
+	if x != nil {
+		return x.DiscoveryPublicKey
+	}
+	return ""
+}
+
+type DiscoveryPreferences struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PreferIPv6    bool                   `protobuf:"varint,1,opt,name=PreferIPv6,proto3" json:"PreferIPv6,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DiscoveryPreferences) Reset() {
+	*x = DiscoveryPreferences{}
+	mi := &file_core_grpc_core_api_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DiscoveryPreferences) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DiscoveryPreferences) ProtoMessage() {}
+
+func (x *DiscoveryPreferences) ProtoReflect() protoreflect.Message {
+	mi := &file_core_grpc_core_api_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DiscoveryPreferences.ProtoReflect.Descriptor instead.
+func (*DiscoveryPreferences) Descriptor() ([]byte, []int) {
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *DiscoveryPreferences) GetPreferIPv6() bool {
+	if x != nil {
+		return x.PreferIPv6
+	}
+	return false
+}
+
+type LocalTopology struct {
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Nodes         map[string]*TopologyLinks `protobuf:"bytes,1,rep,name=Nodes,proto3" json:"Nodes,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Partial       bool                      `protobuf:"varint,2,opt,name=Partial,proto3" json:"Partial,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LocalTopology) Reset() {
+	*x = LocalTopology{}
+	mi := &file_core_grpc_core_api_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LocalTopology) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LocalTopology) ProtoMessage() {}
+
+func (x *LocalTopology) ProtoReflect() protoreflect.Message {
+	mi := &file_core_grpc_core_api_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LocalTopology.ProtoReflect.Descriptor instead.
+func (*LocalTopology) Descriptor() ([]byte, []int) {
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *LocalTopology) GetNodes() map[string]*TopologyLinks {
+	if x != nil {
+		return x.Nodes
+	}
+	return nil
+}
+
+func (x *LocalTopology) GetPartial() bool {
+	if x != nil {
+		return x.Partial
+	}
+	return false
+}
+
+type TopologyLinks struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Peers         []string               `protobuf:"bytes,1,rep,name=Peers,proto3" json:"Peers,omitempty"`
+	Relay         map[string]string      `protobuf:"bytes,2,rep,name=Relay,proto3" json:"Relay,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TopologyLinks) Reset() {
+	*x = TopologyLinks{}
+	mi := &file_core_grpc_core_api_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TopologyLinks) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TopologyLinks) ProtoMessage() {}
+
+func (x *TopologyLinks) ProtoReflect() protoreflect.Message {
+	mi := &file_core_grpc_core_api_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TopologyLinks.ProtoReflect.Descriptor instead.
+func (*TopologyLinks) Descriptor() ([]byte, []int) {
+	return file_core_grpc_core_api_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *TopologyLinks) GetPeers() []string {
+	if x != nil {
+		return x.Peers
+	}
+	return nil
+}
+
+func (x *TopologyLinks) GetRelay() map[string]string {
+	if x != nil {
+		return x.Relay
+	}
+	return nil
+}
+
 var File_core_grpc_core_api_proto protoreflect.FileDescriptor
 
 const file_core_grpc_core_api_proto_rawDesc = "" +
 	"\n" +
-	"\x18core_grpc/core_api.proto\x12\bJettyNat\"\x83\x02\n" +
+	"\x18core_grpc/core_api.proto\x12\bJettyNat\"\xc1\x02\n" +
 	"\aInfoDTO\x12\x12\n" +
 	"\x04Name\x18\x01 \x01(\tR\x04Name\x12\x16\n" +
 	"\x06Status\x18\x02 \x01(\tR\x06Status\x12\x1e\n" +
@@ -1841,7 +2317,10 @@ const file_core_grpc_core_api_proto_rawDesc = "" +
 	"\n" +
 	"ForwardNum\x18\b \x01(\x05R\n" +
 	"ForwardNum\x12\x1c\n" +
-	"\tPublicKey\x18\t \x01(\tR\tPublicKey\"\xdc\x01\n" +
+	"\tPublicKey\x18\t \x01(\tR\tPublicKey\x12\x14\n" +
+	"\x05Delay\x18\n" +
+	" \x01(\tR\x05Delay\x12&\n" +
+	"\x0eRelayPublicKey\x18\v \x01(\tR\x0eRelayPublicKey\"\xdc\x01\n" +
 	"\n" +
 	"ForwardDTO\x12\x12\n" +
 	"\x04Name\x18\x01 \x01(\tR\x04Name\x12\x16\n" +
@@ -1889,11 +2368,23 @@ const file_core_grpc_core_api_proto_rawDesc = "" +
 	"\aCoreMsg\x12\x14\n" +
 	"\x05Level\x18\x01 \x01(\x05R\x05Level\x12\x18\n" +
 	"\aMessage\x18\x02 \x01(\tR\aMessage\"\r\n" +
-	"\vNullRequest\"\x1a\n" +
-	"\x18GetAllConnectionsRequest\"X\n" +
+	"\vNullRequest\"X\n" +
+	"\x18GetAllConnectionsRequest\x12<\n" +
+	"\x1ainclude_discovery_presence\x18\x01 \x01(\bR\x18includeDiscoveryPresence\"T\n" +
+	"\x15DiscoveryRegistration\x12\x1d\n" +
+	"\n" +
+	"public_key\x18\x01 \x01(\tR\tpublicKey\x12\x1c\n" +
+	"\tendpoints\x18\x02 \x03(\tR\tendpoints\"\xad\x01\n" +
+	"\rDiscoverySite\x12\x1d\n" +
+	"\n" +
+	"public_key\x18\x01 \x01(\tR\tpublicKey\x12\x18\n" +
+	"\ahealthy\x18\x02 \x01(\bR\ahealthy\x12E\n" +
+	"\rregistrations\x18\x03 \x03(\v2\x1f.JettyNat.DiscoveryRegistrationR\rregistrations\x12\x1c\n" +
+	"\ttruncated\x18\x04 \x01(\bR\ttruncated\"\x9a\x01\n" +
 	"\x19GetAllConnectionsResponse\x12%\n" +
 	"\x04list\x18\x01 \x03(\v2\x11.JettyNat.InfoDTOR\x04list\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x05R\x05total\"\x1c\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\x12@\n" +
+	"\x0fdiscovery_sites\x18\x03 \x03(\v2\x17.JettyNat.DiscoverySiteR\x0ediscoverySites\"\x1c\n" +
 	"\x1aGetOnForwardServersRequest\"]\n" +
 	"\x1bGetOnForwardServersResponse\x12(\n" +
 	"\x04list\x18\x01 \x03(\v2\x14.JettyNat.ForwardDTOR\x04list\x12\x14\n" +
@@ -1942,10 +2433,12 @@ const file_core_grpc_core_api_proto_rawDesc = "" +
 	"\aforward\x18\x02 \x01(\v2\x14.JettyNat.ForwardDTOR\aforward\"5\n" +
 	"\x0fCurrentSpeedMsg\x12\x0e\n" +
 	"\x02up\x18\x01 \x01(\x06R\x02up\x12\x12\n" +
-	"\x04down\x18\x02 \x01(\x06R\x04down\"_\n" +
+	"\x04down\x18\x02 \x01(\x06R\x04down\"\xc7\x01\n" +
 	"\x13GetViewInfoResponse\x12$\n" +
 	"\rConnectionNum\x18\x01 \x01(\x05R\rConnectionNum\x12\"\n" +
-	"\fOnForwardNum\x18\x02 \x01(\x05R\fOnForwardNum\"0\n" +
+	"\fOnForwardNum\x18\x02 \x01(\x05R\fOnForwardNum\x12\x18\n" +
+	"\aNetwork\x18\x03 \x01(\tR\aNetwork\x12L\n" +
+	"\x11NetworkDiagnostic\x18\x04 \x01(\v2\x1e.JettyNat.NetworkDiagnosticDTOR\x11NetworkDiagnostic\"0\n" +
 	"\x16ToPubKeyConnectRequest\x12\x16\n" +
 	"\x06PubKey\x18\x01 \x01(\tR\x06PubKey\"v\n" +
 	"\x12OpenForwardRequest\x12\x1e\n" +
@@ -1959,9 +2452,46 @@ const file_core_grpc_core_api_proto_rawDesc = "" +
 	"\x10TrustPeerRequest\x12\x1c\n" +
 	"\tPublicKey\x18\x01 \x01(\tR\tPublicKey\x12\x14\n" +
 	"\x05Label\x18\x02 \x01(\tR\x05Label\x12\x16\n" +
-	"\x06Remove\x18\x03 \x01(\bR\x06Remove2\xbd\x11\n" +
+	"\x06Remove\x18\x03 \x01(\bR\x06Remove\"\x86\x02\n" +
+	"\x14NetworkDiagnosticDTO\x12\x14\n" +
+	"\x05State\x18\x01 \x01(\tR\x05State\x12\x1c\n" +
+	"\tReachable\x18\x02 \x01(\bR\tReachable\x12\x1e\n" +
 	"\n" +
-	"CoreEngine\x12O\n" +
+	"MappedAddr\x18\x03 \x01(\tR\n" +
+	"MappedAddr\x12\x18\n" +
+	"\aMapping\x18\x04 \x01(\tR\aMapping\x12\x1c\n" +
+	"\tFiltering\x18\x05 \x01(\tR\tFiltering\x12\x16\n" +
+	"\x06Server\x18\x06 \x01(\tR\x06Server\x12\x1c\n" +
+	"\tCheckedAt\x18\a \x01(\tR\tCheckedAt\x12\x16\n" +
+	"\x06Detail\x18\b \x01(\tR\x06Detail\x12\x14\n" +
+	"\x05Scope\x18\t \x01(\tR\x05Scope\"X\n" +
+	"\x0eConnectRequest\x12\x16\n" +
+	"\x06Target\x18\x01 \x01(\tR\x06Target\x12.\n" +
+	"\x12DiscoveryPublicKey\x18\x02 \x01(\tR\x12DiscoveryPublicKey\"6\n" +
+	"\x14DiscoveryPreferences\x12\x1e\n" +
+	"\n" +
+	"PreferIPv6\x18\x01 \x01(\bR\n" +
+	"PreferIPv6\"\xb6\x01\n" +
+	"\rLocalTopology\x128\n" +
+	"\x05Nodes\x18\x01 \x03(\v2\".JettyNat.LocalTopology.NodesEntryR\x05Nodes\x12\x18\n" +
+	"\aPartial\x18\x02 \x01(\bR\aPartial\x1aQ\n" +
+	"\n" +
+	"NodesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12-\n" +
+	"\x05value\x18\x02 \x01(\v2\x17.JettyNat.TopologyLinksR\x05value:\x028\x01\"\x99\x01\n" +
+	"\rTopologyLinks\x12\x14\n" +
+	"\x05Peers\x18\x01 \x03(\tR\x05Peers\x128\n" +
+	"\x05Relay\x18\x02 \x03(\v2\".JettyNat.TopologyLinks.RelayEntryR\x05Relay\x1a8\n" +
+	"\n" +
+	"RelayEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x012\xe3\x13\n" +
+	"\n" +
+	"CoreEngine\x12;\n" +
+	"\aConnect\x12\x18.JettyNat.ConnectRequest\x1a\x16.JettyNat.BaseResponse\x12P\n" +
+	"\x17GetDiscoveryPreferences\x12\x15.JettyNat.NullRequest\x1a\x1e.JettyNat.DiscoveryPreferences\x12Q\n" +
+	"\x17SetDiscoveryPreferences\x12\x1e.JettyNat.DiscoveryPreferences\x1a\x16.JettyNat.BaseResponse\x12B\n" +
+	"\x10GetLocalTopology\x12\x15.JettyNat.NullRequest\x1a\x17.JettyNat.LocalTopology\x12O\n" +
 	"\x13GetMyForwardServers\x12\x15.JettyNat.NullRequest\x1a!.JettyNat.GetInfoForwardsResponse\x12C\n" +
 	"\vOpenForward\x12\x1c.JettyNat.OpenForwardRequest\x1a\x16.JettyNat.BaseResponse\x12?\n" +
 	"\tTrustPeer\x12\x1a.JettyNat.TrustPeerRequest\x1a\x16.JettyNat.BaseResponse\x12C\n" +
@@ -2003,7 +2533,7 @@ func file_core_grpc_core_api_proto_rawDescGZIP() []byte {
 	return file_core_grpc_core_api_proto_rawDescData
 }
 
-var file_core_grpc_core_api_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_core_grpc_core_api_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_core_grpc_core_api_proto_goTypes = []any{
 	(*InfoDTO)(nil),                     // 0: JettyNat.InfoDTO
 	(*ForwardDTO)(nil),                  // 1: JettyNat.ForwardDTO
@@ -2013,104 +2543,127 @@ var file_core_grpc_core_api_proto_goTypes = []any{
 	(*CoreMsg)(nil),                     // 5: JettyNat.CoreMsg
 	(*NullRequest)(nil),                 // 6: JettyNat.NullRequest
 	(*GetAllConnectionsRequest)(nil),    // 7: JettyNat.GetAllConnectionsRequest
-	(*GetAllConnectionsResponse)(nil),   // 8: JettyNat.GetAllConnectionsResponse
-	(*GetOnForwardServersRequest)(nil),  // 9: JettyNat.GetOnForwardServersRequest
-	(*GetOnForwardServersResponse)(nil), // 10: JettyNat.GetOnForwardServersResponse
-	(*GetCoreConfigRequest)(nil),        // 11: JettyNat.GetCoreConfigRequest
-	(*GetCoreConfigResponse)(nil),       // 12: JettyNat.GetCoreConfigResponse
-	(*UpdateConfigRequest)(nil),         // 13: JettyNat.UpdateConfigRequest
-	(*GetInfoByNameRequest)(nil),        // 14: JettyNat.GetInfoByNameRequest
-	(*GetInfoByNameResponse)(nil),       // 15: JettyNat.GetInfoByNameResponse
-	(*GetInfoConnectionsResponse)(nil),  // 16: JettyNat.GetInfoConnectionsResponse
-	(*GetInfoForwardsResponse)(nil),     // 17: JettyNat.GetInfoForwardsResponse
-	(*GetInfoOnForwardsResponse)(nil),   // 18: JettyNat.GetInfoOnForwardsResponse
-	(*SetNewForwardRequest)(nil),        // 19: JettyNat.SetNewForwardRequest
-	(*StopOnForwardServerRequest)(nil),  // 20: JettyNat.StopOnForwardServerRequest
-	(*DeleteForwardServerRequest)(nil),  // 21: JettyNat.DeleteForwardServerRequest
-	(*DirectConnectRequest)(nil),        // 22: JettyNat.DirectConnectRequest
-	(*JettyConnectRequest)(nil),         // 23: JettyNat.JettyConnectRequest
-	(*SubscribeConnectRequest)(nil),     // 24: JettyNat.SubscribeConnectRequest
-	(*InfoConnected)(nil),               // 25: JettyNat.InfoConnected
-	(*NewForwardMsg)(nil),               // 26: JettyNat.NewForwardMsg
-	(*CurrentSpeedMsg)(nil),             // 27: JettyNat.CurrentSpeedMsg
-	(*GetViewInfoResponse)(nil),         // 28: JettyNat.GetViewInfoResponse
-	(*ToPubKeyConnectRequest)(nil),      // 29: JettyNat.ToPubKeyConnectRequest
-	(*OpenForwardRequest)(nil),          // 30: JettyNat.OpenForwardRequest
-	(*TrustPeerRequest)(nil),            // 31: JettyNat.TrustPeerRequest
-	nil,                                 // 32: JettyNat.AppConfigDTO.WhitelistEntry
+	(*DiscoveryRegistration)(nil),       // 8: JettyNat.DiscoveryRegistration
+	(*DiscoverySite)(nil),               // 9: JettyNat.DiscoverySite
+	(*GetAllConnectionsResponse)(nil),   // 10: JettyNat.GetAllConnectionsResponse
+	(*GetOnForwardServersRequest)(nil),  // 11: JettyNat.GetOnForwardServersRequest
+	(*GetOnForwardServersResponse)(nil), // 12: JettyNat.GetOnForwardServersResponse
+	(*GetCoreConfigRequest)(nil),        // 13: JettyNat.GetCoreConfigRequest
+	(*GetCoreConfigResponse)(nil),       // 14: JettyNat.GetCoreConfigResponse
+	(*UpdateConfigRequest)(nil),         // 15: JettyNat.UpdateConfigRequest
+	(*GetInfoByNameRequest)(nil),        // 16: JettyNat.GetInfoByNameRequest
+	(*GetInfoByNameResponse)(nil),       // 17: JettyNat.GetInfoByNameResponse
+	(*GetInfoConnectionsResponse)(nil),  // 18: JettyNat.GetInfoConnectionsResponse
+	(*GetInfoForwardsResponse)(nil),     // 19: JettyNat.GetInfoForwardsResponse
+	(*GetInfoOnForwardsResponse)(nil),   // 20: JettyNat.GetInfoOnForwardsResponse
+	(*SetNewForwardRequest)(nil),        // 21: JettyNat.SetNewForwardRequest
+	(*StopOnForwardServerRequest)(nil),  // 22: JettyNat.StopOnForwardServerRequest
+	(*DeleteForwardServerRequest)(nil),  // 23: JettyNat.DeleteForwardServerRequest
+	(*DirectConnectRequest)(nil),        // 24: JettyNat.DirectConnectRequest
+	(*JettyConnectRequest)(nil),         // 25: JettyNat.JettyConnectRequest
+	(*SubscribeConnectRequest)(nil),     // 26: JettyNat.SubscribeConnectRequest
+	(*InfoConnected)(nil),               // 27: JettyNat.InfoConnected
+	(*NewForwardMsg)(nil),               // 28: JettyNat.NewForwardMsg
+	(*CurrentSpeedMsg)(nil),             // 29: JettyNat.CurrentSpeedMsg
+	(*GetViewInfoResponse)(nil),         // 30: JettyNat.GetViewInfoResponse
+	(*ToPubKeyConnectRequest)(nil),      // 31: JettyNat.ToPubKeyConnectRequest
+	(*OpenForwardRequest)(nil),          // 32: JettyNat.OpenForwardRequest
+	(*TrustPeerRequest)(nil),            // 33: JettyNat.TrustPeerRequest
+	(*NetworkDiagnosticDTO)(nil),        // 34: JettyNat.NetworkDiagnosticDTO
+	(*ConnectRequest)(nil),              // 35: JettyNat.ConnectRequest
+	(*DiscoveryPreferences)(nil),        // 36: JettyNat.DiscoveryPreferences
+	(*LocalTopology)(nil),               // 37: JettyNat.LocalTopology
+	(*TopologyLinks)(nil),               // 38: JettyNat.TopologyLinks
+	nil,                                 // 39: JettyNat.AppConfigDTO.WhitelistEntry
+	nil,                                 // 40: JettyNat.LocalTopology.NodesEntry
+	nil,                                 // 41: JettyNat.TopologyLinks.RelayEntry
 }
 var file_core_grpc_core_api_proto_depIdxs = []int32{
-	32, // 0: JettyNat.AppConfigDTO.Whitelist:type_name -> JettyNat.AppConfigDTO.WhitelistEntry
-	0,  // 1: JettyNat.GetAllConnectionsResponse.list:type_name -> JettyNat.InfoDTO
-	1,  // 2: JettyNat.GetOnForwardServersResponse.list:type_name -> JettyNat.ForwardDTO
-	2,  // 3: JettyNat.GetCoreConfigResponse.data:type_name -> JettyNat.AppConfigDTO
-	2,  // 4: JettyNat.UpdateConfigRequest.data:type_name -> JettyNat.AppConfigDTO
-	0,  // 5: JettyNat.GetInfoByNameResponse.data:type_name -> JettyNat.InfoDTO
-	3,  // 6: JettyNat.GetInfoForwardsResponse.list:type_name -> JettyNat.ForwardServerDTO
-	1,  // 7: JettyNat.GetInfoOnForwardsResponse.list:type_name -> JettyNat.ForwardDTO
-	0,  // 8: JettyNat.InfoConnected.info:type_name -> JettyNat.InfoDTO
-	1,  // 9: JettyNat.NewForwardMsg.forward:type_name -> JettyNat.ForwardDTO
-	6,  // 10: JettyNat.CoreEngine.GetMyForwardServers:input_type -> JettyNat.NullRequest
-	30, // 11: JettyNat.CoreEngine.OpenForward:input_type -> JettyNat.OpenForwardRequest
-	31, // 12: JettyNat.CoreEngine.TrustPeer:input_type -> JettyNat.TrustPeerRequest
-	6,  // 13: JettyNat.CoreEngine.GetViewInfo:input_type -> JettyNat.NullRequest
-	7,  // 14: JettyNat.CoreEngine.GetAllConnections:input_type -> JettyNat.GetAllConnectionsRequest
-	9,  // 15: JettyNat.CoreEngine.GetOnForwardServers:input_type -> JettyNat.GetOnForwardServersRequest
-	11, // 16: JettyNat.CoreEngine.GetCoreConfig:input_type -> JettyNat.GetCoreConfigRequest
-	14, // 17: JettyNat.CoreEngine.GetInfoByName:input_type -> JettyNat.GetInfoByNameRequest
-	14, // 18: JettyNat.CoreEngine.GetInfoConnections:input_type -> JettyNat.GetInfoByNameRequest
-	14, // 19: JettyNat.CoreEngine.GetInfoForwards:input_type -> JettyNat.GetInfoByNameRequest
-	14, // 20: JettyNat.CoreEngine.GetInfoOnForwards:input_type -> JettyNat.GetInfoByNameRequest
-	19, // 21: JettyNat.CoreEngine.SetNewForward:input_type -> JettyNat.SetNewForwardRequest
-	20, // 22: JettyNat.CoreEngine.StopOnForwardServer:input_type -> JettyNat.StopOnForwardServerRequest
-	13, // 23: JettyNat.CoreEngine.UpdateConfig:input_type -> JettyNat.UpdateConfigRequest
-	21, // 24: JettyNat.CoreEngine.DeleteForward:input_type -> JettyNat.DeleteForwardServerRequest
-	22, // 25: JettyNat.CoreEngine.DirectConnect:input_type -> JettyNat.DirectConnectRequest
-	23, // 26: JettyNat.CoreEngine.JettyConnect:input_type -> JettyNat.JettyConnectRequest
-	14, // 27: JettyNat.CoreEngine.DisconnectInfoByName:input_type -> JettyNat.GetInfoByNameRequest
-	14, // 28: JettyNat.CoreEngine.RemoveInfoByName:input_type -> JettyNat.GetInfoByNameRequest
-	14, // 29: JettyNat.CoreEngine.ReconnectInfoByName:input_type -> JettyNat.GetInfoByNameRequest
-	7,  // 30: JettyNat.CoreEngine.RestartEngine:input_type -> JettyNat.GetAllConnectionsRequest
-	7,  // 31: JettyNat.CoreEngine.CloseCore:input_type -> JettyNat.GetAllConnectionsRequest
-	14, // 32: JettyNat.CoreEngine.StartTunMode:input_type -> JettyNat.GetInfoByNameRequest
-	29, // 33: JettyNat.CoreEngine.ToPubKeyConnect:input_type -> JettyNat.ToPubKeyConnectRequest
-	24, // 34: JettyNat.CoreEngine.SubscribeConnect:input_type -> JettyNat.SubscribeConnectRequest
-	24, // 35: JettyNat.CoreEngine.SubscribeForward:input_type -> JettyNat.SubscribeConnectRequest
-	24, // 36: JettyNat.CoreEngine.SubscribeCurrentSpeed:input_type -> JettyNat.SubscribeConnectRequest
-	24, // 37: JettyNat.CoreEngine.SubscribeCoreMsg:input_type -> JettyNat.SubscribeConnectRequest
-	17, // 38: JettyNat.CoreEngine.GetMyForwardServers:output_type -> JettyNat.GetInfoForwardsResponse
-	4,  // 39: JettyNat.CoreEngine.OpenForward:output_type -> JettyNat.BaseResponse
-	4,  // 40: JettyNat.CoreEngine.TrustPeer:output_type -> JettyNat.BaseResponse
-	28, // 41: JettyNat.CoreEngine.GetViewInfo:output_type -> JettyNat.GetViewInfoResponse
-	8,  // 42: JettyNat.CoreEngine.GetAllConnections:output_type -> JettyNat.GetAllConnectionsResponse
-	10, // 43: JettyNat.CoreEngine.GetOnForwardServers:output_type -> JettyNat.GetOnForwardServersResponse
-	12, // 44: JettyNat.CoreEngine.GetCoreConfig:output_type -> JettyNat.GetCoreConfigResponse
-	15, // 45: JettyNat.CoreEngine.GetInfoByName:output_type -> JettyNat.GetInfoByNameResponse
-	16, // 46: JettyNat.CoreEngine.GetInfoConnections:output_type -> JettyNat.GetInfoConnectionsResponse
-	17, // 47: JettyNat.CoreEngine.GetInfoForwards:output_type -> JettyNat.GetInfoForwardsResponse
-	18, // 48: JettyNat.CoreEngine.GetInfoOnForwards:output_type -> JettyNat.GetInfoOnForwardsResponse
-	4,  // 49: JettyNat.CoreEngine.SetNewForward:output_type -> JettyNat.BaseResponse
-	4,  // 50: JettyNat.CoreEngine.StopOnForwardServer:output_type -> JettyNat.BaseResponse
-	4,  // 51: JettyNat.CoreEngine.UpdateConfig:output_type -> JettyNat.BaseResponse
-	4,  // 52: JettyNat.CoreEngine.DeleteForward:output_type -> JettyNat.BaseResponse
-	4,  // 53: JettyNat.CoreEngine.DirectConnect:output_type -> JettyNat.BaseResponse
-	4,  // 54: JettyNat.CoreEngine.JettyConnect:output_type -> JettyNat.BaseResponse
-	4,  // 55: JettyNat.CoreEngine.DisconnectInfoByName:output_type -> JettyNat.BaseResponse
-	4,  // 56: JettyNat.CoreEngine.RemoveInfoByName:output_type -> JettyNat.BaseResponse
-	4,  // 57: JettyNat.CoreEngine.ReconnectInfoByName:output_type -> JettyNat.BaseResponse
-	4,  // 58: JettyNat.CoreEngine.RestartEngine:output_type -> JettyNat.BaseResponse
-	4,  // 59: JettyNat.CoreEngine.CloseCore:output_type -> JettyNat.BaseResponse
-	4,  // 60: JettyNat.CoreEngine.StartTunMode:output_type -> JettyNat.BaseResponse
-	4,  // 61: JettyNat.CoreEngine.ToPubKeyConnect:output_type -> JettyNat.BaseResponse
-	25, // 62: JettyNat.CoreEngine.SubscribeConnect:output_type -> JettyNat.InfoConnected
-	26, // 63: JettyNat.CoreEngine.SubscribeForward:output_type -> JettyNat.NewForwardMsg
-	27, // 64: JettyNat.CoreEngine.SubscribeCurrentSpeed:output_type -> JettyNat.CurrentSpeedMsg
-	5,  // 65: JettyNat.CoreEngine.SubscribeCoreMsg:output_type -> JettyNat.CoreMsg
-	38, // [38:66] is the sub-list for method output_type
-	10, // [10:38] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	39, // 0: JettyNat.AppConfigDTO.Whitelist:type_name -> JettyNat.AppConfigDTO.WhitelistEntry
+	8,  // 1: JettyNat.DiscoverySite.registrations:type_name -> JettyNat.DiscoveryRegistration
+	0,  // 2: JettyNat.GetAllConnectionsResponse.list:type_name -> JettyNat.InfoDTO
+	9,  // 3: JettyNat.GetAllConnectionsResponse.discovery_sites:type_name -> JettyNat.DiscoverySite
+	1,  // 4: JettyNat.GetOnForwardServersResponse.list:type_name -> JettyNat.ForwardDTO
+	2,  // 5: JettyNat.GetCoreConfigResponse.data:type_name -> JettyNat.AppConfigDTO
+	2,  // 6: JettyNat.UpdateConfigRequest.data:type_name -> JettyNat.AppConfigDTO
+	0,  // 7: JettyNat.GetInfoByNameResponse.data:type_name -> JettyNat.InfoDTO
+	3,  // 8: JettyNat.GetInfoForwardsResponse.list:type_name -> JettyNat.ForwardServerDTO
+	1,  // 9: JettyNat.GetInfoOnForwardsResponse.list:type_name -> JettyNat.ForwardDTO
+	0,  // 10: JettyNat.InfoConnected.info:type_name -> JettyNat.InfoDTO
+	1,  // 11: JettyNat.NewForwardMsg.forward:type_name -> JettyNat.ForwardDTO
+	34, // 12: JettyNat.GetViewInfoResponse.NetworkDiagnostic:type_name -> JettyNat.NetworkDiagnosticDTO
+	40, // 13: JettyNat.LocalTopology.Nodes:type_name -> JettyNat.LocalTopology.NodesEntry
+	41, // 14: JettyNat.TopologyLinks.Relay:type_name -> JettyNat.TopologyLinks.RelayEntry
+	38, // 15: JettyNat.LocalTopology.NodesEntry.value:type_name -> JettyNat.TopologyLinks
+	35, // 16: JettyNat.CoreEngine.Connect:input_type -> JettyNat.ConnectRequest
+	6,  // 17: JettyNat.CoreEngine.GetDiscoveryPreferences:input_type -> JettyNat.NullRequest
+	36, // 18: JettyNat.CoreEngine.SetDiscoveryPreferences:input_type -> JettyNat.DiscoveryPreferences
+	6,  // 19: JettyNat.CoreEngine.GetLocalTopology:input_type -> JettyNat.NullRequest
+	6,  // 20: JettyNat.CoreEngine.GetMyForwardServers:input_type -> JettyNat.NullRequest
+	32, // 21: JettyNat.CoreEngine.OpenForward:input_type -> JettyNat.OpenForwardRequest
+	33, // 22: JettyNat.CoreEngine.TrustPeer:input_type -> JettyNat.TrustPeerRequest
+	6,  // 23: JettyNat.CoreEngine.GetViewInfo:input_type -> JettyNat.NullRequest
+	7,  // 24: JettyNat.CoreEngine.GetAllConnections:input_type -> JettyNat.GetAllConnectionsRequest
+	11, // 25: JettyNat.CoreEngine.GetOnForwardServers:input_type -> JettyNat.GetOnForwardServersRequest
+	13, // 26: JettyNat.CoreEngine.GetCoreConfig:input_type -> JettyNat.GetCoreConfigRequest
+	16, // 27: JettyNat.CoreEngine.GetInfoByName:input_type -> JettyNat.GetInfoByNameRequest
+	16, // 28: JettyNat.CoreEngine.GetInfoConnections:input_type -> JettyNat.GetInfoByNameRequest
+	16, // 29: JettyNat.CoreEngine.GetInfoForwards:input_type -> JettyNat.GetInfoByNameRequest
+	16, // 30: JettyNat.CoreEngine.GetInfoOnForwards:input_type -> JettyNat.GetInfoByNameRequest
+	21, // 31: JettyNat.CoreEngine.SetNewForward:input_type -> JettyNat.SetNewForwardRequest
+	22, // 32: JettyNat.CoreEngine.StopOnForwardServer:input_type -> JettyNat.StopOnForwardServerRequest
+	15, // 33: JettyNat.CoreEngine.UpdateConfig:input_type -> JettyNat.UpdateConfigRequest
+	23, // 34: JettyNat.CoreEngine.DeleteForward:input_type -> JettyNat.DeleteForwardServerRequest
+	24, // 35: JettyNat.CoreEngine.DirectConnect:input_type -> JettyNat.DirectConnectRequest
+	25, // 36: JettyNat.CoreEngine.JettyConnect:input_type -> JettyNat.JettyConnectRequest
+	16, // 37: JettyNat.CoreEngine.DisconnectInfoByName:input_type -> JettyNat.GetInfoByNameRequest
+	16, // 38: JettyNat.CoreEngine.RemoveInfoByName:input_type -> JettyNat.GetInfoByNameRequest
+	16, // 39: JettyNat.CoreEngine.ReconnectInfoByName:input_type -> JettyNat.GetInfoByNameRequest
+	7,  // 40: JettyNat.CoreEngine.RestartEngine:input_type -> JettyNat.GetAllConnectionsRequest
+	7,  // 41: JettyNat.CoreEngine.CloseCore:input_type -> JettyNat.GetAllConnectionsRequest
+	16, // 42: JettyNat.CoreEngine.StartTunMode:input_type -> JettyNat.GetInfoByNameRequest
+	31, // 43: JettyNat.CoreEngine.ToPubKeyConnect:input_type -> JettyNat.ToPubKeyConnectRequest
+	26, // 44: JettyNat.CoreEngine.SubscribeConnect:input_type -> JettyNat.SubscribeConnectRequest
+	26, // 45: JettyNat.CoreEngine.SubscribeForward:input_type -> JettyNat.SubscribeConnectRequest
+	26, // 46: JettyNat.CoreEngine.SubscribeCurrentSpeed:input_type -> JettyNat.SubscribeConnectRequest
+	26, // 47: JettyNat.CoreEngine.SubscribeCoreMsg:input_type -> JettyNat.SubscribeConnectRequest
+	4,  // 48: JettyNat.CoreEngine.Connect:output_type -> JettyNat.BaseResponse
+	36, // 49: JettyNat.CoreEngine.GetDiscoveryPreferences:output_type -> JettyNat.DiscoveryPreferences
+	4,  // 50: JettyNat.CoreEngine.SetDiscoveryPreferences:output_type -> JettyNat.BaseResponse
+	37, // 51: JettyNat.CoreEngine.GetLocalTopology:output_type -> JettyNat.LocalTopology
+	19, // 52: JettyNat.CoreEngine.GetMyForwardServers:output_type -> JettyNat.GetInfoForwardsResponse
+	4,  // 53: JettyNat.CoreEngine.OpenForward:output_type -> JettyNat.BaseResponse
+	4,  // 54: JettyNat.CoreEngine.TrustPeer:output_type -> JettyNat.BaseResponse
+	30, // 55: JettyNat.CoreEngine.GetViewInfo:output_type -> JettyNat.GetViewInfoResponse
+	10, // 56: JettyNat.CoreEngine.GetAllConnections:output_type -> JettyNat.GetAllConnectionsResponse
+	12, // 57: JettyNat.CoreEngine.GetOnForwardServers:output_type -> JettyNat.GetOnForwardServersResponse
+	14, // 58: JettyNat.CoreEngine.GetCoreConfig:output_type -> JettyNat.GetCoreConfigResponse
+	17, // 59: JettyNat.CoreEngine.GetInfoByName:output_type -> JettyNat.GetInfoByNameResponse
+	18, // 60: JettyNat.CoreEngine.GetInfoConnections:output_type -> JettyNat.GetInfoConnectionsResponse
+	19, // 61: JettyNat.CoreEngine.GetInfoForwards:output_type -> JettyNat.GetInfoForwardsResponse
+	20, // 62: JettyNat.CoreEngine.GetInfoOnForwards:output_type -> JettyNat.GetInfoOnForwardsResponse
+	4,  // 63: JettyNat.CoreEngine.SetNewForward:output_type -> JettyNat.BaseResponse
+	4,  // 64: JettyNat.CoreEngine.StopOnForwardServer:output_type -> JettyNat.BaseResponse
+	4,  // 65: JettyNat.CoreEngine.UpdateConfig:output_type -> JettyNat.BaseResponse
+	4,  // 66: JettyNat.CoreEngine.DeleteForward:output_type -> JettyNat.BaseResponse
+	4,  // 67: JettyNat.CoreEngine.DirectConnect:output_type -> JettyNat.BaseResponse
+	4,  // 68: JettyNat.CoreEngine.JettyConnect:output_type -> JettyNat.BaseResponse
+	4,  // 69: JettyNat.CoreEngine.DisconnectInfoByName:output_type -> JettyNat.BaseResponse
+	4,  // 70: JettyNat.CoreEngine.RemoveInfoByName:output_type -> JettyNat.BaseResponse
+	4,  // 71: JettyNat.CoreEngine.ReconnectInfoByName:output_type -> JettyNat.BaseResponse
+	4,  // 72: JettyNat.CoreEngine.RestartEngine:output_type -> JettyNat.BaseResponse
+	4,  // 73: JettyNat.CoreEngine.CloseCore:output_type -> JettyNat.BaseResponse
+	4,  // 74: JettyNat.CoreEngine.StartTunMode:output_type -> JettyNat.BaseResponse
+	4,  // 75: JettyNat.CoreEngine.ToPubKeyConnect:output_type -> JettyNat.BaseResponse
+	27, // 76: JettyNat.CoreEngine.SubscribeConnect:output_type -> JettyNat.InfoConnected
+	28, // 77: JettyNat.CoreEngine.SubscribeForward:output_type -> JettyNat.NewForwardMsg
+	29, // 78: JettyNat.CoreEngine.SubscribeCurrentSpeed:output_type -> JettyNat.CurrentSpeedMsg
+	5,  // 79: JettyNat.CoreEngine.SubscribeCoreMsg:output_type -> JettyNat.CoreMsg
+	48, // [48:80] is the sub-list for method output_type
+	16, // [16:48] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_core_grpc_core_api_proto_init() }
@@ -2124,7 +2677,7 @@ func file_core_grpc_core_api_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_core_grpc_core_api_proto_rawDesc), len(file_core_grpc_core_api_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   33,
+			NumMessages:   42,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

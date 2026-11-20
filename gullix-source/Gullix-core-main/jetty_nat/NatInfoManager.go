@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"sort"
 	"sync"
 	"time"
@@ -80,8 +81,14 @@ func CreatManager(config *AppConfig) (*NatInfoManager, error) {
 }
 
 type NatInfoManager struct {
-	QUICTransport *quic.Transport
-	Config        *AppConfig
+	relayMu           sync.Mutex
+	relaySessions     map[*relayForward]relaySession
+	relayIngress      map[string]*relayPath
+	networkMu         sync.RWMutex
+	networkDiagnostic NetworkDiagnostic
+	ipv6Peers         map[string]*Info
+	QUICTransport     *quic.Transport
+	Config            *AppConfig
 
 	jetty map[string]*Info
 
@@ -218,6 +225,17 @@ func (m *NatInfoManager) GetAllConnectionsOrderByName() []*Info {
 	}
 	m.mu.Unlock()
 
+	visible := make(map[string]bool, len(JettyInfos))
+	for _, info := range JettyInfos {
+		if info.GetStatus() == "Online" {
+			visible[info.GetPubKey()] = true
+		}
+	}
+	for _, peer := range m.ipv6DiscoveryPeers() {
+		if !visible[peer.GetPubKey()] && m.currentOnlinePeer(peer) {
+			JettyInfos = append(JettyInfos, peer)
+		}
+	}
 	sort.Slice(JettyInfos, func(i, j int) bool {
 		return JettyInfos[i].GetName() < JettyInfos[j].GetName()
 	})
@@ -260,6 +278,7 @@ func (m *NatInfoManager) SetInfo(pubkey string, info *Info) {
 
 func (m *NatInfoManager) CloseAllConnection() {
 	infos := m.GetAllConnections()
+	infos = append(infos, m.ipv6DiscoveryPeers()...)
 	for _, v := range infos {
 		err := v.Close()
 		if err != nil {
@@ -279,7 +298,11 @@ func (m *NatInfoManager) CloseByName(name string) {
 	}
 }
 
-func (m *NatInfoManager) Register(conn *quic.Conn, mod int, master *Info) (info *Info, err error) {
+func (m *NatInfoManager) Register(conn *quic.Conn, mod int, master *Info) (*Info, error) {
+	return m.register(conn, mod, master, nil, "")
+}
+
+func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *relayPath, expected string) (info *Info, err error) {
 	defer func() {
 		if err != nil {
 			logger.Sugar.Error("已拒绝连接: ", err)
@@ -302,7 +325,18 @@ func (m *NatInfoManager) Register(conn *quic.Conn, mod int, master *Info) (info 
 	}()
 
 	ctx, cancel := context.WithCancel(m.Ctx)
+	defer func() {
+		if err != nil {
+			cancel()
+		}
+	}()
+	context.AfterFunc(conn.Context(), cancel)
 	remoteAddr := conn.RemoteAddr()
+	if path == nil && mod == 0 {
+		m.relayMu.Lock()
+		path = m.relayIngress[relayAddressKey(remoteAddr)]
+		m.relayMu.Unlock()
+	}
 	remoteID := remoteAddr.String()
 
 	info = &Info{
@@ -337,6 +371,8 @@ func (m *NatInfoManager) Register(conn *quic.Conn, mod int, master *Info) (info 
 			m.mu.Unlock()
 			return info, err
 		}
+	case <-ctx.Done():
+		return info, ctx.Err()
 	case <-time.After(15 * time.Second):
 		m.mu.Lock()
 		info.Status = "Offline"
@@ -350,9 +386,34 @@ func (m *NatInfoManager) Register(conn *quic.Conn, mod int, master *Info) (info 
 		return info, err
 	}
 
+	if expected != "" && expected != info.PublicKey {
+		return info, errors.New("发现结果的设备公钥不匹配")
+	}
+	if path != nil {
+		if path.peer != info.PublicKey || path.forward.context().Err() != nil {
+			return info, errors.New("中继身份不匹配或会话已关闭")
+		}
+		info.isRelay, info.relayPubKey = true, path.via
+		stop := context.AfterFunc(path.forward.context(), func() { _ = conn.CloseWithError(0, "relay closed") })
+		context.AfterFunc(conn.Context(), func() {
+			if stop() {
+				path.forward.Stop()
+				path.forward.Target.stopRemoteForward(path.forward.UUID)
+			}
+		})
+	}
 	info.SetStatus("Online")
-
-	m.SetInfo(info.PublicKey, info)
+	if m.isIPv6Discovery(info) {
+		m.setIPv6Peer(info)
+	} else {
+		m.SetInfo(info.PublicKey, info)
+	}
+	if path != nil && path.ready != nil {
+		select {
+		case path.ready <- info:
+		default:
+		}
+	}
 
 	logger.Sugar.Infoln("已接收连接:", info.Name)
 	go info.watchConn(conn)
@@ -380,26 +441,52 @@ func (m *NatInfoManager) GetInfoByPubKey(pubKey string) (*Info, bool) {
 // Prefer the locally measured, authenticated discovery service. Other connected
 // candidates remain fallbacks so different network paths do not split discovery.
 func (m *NatInfoManager) ToPubKeyConnect(pubKey string) error {
+	return m.toPubKeyConnect(m.Ctx, pubKey, false)
+}
+func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, discoveryOnly bool) error {
 	if !isAutoConnPubKey(pubKey) || pubKey == m.Config.Key.PublicKey {
 		return errors.New("目标公钥无效或属于本机")
 	}
+	preferIPv6 := m.Config.PreferIPv6() && len(m.ipv6DiscoveryPeers()) > 0
+	var cached string
 	if info, ok := m.GetByName(pubKey); ok && info.GetPubKey() == pubKey {
-		if info.GetStatus() == "Online" {
+		if m.currentOnlinePeer(info) {
 			return errors.New("目标已经连接")
 		}
-		return info.Reconnect()
+		if !info.IsRelay() && info.Addr != nil {
+			cached = info.Addr.String()
+		}
+	}
+	seen := map[string]bool{}
+	try := func(ep netip.AddrPort, timeout time.Duration) bool {
+		if seen[ep.String()] {
+			return false
+		}
+		seen[ep.String()] = true
+		attempt, cancel := context.WithTimeout(parent, timeout)
+		defer cancel()
+		_, err := m.dialPeer(attempt, net.UDPAddrFromAddrPort(ep), nil, pubKey)
+		return err == nil
+	}
+	// An old IPv6 address does not prove the peer still opts in.
+	if ep, ok := discoveryEndpoint(cached); ok && ep.Addr().Is4() && !preferIPv6 && try(ep, 3*time.Second) {
+		return nil
 	}
 	type candidate struct {
 		peer     *Info
 		priority time.Duration
 	}
 	candidates := []candidate{}
-	for _, peer := range m.GetAllConnections() {
-		if peer.GetStatus() != "Online" {
+	for _, peer := range append(m.GetAllConnections(), m.ipv6DiscoveryPeers()...) {
+		if !m.currentOnlinePeer(peer) || peer.IsRelay() {
+			continue
+		}
+		isDiscovery := m.Config.IsDiscoveryPeer(peer.GetPubKey())
+		if discoveryOnly && !isDiscovery {
 			continue
 		}
 		priority := time.Hour
-		if m.Config.IsDiscoveryPeer(peer.GetPubKey()) {
+		if isDiscovery {
 			peer.mu.Lock()
 			rtt := peer.discoveryHealth.score()
 			peer.mu.Unlock()
@@ -437,10 +524,9 @@ func (m *NatInfoManager) ToPubKeyConnect(pubKey string) error {
 	}
 
 	id, _ := uuid.New().MarshalText()
-	ctx, cancel := context.WithTimeout(m.Ctx, pubKProbe.probeTTL)
+	ctx, cancel := context.WithTimeout(parent, pubKProbe.probeTTL)
 	defer cancel()
-	addresses := make(chan string, 1)
-	done := make(chan struct{})
+	addresses := make(chan string, len(candidates))
 	request := &jetty_grpc.JettyPubConnectRequest{UUID: id, FormPubkey: m.Config.Key.PublicKey, ToPubKey: pubKey, Time: time.Now().String()}
 	go func() {
 		var wg sync.WaitGroup
@@ -455,42 +541,37 @@ func (m *NatInfoManager) ToPubKeyConnect(pubKey string) error {
 					return
 				}
 				response, err := target.peer.grpcClient.JettyPubConnect(ctx, request)
-				if err == nil && response.Addr != "" {
-					select {
-					case addresses <- response.Addr:
-					default:
-					}
+				if err == nil && response.GetAddr() != "" {
+					addresses <- response.GetAddr()
 				}
 			})
 		}
 		wg.Wait()
-		close(done)
+		close(addresses)
 	}()
-	var address string
-	select {
-	case address = <-addresses:
-	case <-done:
-		select {
-		case address = <-addresses:
-		default:
-			return errors.New("未找到目标，请检查双方灯塔连接与信任设置")
+	var ipv4Fallback []netip.AddrPort
+	for address := range addresses {
+		ep, ok := discoveryEndpoint(address)
+		if !ok {
+			continue
 		}
-	case <-ctx.Done():
-		return errors.New("公钥发现超时")
+		if preferIPv6 && ep.Addr().Is4() {
+			ipv4Fallback = append(ipv4Fallback, ep)
+			continue
+		}
+		if try(ep, 4*time.Second) {
+			return nil
+		}
 	}
-	cancel()
-	addr, err := net.ResolveUDPAddr("udp", address)
-	if err != nil {
-		return err
+	if ep, ok := discoveryEndpoint(cached); ok && preferIPv6 && ep.Addr().Is4() {
+		ipv4Fallback = append(ipv4Fallback, ep)
 	}
-	if err = m.DirectConnect(addr); err != nil {
-		return err
+	for _, ep := range ipv4Fallback {
+		if try(ep, 4*time.Second) {
+			return nil
+		}
 	}
-	peer, ok := m.GetByName(pubKey)
-	if !ok || peer.GetPubKey() != pubKey {
-		return errors.New("发现结果的设备公钥不匹配")
-	}
-	return nil
+	return errors.New("未能直连目标，请检查双方灯塔连接与信任设置")
 }
 
 func (m *NatInfoManager) AddIPPool(pool *IPPool) {

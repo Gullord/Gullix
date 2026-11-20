@@ -265,12 +265,16 @@ extension _Dialogs on _GullixShellState {
   }
 
   Future<void> renameDevice() async {
+    final current = c.snapshot.name;
+    final tagStart = current.indexOf('#');
+    final tag = tagStart < 0 ? '' : current.substring(tagStart);
     final value = await inputDialog(
       '修改设备名称',
-      '设备名称',
-      c.snapshot.name,
-      helper: '保存后重启核心生效。官网认证会自动追加你的用户名标签，无需手动填写 # 后的内容。',
-      validate: validName,
+      '设备名称（前缀）',
+      tagStart < 0 ? current : current.substring(0, tagStart),
+      helper: tag.isEmpty ? '保存后重启核心生效。' : '账号标签 $tag 固定。保存后重启核心生效。',
+      validate: (name) =>
+          name.contains('#') ? '账号标签固定，请只输入设备名称' : validName('$name$tag'),
     );
     if (value != null) {
       await perform(() => c.gateway.saveName(value), success: '名称已保存，重启核心后生效');
@@ -821,6 +825,62 @@ extension _Dialogs on _GullixShellState {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> showTopology() async {
+    final future = c.gateway.topology();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('网络地图'),
+        content: SizedBox(
+          width: 490,
+          height: 340,
+          child: FutureBuilder<NetworkTopology>(
+            future: future,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Text('读取网络地图失败，请检查本地核心连接后重试。');
+              }
+              final graph = snapshot.data;
+              if (graph == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              String label(String key) => key == c.snapshot.publicKey
+                  ? '本机'
+                  : c.snapshot.devices
+                            .where((d) => d.key == key)
+                            .firstOrNull
+                            ?.name ??
+                        shortKey(key);
+              final edges = <Widget>[
+                if (graph.partial)
+                  const ListTile(title: Text('部分节点未响应或达到查询上限')),
+                for (final row in graph.peers.entries)
+                  for (final peer in row.value)
+                    ListTile(
+                      title: Text('${label(row.key)} → ${label(peer)}'),
+                      subtitle: Text(
+                        graph.relays[row.key]?[peer] != null
+                            ? '经 ${label(graph.relays[row.key]![peer]!)} 中继'
+                            : '直连',
+                      ),
+                    ),
+              ];
+              return edges.isEmpty
+                  ? const Center(child: Text('暂无线上的设备连接'))
+                  : ListView(children: edges);
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('关闭'),
           ),
         ],

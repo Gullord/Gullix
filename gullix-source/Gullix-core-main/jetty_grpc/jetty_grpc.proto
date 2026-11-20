@@ -20,6 +20,7 @@ message GetPeerInfoRespown{
   string Name = 2;
   string MasterName = 3;
   string PublicKey = 4;
+  bool PreferIPv6 = 5;
 }
 
 message AuthChallengeRequest {
@@ -62,6 +63,7 @@ message ForwardServer {
   string Notice = 2;
   string LAddr = 3;
   string Proto = 4;
+  string RAddr = 5;
 }
 
 message GetForwardServersRespown {
@@ -95,7 +97,104 @@ message StartTunModeRespown {
   string LeaseID = 6;
 }
 
+message ForwardRequest {
+  ForwardServer Forward = 1;
+  string ForwardId = 2; // 发起端预分配 ID，创建超时后仍可通过 StopForward 回滚
+}
+
+message ForwardRespown {
+  bytes ForwardId = 1;
+  string RAddr = 2; // 实际监听地址，包含系统分配的动态端口
+}
+
+message ForwardStreamRequest {
+  uint64 StreamID = 1;
+  string ForwardId = 2;
+}
+
+message RelayRequest {
+  string ForwardId = 3;
+  string ToPubKey = 1;
+  string FromPubKey = 2;
+  bool RequireDirect = 4; // 自动选路只使用已有直连，不发起发现或多层中继
+}
+
+message RelayConnectIncomingRequest {
+  string ForwardId = 1;
+  string SourcePubKey = 2;
+}
+
+message AutoRelayConnectRequest {
+  string ToPubKey = 3;
+}
+
+message AutoRelayConnectRespown {
+  string ToPubKey = 2;
+  int64 TargetRttNs = 3; // 中继到目标的一次实时 RTT，0 也是有效样本
+}
+
+message GetConnectionMapRequest {
+  bytes UUID = 1;
+  map<string,list> Map = 2;
+  string FormPubkey = 3;
+  string Time = 4;
+  optional uint32 remaining_hops = 5;
+  optional uint32 node_budget = 6;
+  repeated string visited = 7;
+}
+
+message list {
+  repeated string list = 1;
+  map<string,string> relay = 2;
+  repeated string relayed_peers = 3;
+  repeated RelaySession relay_sessions = 4;
+}
+
+message RelaySession {
+  string source_pub_key = 1;
+  string target_pub_key = 2;
+  string source_forward_id = 3;
+  string target_forward_id = 4;
+}
+
+message relayMap {
+  map<string,string> peer = 1;
+}
+
+message GetConnectionMapRespown {
+  map<string,list> map = 1;
+  bool partial = 2;
+}
+
+message FederatedDiscoveryRequest {
+  string source_key = 1;
+  string target_key = 2;
+  string source_endpoint = 3;
+}
+
+message FederatedRegistration {
+  string public_key = 1;
+  repeated string endpoints = 2;
+}
+
+message DiscoveryPresenceRequest {}
+
+message DiscoveryPresenceResponse {
+  repeated FederatedRegistration registrations = 1;
+  bool truncated = 2;
+}
+
 service ControlService {
+  rpc FederatedPresence(DiscoveryPresenceRequest) returns (DiscoveryPresenceResponse);
+  rpc FederatedDiscover(FederatedDiscoveryRequest) returns (JettyPubConnectRespown);
+  rpc StartForward(ForwardRequest) returns (ForwardRespown);
+  rpc ForwardStream(ForwardStreamRequest) returns (BaseRespown);
+  rpc ToRelayRequest(RelayRequest) returns (BaseRespown);
+  rpc RelayConnectIncoming(RelayConnectIncomingRequest) returns (BaseRespown);
+  rpc AutoRelayConnect(AutoRelayConnectRequest) returns (AutoRelayConnectRespown);
+  rpc StopForward(ForwardRespown) returns (BaseRespown);
+  rpc GetConnectionMap(GetConnectionMapRequest) returns (GetConnectionMapRespown);
+
   rpc SendCommand(ControlMsg) returns (ControlMsg);
   rpc Test(BaseRespown) returns (BaseRespown);
   rpc GetPeerInfo(Null) returns (GetPeerInfoRespown);

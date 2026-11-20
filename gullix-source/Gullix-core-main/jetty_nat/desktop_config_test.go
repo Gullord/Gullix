@@ -1,6 +1,7 @@
 package JettyNat
 
 import (
+	"core/devicename"
 	"os"
 	"strings"
 	"testing"
@@ -51,6 +52,32 @@ func TestSaveDesktopNamePreservesIdentityAndUnknownFields(t *testing.T) {
 	}
 	if err := SaveDesktopName("bad|name"); err == nil {
 		t.Fatal("accepted bad name")
+	}
+}
+
+func TestRenamePreservesAccountTag(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll("config", 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(ConfigPath, []byte(startupConfigText(t)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := devicename.Save(".", "Workstation#panda-a3b9"); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveDesktopName("Office#koala"); err == nil {
+		t.Fatal("accepted modified account tag")
+	}
+	if err := SaveDesktopName("Office"); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(ConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Common.Name != "Office#panda-a3b9" {
+		t.Fatalf("expected original tag after rename, got %q: %v", cfg.Common.Name, err)
 	}
 }
 

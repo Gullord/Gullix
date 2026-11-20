@@ -85,6 +85,7 @@ class DemoGateway implements CoreGateway {
   Future<CoreSnapshot> refresh() async {
     if (!_running) throw StateError('演示核心已停止');
     return CoreSnapshot(
+      preferIPv6: _preferIPv6,
       name: _name,
       tunEnabled: _tunEnabled,
       publicKey: 'd' * 64,
@@ -219,6 +220,15 @@ class DemoGateway implements CoreGateway {
       (s) => (s.deviceKey == device || s.device == device) && s.name == name,
     );
   }
+
+  bool _preferIPv6 = false;
+
+  @override
+  Future<void> setPreferIPv6(bool enabled) async => _preferIPv6 = enabled;
+
+  @override
+  Future<NetworkTopology> topology() async =>
+      const NetworkTopology({}, {}, false);
 
   @override
   Future<void> setTunEnabled(bool enabled) async {

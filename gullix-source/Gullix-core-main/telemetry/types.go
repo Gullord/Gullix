@@ -16,7 +16,15 @@ type Forward struct {
 	Local    string `json:"local"`
 	Remote   string `json:"remote"`
 }
+type NAT struct {
+	State     string `json:"state"`
+	Mapping   string `json:"mapping"`
+	Filtering string `json:"filtering"`
+	Endpoint  string `json:"endpoint,omitempty"`
+	CheckedAt int64  `json:"checkedAt"`
+}
 type Snapshot struct {
+	NAT         *NAT         `json:"nat,omitempty"`
 	ObservedAt  int64        `json:"observedAt"`
 	Platform    string       `json:"platform"`
 	Connections []Connection `json:"connections"`
