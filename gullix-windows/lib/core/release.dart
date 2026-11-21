@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 const gullixVersion = String.fromEnvironment(
   'GULLIX_VERSION',
-  defaultValue: '0.7.0',
+  defaultValue: '0.7.1',
 );
 
 class ReleaseInfo {

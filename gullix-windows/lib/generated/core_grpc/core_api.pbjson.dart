@@ -583,6 +583,13 @@ const GetViewInfoResponse$json = {
       '6': '.JettyNat.NetworkDiagnosticDTO',
       '10': 'NetworkDiagnostic'
     },
+    {
+      '1': 'SupportsPinnedAddressFallback',
+      '3': 5,
+      '4': 1,
+      '5': 8,
+      '10': 'SupportsPinnedAddressFallback'
+    },
   ],
 };
 
@@ -591,7 +598,8 @@ final $typed_data.Uint8List getViewInfoResponseDescriptor = $convert.base64Decod
     'ChNHZXRWaWV3SW5mb1Jlc3BvbnNlEiQKDUNvbm5lY3Rpb25OdW0YASABKAVSDUNvbm5lY3Rpb2'
     '5OdW0SIgoMT25Gb3J3YXJkTnVtGAIgASgFUgxPbkZvcndhcmROdW0SGAoHTmV0d29yaxgDIAEo'
     'CVIHTmV0d29yaxJMChFOZXR3b3JrRGlhZ25vc3RpYxgEIAEoCzIeLkpldHR5TmF0Lk5ldHdvcm'
-    'tEaWFnbm9zdGljRFRPUhFOZXR3b3JrRGlhZ25vc3RpYw==');
+    'tEaWFnbm9zdGljRFRPUhFOZXR3b3JrRGlhZ25vc3RpYxJECh1TdXBwb3J0c1Bpbm5lZEFkZHJl'
+    'c3NGYWxsYmFjaxgFIAEoCFIdU3VwcG9ydHNQaW5uZWRBZGRyZXNzRmFsbGJhY2s=');
 
 @$core.Deprecated('Use toPubKeyConnectRequestDescriptor instead')
 const ToPubKeyConnectRequest$json = {

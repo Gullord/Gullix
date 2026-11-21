@@ -2354,12 +2354,15 @@ class GetViewInfoResponse extends $pb.GeneratedMessage {
     $core.int? onForwardNum,
     $core.String? network,
     NetworkDiagnosticDTO? networkDiagnostic,
+    $core.bool? supportsPinnedAddressFallback,
   }) {
     final result = GetViewInfoResponse._();
     if (connectionNum != null) result.connectionNum = connectionNum;
     if (onForwardNum != null) result.onForwardNum = onForwardNum;
     if (network != null) result.network = network;
     if (networkDiagnostic != null) result.networkDiagnostic = networkDiagnostic;
+    if (supportsPinnedAddressFallback != null)
+      result.supportsPinnedAddressFallback = supportsPinnedAddressFallback;
     return result;
   }
 
@@ -2382,6 +2385,8 @@ class GetViewInfoResponse extends $pb.GeneratedMessage {
     ..aOM<NetworkDiagnosticDTO>(4, _omitFieldNames ? '' : 'NetworkDiagnostic',
         protoName: 'NetworkDiagnostic',
         subBuilder: NetworkDiagnosticDTO.$_createMessage)
+    ..aOB(5, _omitFieldNames ? '' : 'SupportsPinnedAddressFallback',
+        protoName: 'SupportsPinnedAddressFallback')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2444,6 +2449,15 @@ class GetViewInfoResponse extends $pb.GeneratedMessage {
   void clearNetworkDiagnostic() => $_clearField(4);
   @$pb.TagNumber(4)
   NetworkDiagnosticDTO ensureNetworkDiagnostic() => $_ensure(3);
+
+  @$pb.TagNumber(5)
+  $core.bool get supportsPinnedAddressFallback => $_getBF(4);
+  @$pb.TagNumber(5)
+  set supportsPinnedAddressFallback($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasSupportsPinnedAddressFallback() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearSupportsPinnedAddressFallback() => $_clearField(5);
 }
 
 class ToPubKeyConnectRequest extends $pb.GeneratedMessage {

@@ -464,6 +464,12 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
 
   Future<void> _connectTarget(String target, {String? expectedKey}) async {
     try {
+      if (expectedKey != null) {
+        final capabilities = await api.getViewInfo(rpc.NullRequest());
+        if (!capabilities.supportsPinnedAddressFallback) {
+          throw StateError('本地核心版本过旧，请退出旧客户端并安装新版 Gullix。');
+        }
+      }
       _check(
         await api.connect(
           rpc.ConnectRequest(target: target, expectedPeerKey: expectedKey),

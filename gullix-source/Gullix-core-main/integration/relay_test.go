@@ -37,6 +37,10 @@ func testTrustedDeviceRelayFallback(t *testing.T, addressMode bool) {
 	}
 	ctx, cancel := context.WithTimeout(source.ctx, 25*time.Second)
 	defer cancel()
+	view, err := source.api.GetViewInfo(ctx, &pb.NullRequest{})
+	if err != nil || !view.GetSupportsPinnedAddressFallback() {
+		t.Fatalf("new core must advertise authenticated address fallback: %v", err)
+	}
 	request := &pb.ConnectRequest{Target: target.pub}
 	if addressMode {
 		// Answering at the entered IP does not authorize the wrong device.

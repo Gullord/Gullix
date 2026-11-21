@@ -1758,13 +1758,14 @@ func (x *CurrentSpeedMsg) GetDown() uint64 {
 }
 
 type GetViewInfoResponse struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	ConnectionNum     int32                  `protobuf:"varint,1,opt,name=ConnectionNum,proto3" json:"ConnectionNum,omitempty"`
-	OnForwardNum      int32                  `protobuf:"varint,2,opt,name=OnForwardNum,proto3" json:"OnForwardNum,omitempty"`
-	Network           string                 `protobuf:"bytes,3,opt,name=Network,proto3" json:"Network,omitempty"`
-	NetworkDiagnostic *NetworkDiagnosticDTO  `protobuf:"bytes,4,opt,name=NetworkDiagnostic,proto3" json:"NetworkDiagnostic,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state                         protoimpl.MessageState `protogen:"open.v1"`
+	ConnectionNum                 int32                  `protobuf:"varint,1,opt,name=ConnectionNum,proto3" json:"ConnectionNum,omitempty"`
+	OnForwardNum                  int32                  `protobuf:"varint,2,opt,name=OnForwardNum,proto3" json:"OnForwardNum,omitempty"`
+	Network                       string                 `protobuf:"bytes,3,opt,name=Network,proto3" json:"Network,omitempty"`
+	NetworkDiagnostic             *NetworkDiagnosticDTO  `protobuf:"bytes,4,opt,name=NetworkDiagnostic,proto3" json:"NetworkDiagnostic,omitempty"`
+	SupportsPinnedAddressFallback bool                   `protobuf:"varint,5,opt,name=SupportsPinnedAddressFallback,proto3" json:"SupportsPinnedAddressFallback,omitempty"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *GetViewInfoResponse) Reset() {
@@ -1823,6 +1824,13 @@ func (x *GetViewInfoResponse) GetNetworkDiagnostic() *NetworkDiagnosticDTO {
 		return x.NetworkDiagnostic
 	}
 	return nil
+}
+
+func (x *GetViewInfoResponse) GetSupportsPinnedAddressFallback() bool {
+	if x != nil {
+		return x.SupportsPinnedAddressFallback
+	}
+	return false
 }
 
 type ToPubKeyConnectRequest struct {
@@ -2449,12 +2457,13 @@ const file_core_grpc_core_api_proto_rawDesc = "" +
 	"\aforward\x18\x02 \x01(\v2\x14.JettyNat.ForwardDTOR\aforward\"5\n" +
 	"\x0fCurrentSpeedMsg\x12\x0e\n" +
 	"\x02up\x18\x01 \x01(\x06R\x02up\x12\x12\n" +
-	"\x04down\x18\x02 \x01(\x06R\x04down\"\xc7\x01\n" +
+	"\x04down\x18\x02 \x01(\x06R\x04down\"\x8d\x02\n" +
 	"\x13GetViewInfoResponse\x12$\n" +
 	"\rConnectionNum\x18\x01 \x01(\x05R\rConnectionNum\x12\"\n" +
 	"\fOnForwardNum\x18\x02 \x01(\x05R\fOnForwardNum\x12\x18\n" +
 	"\aNetwork\x18\x03 \x01(\tR\aNetwork\x12L\n" +
-	"\x11NetworkDiagnostic\x18\x04 \x01(\v2\x1e.JettyNat.NetworkDiagnosticDTOR\x11NetworkDiagnostic\"0\n" +
+	"\x11NetworkDiagnostic\x18\x04 \x01(\v2\x1e.JettyNat.NetworkDiagnosticDTOR\x11NetworkDiagnostic\x12D\n" +
+	"\x1dSupportsPinnedAddressFallback\x18\x05 \x01(\bR\x1dSupportsPinnedAddressFallback\"0\n" +
 	"\x16ToPubKeyConnectRequest\x12\x16\n" +
 	"\x06PubKey\x18\x01 \x01(\tR\x06PubKey\"v\n" +
 	"\x12OpenForwardRequest\x12\x1e\n" +

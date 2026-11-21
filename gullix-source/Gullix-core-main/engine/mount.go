@@ -655,10 +655,11 @@ func (*CoreGrpcServer) SubscribeCoreMsg(r *core_grpc.SubscribeConnectRequest, st
 
 func (s *CoreGrpcServer) GetViewInfo(context.Context, *core_grpc.NullRequest) (*core_grpc.GetViewInfoResponse, error) {
 	return &core_grpc.GetViewInfoResponse{
-		OnForwardNum:      int32(len(s.coreMgr.GetAllOnForWardServers())),
-		ConnectionNum:     int32(len(s.coreMgr.GetAllConnections())),
-		Network:           s.coreMgr.GetNetworkDiagnostic().Summary(),
-		NetworkDiagnostic: s.coreMgr.NetworkDiagnosticDTO(),
+		OnForwardNum:                  int32(len(s.coreMgr.GetAllOnForWardServers())),
+		ConnectionNum:                 int32(len(s.coreMgr.GetAllConnections())),
+		Network:                       s.coreMgr.GetNetworkDiagnostic().Summary(),
+		NetworkDiagnostic:             s.coreMgr.NetworkDiagnosticDTO(),
+		SupportsPinnedAddressFallback: true,
 	}, nil
 }
 
