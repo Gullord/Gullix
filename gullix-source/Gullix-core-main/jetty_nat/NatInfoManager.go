@@ -419,12 +419,15 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 	go info.watchConn(conn)
 	SendNewConnectCh(info)
 
-	go func() {
+	if !m.Config.IsDiscoveryPeer(info.PublicKey) {
 		his := ExtractToHistory(info)
-		if err := his.SaveHistoryToTmpJSON(); err != nil {
-			logger.Sugar.Error(err)
-		}
-	}()
+		his.Status = "Online" // Record the successful handshake even if the peer immediately disconnects.
+		go func() {
+			if err := his.SaveHistoryToTmpJSON(); err != nil {
+				logger.Sugar.Error(err)
+			}
+		}()
+	}
 
 	go info.tryAutoTun()
 

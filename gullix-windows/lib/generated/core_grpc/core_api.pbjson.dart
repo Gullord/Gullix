@@ -673,13 +673,15 @@ const ConnectRequest$json = {
       '5': 9,
       '10': 'DiscoveryPublicKey'
     },
+    {'1': 'ExpectedPeerKey', '3': 3, '4': 1, '5': 9, '10': 'ExpectedPeerKey'},
   ],
 };
 
 /// Descriptor for `ConnectRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List connectRequestDescriptor = $convert.base64Decode(
     'Cg5Db25uZWN0UmVxdWVzdBIWCgZUYXJnZXQYASABKAlSBlRhcmdldBIuChJEaXNjb3ZlcnlQdW'
-    'JsaWNLZXkYAiABKAlSEkRpc2NvdmVyeVB1YmxpY0tleQ==');
+    'JsaWNLZXkYAiABKAlSEkRpc2NvdmVyeVB1YmxpY0tleRIoCg9FeHBlY3RlZFBlZXJLZXkYAyAB'
+    'KAlSD0V4cGVjdGVkUGVlcktleQ==');
 
 @$core.Deprecated('Use discoveryPreferencesDescriptor instead')
 const DiscoveryPreferences$json = {
@@ -738,6 +740,14 @@ final $typed_data.Uint8List localTopologyDescriptor = $convert.base64Decode(
 const TopologyLinks$json = {
   '1': 'TopologyLinks',
   '2': [
+    {
+      '1': 'diagnostic',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.JettyNat.NetworkDiagnosticDTO',
+      '10': 'diagnostic'
+    },
     {'1': 'Peers', '3': 1, '4': 3, '5': 9, '10': 'Peers'},
     {
       '1': 'Relay',
@@ -763,6 +773,7 @@ const TopologyLinks_RelayEntry$json = {
 
 /// Descriptor for `TopologyLinks`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List topologyLinksDescriptor = $convert.base64Decode(
-    'Cg1Ub3BvbG9neUxpbmtzEhQKBVBlZXJzGAEgAygJUgVQZWVycxI4CgVSZWxheRgCIAMoCzIiLk'
-    'pldHR5TmF0LlRvcG9sb2d5TGlua3MuUmVsYXlFbnRyeVIFUmVsYXkaOAoKUmVsYXlFbnRyeRIQ'
-    'CgNrZXkYASABKAlSA2tleRIUCgV2YWx1ZRgCIAEoCVIFdmFsdWU6AjgB');
+    'Cg1Ub3BvbG9neUxpbmtzEj4KCmRpYWdub3N0aWMYAyABKAsyHi5KZXR0eU5hdC5OZXR3b3JrRG'
+    'lhZ25vc3RpY0RUT1IKZGlhZ25vc3RpYxIUCgVQZWVycxgBIAMoCVIFUGVlcnMSOAoFUmVsYXkY'
+    'AiADKAsyIi5KZXR0eU5hdC5Ub3BvbG9neUxpbmtzLlJlbGF5RW50cnlSBVJlbGF5GjgKClJlbG'
+    'F5RW50cnkSEAoDa2V5GAEgASgJUgNrZXkSFAoFdmFsdWUYAiABKAlSBXZhbHVlOgI4AQ==');

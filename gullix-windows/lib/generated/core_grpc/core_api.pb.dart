@@ -2825,11 +2825,13 @@ class ConnectRequest extends $pb.GeneratedMessage {
   factory ConnectRequest({
     $core.String? target,
     $core.String? discoveryPublicKey,
+    $core.String? expectedPeerKey,
   }) {
     final result = ConnectRequest._();
     if (target != null) result.target = target;
     if (discoveryPublicKey != null)
       result.discoveryPublicKey = discoveryPublicKey;
+    if (expectedPeerKey != null) result.expectedPeerKey = expectedPeerKey;
     return result;
   }
 
@@ -2849,6 +2851,8 @@ class ConnectRequest extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'Target', protoName: 'Target')
     ..aOS(2, _omitFieldNames ? '' : 'DiscoveryPublicKey',
         protoName: 'DiscoveryPublicKey')
+    ..aOS(3, _omitFieldNames ? '' : 'ExpectedPeerKey',
+        protoName: 'ExpectedPeerKey')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2890,6 +2894,15 @@ class ConnectRequest extends $pb.GeneratedMessage {
   $core.bool hasDiscoveryPublicKey() => $_has(1);
   @$pb.TagNumber(2)
   void clearDiscoveryPublicKey() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get expectedPeerKey => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set expectedPeerKey($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasExpectedPeerKey() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearExpectedPeerKey() => $_clearField(3);
 }
 
 class DiscoveryPreferences extends $pb.GeneratedMessage {
@@ -3024,10 +3037,12 @@ class TopologyLinks extends $pb.GeneratedMessage {
   factory TopologyLinks({
     $core.Iterable<$core.String>? peers,
     $core.Iterable<$core.MapEntry<$core.String, $core.String>>? relay,
+    NetworkDiagnosticDTO? diagnostic,
   }) {
     final result = TopologyLinks._();
     if (peers != null) result.peers.addAll(peers);
     if (relay != null) result.relay.addEntries(relay);
+    if (diagnostic != null) result.diagnostic = diagnostic;
     return result;
   }
 
@@ -3051,6 +3066,8 @@ class TopologyLinks extends $pb.GeneratedMessage {
         keyFieldType: $pb.PbFieldType.OS,
         valueFieldType: $pb.PbFieldType.OS,
         packageName: const $pb.PackageName('JettyNat'))
+    ..aOM<NetworkDiagnosticDTO>(3, _omitFieldNames ? '' : 'diagnostic',
+        subBuilder: NetworkDiagnosticDTO.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3080,6 +3097,17 @@ class TopologyLinks extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(2)
   $pb.PbMap<$core.String, $core.String> get relay => $_getMap(1);
+
+  @$pb.TagNumber(3)
+  NetworkDiagnosticDTO get diagnostic => $_getN(2);
+  @$pb.TagNumber(3)
+  set diagnostic(NetworkDiagnosticDTO value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDiagnostic() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDiagnostic() => $_clearField(3);
+  @$pb.TagNumber(3)
+  NetworkDiagnosticDTO ensureDiagnostic() => $_ensure(2);
 }
 
 const $core.bool _omitFieldNames =

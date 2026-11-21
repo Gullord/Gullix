@@ -5,7 +5,7 @@ extension _Dialogs on _GullixShellState {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('灯塔自动调度'),
+        title: Text(c.tr('灯塔自动调度', 'Automatic lighthouse selection')),
         content: SizedBox(
           width: 580,
           child: SingleChildScrollView(
@@ -13,8 +13,11 @@ extension _Dialogs on _GullixShellState {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '系统自动获取灯塔池，持续验证身份与发现服务，根据近期成功率、连续失败、延迟和延迟波动选择稳定的连接。当前灯塔失效时自动切换；短暂的延迟变化不会频繁切换。',
+                Text(
+                  c.tr(
+                    '系统自动获取灯塔池，持续验证身份与发现服务，根据近期成功率、连续失败、延迟和延迟波动选择稳定的连接。当前灯塔失效时自动切换；短暂的延迟变化不会频繁切换。',
+                    'Gullix verifies discovery service identity and selects a stable lighthouse using success rates, latency, and failures. It switches automatically if the current lighthouse fails.',
+                  ),
                   style: TextStyle(fontSize: 12, height: 1.7),
                 ),
                 const SizedBox(height: 16),
@@ -29,8 +32,11 @@ extension _Dialogs on _GullixShellState {
                     ),
                   ),
                 ),
-                const Text(
-                  '用户无需指定灯塔。自建灯塔由运营方验证并接入候选池后参与自动调度。',
+                Text(
+                  c.tr(
+                    '用户无需指定灯塔。自建灯塔由运营方验证并接入候选池后参与自动调度。',
+                    'Gullix automatically selects a lighthouse from the approved pool.',
+                  ),
                   style: TextStyle(fontSize: 12, height: 1.7),
                 ),
               ],
@@ -40,7 +46,7 @@ extension _Dialogs on _GullixShellState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
+            child: Text(c.tr('关闭', 'Close')),
           ),
         ],
       ),
@@ -49,14 +55,14 @@ extension _Dialogs on _GullixShellState {
 
   Future<void> copy(String value, String name) async {
     await Clipboard.setData(ClipboardData(text: value));
-    toast('已复制$name');
+    toast(c.tr('已复制$name', 'Copied $name'));
   }
 
   Future<void> showActivity() async {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('活动与诊断'),
+        title: Text(c.tr('活动与诊断', 'Activity and diagnostics')),
         content: SizedBox(
           width: 650,
           height: 380,
@@ -67,7 +73,7 @@ extension _Dialogs on _GullixShellState {
               children: [
                 Text(
                   c.gateway.demo
-                      ? '当前为演示模式'
+                      ? c.tr('当前为演示模式', 'Demo mode')
                       : '本地核心 · ${c.connected ? '已连接' : '未连接'}',
                   style: const TextStyle(fontSize: 12),
                 ),
@@ -99,13 +105,13 @@ extension _Dialogs on _GullixShellState {
                         '${a.time.toIso8601String()} ${a.error ? 'ERROR' : 'INFO'} ${a.message}',
                   )
                   .join('\n'),
-              '诊断记录',
+              c.tr('诊断记录', 'Diagnostics log'),
             ),
-            child: const Text('复制记录'),
+            child: Text(c.tr('复制记录', 'Copy logs')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
+            child: Text(c.tr('关闭', 'Close')),
           ),
         ],
       ),
@@ -126,11 +132,11 @@ extension _Dialogs on _GullixShellState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(c.tr('取消', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('确认'),
+            child: Text(c.tr('确认', 'Confirm')),
           ),
         ],
       ),
@@ -139,43 +145,58 @@ extension _Dialogs on _GullixShellState {
   }
 
   Future<void> confirmStop() => confirmAction(
-    '停止本地核心？',
-    '设备连接和转发服务将中断。之后可以随时重新启动。',
+    c.tr('停止本地核心？', 'Stop the local core?'),
+    c.tr(
+      '设备连接和转发服务将中断。之后可以随时重新启动。',
+      'Device connections and forwarded services will disconnect. You can restart at any time.',
+    ),
     c.gateway.stop,
-    '本地核心已停止',
+    c.tr('本地核心已停止', 'Local core stopped'),
   );
   Future<void> onboarding() async {
     final value = await inputDialog(
-      '为这台电脑命名',
-      '设备名称',
+      c.tr('为这台电脑命名', 'Name this device'),
+      c.tr('设备名称', 'Device name'),
       '我的Windows电脑',
-      helper: '激活后自动追加官网用户名标签，例如“我的Windows电脑#panda”。同账号同名设备还会追加短设备标识。私钥只保存在本地。',
+      helper: c.tr(
+        '激活后自动追加官网用户名标签，例如“我的Windows电脑#panda”。同账号同名设备还会追加短设备标识。私钥只保存在本地。',
+        'Activation adds your account tag, like #panda. Devices with duplicate names get a short device identifier. The private key stays on this device.',
+      ),
       validate: validName,
     );
     if (value != null) {
-      await perform(() async {
-        await c.gateway.createIdentity(value);
-      }, success: '本机身份已创建，请导入激活 Key');
+      await perform(
+        () async {
+          await c.gateway.createIdentity(value);
+        },
+        success: c.tr(
+          '本机身份已创建，请导入激活 Key',
+          'Identity created. Import an activation key.',
+        ),
+      );
       if (c.gateway.initialized && mounted) await activateDevice();
     }
   }
 
   Future<void> activateDevice() async {
     final key = await inputDialog(
-      '激活这台 Windows 电脑',
-      '官网激活 Key',
+      c.tr('激活这台 Windows 电脑', 'Activate this Windows device'),
+      c.tr('官网激活 Key', 'Portal activation key'),
       '',
-      helper: '访问 2t2t.top 注册并验证邮箱，在控制台复制 GX1- 开头的激活 Key。认证会绑定本机公钥，私钥保留在本地。',
+      helper: c.tr(
+        '访问 2t2t.top 注册并验证邮箱，在控制台复制 GX1- 开头的激活 Key。认证会绑定本机公钥，私钥保留在本地。',
+        'Register and verify your email at 2t2t.top, then copy the GX1 key from the dashboard. Activation registers the device public key. The private key stays local.',
+      ),
       obscure: true,
       validate: (value) => RegExp(r'^GX1-[0-9a-f]{64}$').hasMatch(value.trim())
           ? null
-          : '请输入完整的 GX1- 激活 Key',
+          : c.tr('请输入完整的 GX1- 激活 Key', 'Enter the full GX1 activation key'),
     );
     if (key == null) return;
     await perform(() async {
       await c.gateway.activate(key.trim());
       await c.gateway.start();
-    }, success: '设备已激活，核心已启动');
+    }, success: c.tr('设备已激活，核心已启动', 'Device activated and core started'));
   }
 
   String? validName(String s) =>
@@ -184,16 +205,23 @@ extension _Dialogs on _GullixShellState {
           s == 'null' ||
           s.runes.length > 64 ||
           RegExp(r'[|\r\n\x00=\[\];]').hasMatch(s)
-      ? '名称不能为空或包含协议、配置分隔符'
+      ? c.tr(
+          '名称不能为空或包含协议、配置分隔符',
+          'Enter a name without protocol or configuration delimiters',
+        )
       : null;
   String? validPort(String s) {
     final p = int.tryParse(s);
-    return p == null || p < 1 || p > 65535 ? '端口范围为 1–65535' : null;
+    return p == null || p < 1 || p > 65535
+        ? c.tr('端口范围为 1–65535', 'Port must be between 1 and 65535')
+        : null;
   }
 
   String? validAddress(String s) {
     final split = s.lastIndexOf(':');
-    if (split < 1) return '请输入 主机名或IP:端口';
+    if (split < 1) {
+      return c.tr('请输入 主机名或IP:端口', 'Enter a hostname or IP with a port');
+    }
     return validPort(s.substring(split + 1));
   }
 
@@ -247,7 +275,7 @@ extension _Dialogs on _GullixShellState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: Text(c.tr('取消', 'Cancel')),
           ),
           FilledButton(
             onPressed: () {
@@ -255,7 +283,7 @@ extension _Dialogs on _GullixShellState {
                 Navigator.pop(ctx, controller.text);
               }
             },
-            child: const Text('确定'),
+            child: Text(c.tr('确定', 'OK')),
           ),
         ],
       ),
@@ -269,15 +297,27 @@ extension _Dialogs on _GullixShellState {
     final tagStart = current.indexOf('#');
     final tag = tagStart < 0 ? '' : current.substring(tagStart);
     final value = await inputDialog(
-      '修改设备名称',
-      '设备名称（前缀）',
+      c.tr('修改设备名称', 'Rename device'),
+      c.tr('设备名称（前缀）', 'Device name (prefix)'),
       tagStart < 0 ? current : current.substring(0, tagStart),
-      helper: tag.isEmpty ? '保存后重启核心生效。' : '账号标签 $tag 固定。保存后重启核心生效。',
-      validate: (name) =>
-          name.contains('#') ? '账号标签固定，请只输入设备名称' : validName('$name$tag'),
+      helper: tag.isEmpty
+          ? c.tr('保存后重启核心生效。', 'Restart the core to apply the saved name.')
+          : '账号标签 $tag 固定。保存后重启核心生效。',
+      validate: (name) => name.contains('#')
+          ? c.tr(
+              '账号标签固定，请只输入设备名称',
+              'The account tag is fixed. Enter only the device name.',
+            )
+          : validName('$name$tag'),
     );
     if (value != null) {
-      await perform(() => c.gateway.saveName(value), success: '名称已保存，重启核心后生效');
+      await perform(
+        () => c.gateway.saveName(value),
+        success: c.tr(
+          '名称已保存，重启核心后生效',
+          'Name saved. Restart the core to apply it.',
+        ),
+      );
     }
   }
 
@@ -291,7 +331,7 @@ extension _Dialogs on _GullixShellState {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('连接另一台设备'),
+          title: Text(c.tr('连接另一台设备', 'Connect a device')),
           content: SizedBox(
             width: 480,
             child: SingleChildScrollView(
@@ -301,15 +341,24 @@ extension _Dialogs on _GullixShellState {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '先在双方分别添加对方公钥并“仅授权”，再由任意一方发起连接。仅在本机信任对方，无法让对方信任本机。',
+                    Text(
+                      c.tr(
+                        '先在双方分别添加对方公钥并“仅授权”，再由任意一方发起连接。仅在本机信任对方，无法让对方信任本机。',
+                        'Save each device’s public key on the other device before connecting. Either side can then initiate the connection.',
+                      ),
                       style: TextStyle(fontSize: 12, height: 1.7),
                     ),
                     const SizedBox(height: 18),
                     SegmentedButton<int>(
-                      segments: const [
-                        ButtonSegment(value: 0, label: Text('通过地址')),
-                        ButtonSegment(value: 1, label: Text('通过公钥发现')),
+                      segments: [
+                        ButtonSegment(
+                          value: 0,
+                          label: Text(c.tr('通过地址', 'By address')),
+                        ),
+                        ButtonSegment(
+                          value: 1,
+                          label: Text(c.tr('通过公钥发现', 'Discover by public key')),
+                        ),
                       ],
                       selected: {method},
                       onSelectionChanged: (s) =>
@@ -319,8 +368,8 @@ extension _Dialogs on _GullixShellState {
                     if (method == 0) ...[
                       TextFormField(
                         controller: addr,
-                        decoration: const InputDecoration(
-                          labelText: '对方地址',
+                        decoration: InputDecoration(
+                          labelText: c.tr('对方地址', 'Peer address'),
                           hintText: '192.168.1.10:5502',
                         ),
                         validator: (s) => validAddress(s ?? ''),
@@ -331,30 +380,50 @@ extension _Dialogs on _GullixShellState {
                       controller: key,
                       maxLines: 2,
                       decoration: InputDecoration(
-                        labelText: method == 0 ? '对方公钥（加入本机信任）' : '对方公钥',
-                        hintText: '64 位十六进制公钥',
+                        labelText: method == 0
+                            ? c.tr(
+                                '对方公钥（加入本机信任）',
+                                'Peer public key (add to trust)',
+                              )
+                            : c.tr('对方公钥', 'Peer public key'),
+                        hintText: c.tr(
+                          '64 位十六进制公钥',
+                          '64-character hexadecimal public key',
+                        ),
                       ),
                       validator: (s) =>
                           RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(s ?? '')
                           ? null
-                          : '请输入有效的 64 位设备公钥',
+                          : c.tr(
+                              '请输入有效的 64 位设备公钥',
+                              'Enter a valid 64-character device public key',
+                            ),
                     ),
                     const SizedBox(height: 15),
                     TextFormField(
                       controller: label,
-                      decoration: const InputDecoration(
-                        labelText: '信任备注（可选）',
-                        hintText: '例如：家里的 NAS',
+                      decoration: InputDecoration(
+                        labelText: c.tr('信任备注（可选）', 'Trust label (optional)'),
+                        hintText: c.tr('例如：家里的 NAS', 'Example: Home NAS'),
                       ),
                       validator: (s) => RegExp(r'[\r\n\x00=]').hasMatch(s ?? '')
-                          ? '备注包含无效字符'
+                          ? c.tr(
+                              '备注包含无效字符',
+                              'Label contains invalid characters',
+                            )
                           : null,
                     ),
                     const SizedBox(height: 16),
                     infoBox(
                       method == 0
-                          ? '填写对方设备的 IP 或域名与 UDP 端口，例如 192.168.1.10:5502 或 [IPv6地址]:5502，不加 https://。同一局域网可直接使用局域网 IP；跨网络需要公网可达或端口映射。这里的公钥来自对方客户端，不是官网激活 Key。双方都需信任彼此的设备公钥。'
-                          : '双方接入同一灯塔后，输入对方设备公钥即可发起发现与 UDP 打洞。请先确认顶部显示“灯塔 · 发现可用”。双方仍需互相信任；某些网络会限制 UDP，灯塔不会自动成为流量中转。',
+                          ? c.tr(
+                              '先尝试输入的 IP 或域名与 UDP 端口。直连失败后，使用已信任的设备公钥通过灯塔发现，必要时尝试可用的受信设备中继。',
+                              'Enter the device IP or hostname with its UDP port. Gullix tries that address first, then uses the trusted public key for discovery and relay fallback.',
+                            )
+                          : c.tr(
+                              '输入对方设备公钥后，通过发现层跨灯塔查找并尝试直连或打洞，失败时尝试可用的受信设备中继。双方需先互相信任。',
+                              'Enter the other device’s public key. Gullix discovers the device across the lighthouse network, tries a direct connection, and falls back to an available trusted relay.',
+                            ),
                       Icons.info_outline,
                     ),
                   ],
@@ -365,7 +434,7 @@ extension _Dialogs on _GullixShellState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('取消'),
+              child: Text(c.tr('取消', 'Cancel')),
             ),
             TextButton(
               onPressed: () {
@@ -376,13 +445,13 @@ extension _Dialogs on _GullixShellState {
                   form.currentState!.validate();
                 }
               },
-              child: const Text('仅授权，等待对方'),
+              child: Text(c.tr('仅授权，等待对方', 'Trust only')),
             ),
             FilledButton(
               onPressed: () {
                 if (form.currentState!.validate()) Navigator.pop(ctx, 1);
               },
-              child: const Text('授权并连接'),
+              child: Text(c.tr('授权并连接', 'Trust and connect')),
             ),
           ],
         ),
@@ -397,16 +466,22 @@ extension _Dialogs on _GullixShellState {
           await c.gateway.trust(publicKey, note);
           if (result == 0) return;
           if (method == 0) {
-            await c.gateway.connectAddress(address);
+            await c.gateway.connectAddress(address, expectedKey: publicKey);
           } else {
             await c.gateway.connectKey(publicKey);
           }
         },
         success: result == 0
-            ? '已授权对方。请在对方设备添加本机公钥，然后发起连接'
+            ? c.tr(
+                '已授权对方。请在对方设备添加本机公钥，然后发起连接',
+                'Trust saved. Add this device’s key on the other device, then connect.',
+              )
             : method == 0
-            ? '连接请求已完成，请查看设备状态'
-            : '已发送公钥发现请求',
+            ? c.tr(
+                '连接请求已完成，请查看设备状态',
+                'Connection request completed. Check device status.',
+              )
+            : c.tr('已通过公钥建立连接', 'Connected by public key'),
       );
     }
     Future<void>.delayed(const Duration(milliseconds: 400), () {
@@ -434,37 +509,49 @@ extension _Dialogs on _GullixShellState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               statusPill(
-                d.online ? '已连接' : '离线',
+                d.online ? c.tr('已连接', 'Connected') : c.tr('离线', 'Offline'),
                 d.online ? green : const Color(0xFF98A2B4),
               ),
               const SizedBox(height: 20),
-              detailLine('设备地址', d.address),
-              detailLine('连接时间', d.since.isEmpty ? '暂无' : d.since),
-              detailLine('设备公钥', shortKey(d.key)),
+              detailLine(c.tr('设备地址', 'Device address'), d.address),
+              detailLine(
+                c.tr('连接时间', 'Connected at'),
+                d.since.isEmpty ? c.tr('暂无', 'None') : d.since,
+              ),
+              detailLine(c.tr('设备公钥', 'Device public key'), shortKey(d.key)),
               TextButton.icon(
-                onPressed: () => copy(d.key, '设备公钥'),
+                onPressed: () => copy(d.key, c.tr('设备公钥', 'Device public key')),
                 icon: const Icon(Icons.copy, size: 14),
-                label: const Text('复制完整公钥'),
+                label: Text(c.tr('复制完整公钥', 'Copy full public key')),
               ),
               const Divider(),
               const SizedBox(height: 12),
               Text(
-                '虚拟组网',
+                c.tr('虚拟组网', 'Virtual network'),
                 style: TextStyle(color: ink, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
               Text(
                 !c.snapshot.tunEnabled
-                    ? '请先在设置中开启 TUN 模式组网；双方都需开启'
+                    ? c.tr(
+                        '请先在设置中开启 TUN 模式组网；双方都需开启',
+                        'Enable TUN networking in Settings on both devices',
+                      )
                     : d.tun.isEmpty
-                    ? '已允许组网，等待双方就绪；当前尚未分配虚拟地址'
-                    : '虚拟地址：${d.tun}',
+                    ? c.tr(
+                        '已允许组网，等待双方就绪；当前尚未分配虚拟地址',
+                        'TUN is enabled. Waiting for both devices before assigning an address.',
+                      )
+                    : c.tr('虚拟地址：${d.tun}', 'Virtual address: ${d.tun}'),
                 style: const TextStyle(fontSize: 12),
               ),
               const SizedBox(height: 9),
-              const Text(
-                '虚拟网卡可用于需要 IP 直连的应用。Windows 需要管理员权限和 Wintun；开启后可能修改路由与 hosts。',
-                style: TextStyle(fontSize: 11, height: 1.8),
+              Text(
+                c.tr(
+                  '虚拟网卡可用于需要 IP 直连的应用。Windows 需要管理员权限和 Wintun；开启后可能修改路由与 hosts。',
+                  'The virtual adapter supports applications that connect by IP. Windows requires administrator access and Wintun. Enabling it may update routes and hosts.',
+                ),
+                style: const TextStyle(fontSize: 11, height: 1.8),
               ),
               const SizedBox(height: 15),
               OutlinedButton.icon(
@@ -472,18 +559,28 @@ extension _Dialogs on _GullixShellState {
                     ? () {
                         Navigator.pop(ctx);
                         confirmAction(
-                          '开启虚拟组网？',
-                          '此操作将请求创建虚拟网卡并修改本机网络配置。请先确认当前核心具有管理员权限，并安装 Wintun。',
+                          c.tr('开启虚拟组网？', 'Enable virtual networking?'),
+                          c.tr(
+                            '此操作将请求创建虚拟网卡并修改本机网络配置。请先确认当前核心具有管理员权限，并安装 Wintun。',
+                            'This creates a virtual adapter and updates local networking. Run the core as administrator and install Wintun first.',
+                          ),
                           () => c.gateway.deviceAction(
                             d.key.isEmpty ? d.name : d.key,
                             'tun',
                           ),
-                          '虚拟组网请求已完成',
+                          c.tr(
+                            '虚拟组网请求已完成',
+                            'Virtual network request completed',
+                          ),
                         );
                       }
                     : null,
                 icon: const Icon(Icons.lan_outlined, size: 17),
-                label: Text(d.tun.isEmpty ? '开启虚拟组网' : '虚拟组网已开启'),
+                label: Text(
+                  d.tun.isEmpty
+                      ? c.tr('开启虚拟组网', 'Enable virtual networking')
+                      : c.tr('虚拟组网已开启', 'Virtual networking enabled'),
+                ),
               ),
             ],
           ),
@@ -491,7 +588,7 @@ extension _Dialogs on _GullixShellState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
+            child: Text(c.tr('关闭', 'Close')),
           ),
           FilledButton(
             onPressed: d.online
@@ -500,7 +597,7 @@ extension _Dialogs on _GullixShellState {
                     accessService(initialDevice: d);
                   }
                 : null,
-            child: const Text('访问服务'),
+            child: Text(c.tr('访问服务', 'Access service')),
           ),
         ],
       ),
@@ -536,7 +633,7 @@ extension _Dialogs on _GullixShellState {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('发布本地服务'),
+          title: Text(c.tr('发布本地服务', 'Publish local service')),
           content: SizedBox(
             width: 460,
             child: Form(
@@ -545,15 +642,18 @@ extension _Dialogs on _GullixShellState {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   infoBox(
-                    '只向已连接、通过授权的设备提供服务。发布前请确保本地应用正在运行。',
+                    c.tr(
+                      '只向已连接、通过授权的设备提供服务。发布前请确保本地应用正在运行。',
+                      'Only connected and trusted devices can access this service. Start the local app before publishing.',
+                    ),
                     Icons.verified_user_outlined,
                   ),
                   const SizedBox(height: 18),
                   TextFormField(
                     controller: note,
-                    decoration: const InputDecoration(
-                      labelText: '服务备注',
-                      hintText: '例如：我的开发网站',
+                    decoration: InputDecoration(
+                      labelText: c.tr('服务备注', 'Service label'),
+                      hintText: c.tr('例如：我的开发网站', 'Example: Development site'),
                     ),
                   ),
                   const SizedBox(height: 15),
@@ -563,14 +663,16 @@ extension _Dialogs on _GullixShellState {
                         flex: 2,
                         child: TextFormField(
                           controller: ip,
-                          decoration: const InputDecoration(labelText: '服务 IP'),
+                          decoration: InputDecoration(
+                            labelText: c.tr('服务 IP', 'Service IP'),
+                          ),
                           validator: (s) =>
                               s == null ||
                                   !RegExp(
                                     r'^(\d{1,3}\.){3}\d{1,3}$',
                                   ).hasMatch(s) ||
                                   s.split('.').any((p) => int.parse(p) > 255)
-                              ? '请输入 IPv4 地址'
+                              ? c.tr('请输入 IPv4 地址', 'Enter an IPv4 address')
                               : null,
                         ),
                       ),
@@ -578,8 +680,8 @@ extension _Dialogs on _GullixShellState {
                       Expanded(
                         child: TextFormField(
                           controller: port,
-                          decoration: const InputDecoration(
-                            labelText: '端口',
+                          decoration: InputDecoration(
+                            labelText: c.tr('端口', 'Port'),
                             hintText: '3000',
                           ),
                           keyboardType: TextInputType.number,
@@ -605,13 +707,13 @@ extension _Dialogs on _GullixShellState {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(c.tr('取消', 'Cancel')),
             ),
             FilledButton(
               onPressed: () {
                 if (form.currentState!.validate()) Navigator.pop(ctx, true);
               },
-              child: const Text('发布服务'),
+              child: Text(c.tr('发布服务', 'Publish service')),
             ),
           ],
         ),
@@ -620,7 +722,7 @@ extension _Dialogs on _GullixShellState {
     if (yes == true) {
       await perform(
         () => c.gateway.publish(ip.text, protocol, port.text, note.text),
-        success: '本地服务已发布',
+        success: c.tr('本地服务已发布', 'Local service published'),
       );
     }
     Future<void>.delayed(const Duration(milliseconds: 400), () {
@@ -633,7 +735,12 @@ extension _Dialogs on _GullixShellState {
   Future<void> accessService({Device? initialDevice}) async {
     final devices = c.snapshot.devices.where((d) => d.online).toList();
     if (devices.isEmpty) {
-      toast('先连接一台设备，再访问它发布的服务');
+      toast(
+        c.tr(
+          '先连接一台设备，再访问它发布的服务',
+          'Connect a device to access its published services',
+        ),
+      );
       return;
     }
     var selected = initialDevice ?? devices.first;
@@ -684,7 +791,7 @@ extension _Dialogs on _GullixShellState {
             );
           }
           return AlertDialog(
-            title: const Text('访问远端服务'),
+            title: Text(c.tr('访问远端服务', 'Access remote service')),
             content: SizedBox(
               width: 490,
               child: Form(
@@ -695,7 +802,9 @@ extension _Dialogs on _GullixShellState {
                   children: [
                     DropdownButtonFormField<String>(
                       initialValue: selected.key,
-                      decoration: const InputDecoration(labelText: '选择设备'),
+                      decoration: InputDecoration(
+                        labelText: c.tr('选择设备', 'Choose device'),
+                      ),
                       items: [
                         for (final d in devices)
                           DropdownMenuItem(value: d.key, child: Text(d.name)),
@@ -717,9 +826,14 @@ extension _Dialogs on _GullixShellState {
                         style: const TextStyle(color: Colors.red),
                       ),
                     if (!fetching && remoteError == null && services.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.all(14),
-                        child: Text('这台设备还没有发布服务'),
+                        child: Text(
+                          c.tr(
+                            '这台设备还没有发布服务',
+                            'This device has no published services',
+                          ),
+                        ),
                       ),
                     if (!fetching && services.isNotEmpty) ...[
                       DropdownButtonFormField<String>(
@@ -728,7 +842,9 @@ extension _Dialogs on _GullixShellState {
                         ),
                         initialValue: chosen?.name,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: '选择服务'),
+                        decoration: InputDecoration(
+                          labelText: c.tr('选择服务', 'Choose service'),
+                        ),
                         items: [
                           for (final s in services)
                             DropdownMenuItem(
@@ -747,17 +863,25 @@ extension _Dialogs on _GullixShellState {
                       const SizedBox(height: 18),
                       TextFormField(
                         controller: addr,
-                        decoration: const InputDecoration(labelText: '映射到本机地址'),
+                        decoration: InputDecoration(
+                          labelText: c.tr('映射到本机地址', 'Map to local address'),
+                        ),
                         validator: (s) {
                           if (s == null || !s.startsWith('127.0.0.1:')) {
-                            return '请使用 127.0.0.1:端口，避免暴露本机服务';
+                            return c.tr(
+                              '请使用 127.0.0.1:端口，避免暴露本机服务',
+                              'Use 127.0.0.1:port to keep the service local',
+                            );
                           }
                           return validAddress(s);
                         },
                       ),
                       const SizedBox(height: 14),
-                      const Text(
-                        '端口映射建立后，你可以通过这个本地地址访问对方的服务。请使用未被占用的端口。',
+                      Text(
+                        c.tr(
+                          '端口映射建立后，你可以通过这个本地地址访问对方的服务。请使用未被占用的端口。',
+                          'Choose an unused port. After mapping it, use this local address to access the remote service.',
+                        ),
                         style: TextStyle(fontSize: 11, height: 1.7),
                       ),
                     ],
@@ -768,7 +892,7 @@ extension _Dialogs on _GullixShellState {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消'),
+                child: Text(c.tr('取消', 'Cancel')),
               ),
               FilledButton(
                 onPressed: fetching || chosen == null
@@ -778,7 +902,7 @@ extension _Dialogs on _GullixShellState {
                           Navigator.pop(ctx, true);
                         }
                       },
-                child: const Text('开始访问'),
+                child: Text(c.tr('开始访问', 'Connect to service')),
               ),
             ],
           );
@@ -792,7 +916,7 @@ extension _Dialogs on _GullixShellState {
           chosen!.name,
           addr.text,
         ),
-        success: '服务映射已建立',
+        success: c.tr('服务映射已建立', 'Service forwarding established'),
       );
     }
     Future<void>.delayed(const Duration(milliseconds: 400), addr.dispose);
@@ -802,104 +926,77 @@ extension _Dialogs on _GullixShellState {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('服务访问详情'),
+        title: Text(c.tr('服务访问详情', 'Service details')),
         content: SizedBox(
           width: 460,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              detailLine('服务', serviceLabel(s.name)),
-              detailLine('设备', s.device),
-              detailLine('协议', s.protocol.toUpperCase()),
-              detailLine('本机地址', s.local),
-              detailLine('远端地址', s.remote),
+              detailLine(c.tr('服务', 'Services'), serviceLabel(s.name)),
+              detailLine(c.tr('设备', 'Devices'), s.device),
+              detailLine(c.tr('协议', 'Protocol'), s.protocol.toUpperCase()),
+              detailLine(c.tr('本机地址', 'Local address'), s.local),
+              detailLine(c.tr('远端地址', 'Remote address'), s.remote),
               const SizedBox(height: 12),
-              infoBox('请使用适合该服务的应用访问，例如浏览器、SSH 或游戏客户端。', Icons.info_outline),
+              infoBox(
+                c.tr(
+                  '请使用适合该服务的应用访问，例如浏览器、SSH 或游戏客户端。',
+                  'Open the address in an appropriate application, such as a browser, SSH, or a game client.',
+                ),
+                Icons.info_outline,
+              ),
             ],
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () => copy(s.local, '本机访问地址'),
-            child: const Text('复制地址'),
+            onPressed: () =>
+                copy(s.local, c.tr('本机访问地址', 'Local access address')),
+            child: Text(c.tr('复制地址', 'Copy address')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
+            child: Text(c.tr('关闭', 'Close')),
           ),
         ],
       ),
     );
   }
 
-  Future<void> showTopology() async {
-    final future = c.gateway.topology();
-    await showDialog<void>(
+  Future<void> showTopology() => showDialog<void>(
+    context: context,
+    builder: (_) => _NetworkMap(controller: c),
+  );
+
+  Future<void> checkForUpdates() async {
+    final result = await showDialog<ReleaseInfo>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('网络地图'),
-        content: SizedBox(
-          width: 490,
-          height: 340,
-          child: FutureBuilder<NetworkTopology>(
-            future: future,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return const Text('读取网络地图失败，请检查本地核心连接后重试。');
-              }
-              final graph = snapshot.data;
-              if (graph == null) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              String label(String key) => key == c.snapshot.publicKey
-                  ? '本机'
-                  : c.snapshot.devices
-                            .where((d) => d.key == key)
-                            .firstOrNull
-                            ?.name ??
-                        shortKey(key);
-              final edges = <Widget>[
-                if (graph.partial)
-                  const ListTile(title: Text('部分节点未响应或达到查询上限')),
-                for (final row in graph.peers.entries)
-                  for (final peer in row.value)
-                    ListTile(
-                      title: Text('${label(row.key)} → ${label(peer)}'),
-                      subtitle: Text(
-                        graph.relays[row.key]?[peer] != null
-                            ? '经 ${label(graph.relays[row.key]![peer]!)} 中继'
-                            : '直连',
-                      ),
-                    ),
-              ];
-              return edges.isEmpty
-                  ? const Center(child: Text('暂无线上的设备连接'))
-                  : ListView(children: edges);
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
+      builder: (ctx) => _UpdateCheck(english: c.english),
     );
+    if (result != null) await openWebAddress(ReleaseInfo.download.toString());
   }
 
   Future<void> toggleTun(bool enabled) async {
     if (enabled) {
       await confirmAction(
-        '开启 TUN 模式组网？',
-        '双方必须先互相信任、建立设备连接，并在各自设置中开启 TUN。Windows 核心需要管理员权限和 Wintun。开启后系统自动协商虚拟网卡、路由及本地解析；开关打开不代表虚拟网络已建立，请以设备详情中的虚拟地址为准。',
+        c.tr('开启 TUN 模式组网？', 'Enable TUN networking?'),
+        c.tr(
+          '双方必须先互相信任、建立设备连接，并在各自设置中开启 TUN。Windows 核心需要管理员权限和 Wintun。开启后系统自动协商虚拟网卡、路由及本地解析；开关打开不代表虚拟网络已建立，请以设备详情中的虚拟地址为准。',
+          'Both devices must trust each other, connect, and enable TUN. Windows requires administrator privileges and Wintun. Check the virtual address in device details once negotiation completes.',
+        ),
         () => c.gateway.setTunEnabled(true),
-        '已允许 TUN 组网，双方就绪后自动协商',
+        c.tr(
+          '已允许 TUN 组网，双方就绪后自动协商',
+          'TUN enabled. Negotiation begins when both devices are ready.',
+        ),
       );
     } else {
       await perform(
         () => c.gateway.setTunEnabled(false),
-        success: '已关闭 TUN 组网；设备连接和普通服务转发继续保持',
+        success: c.tr(
+          '已关闭 TUN 组网；设备连接和普通服务转发继续保持',
+          'TUN disabled. Device connections and service forwarding remain active.',
+        ),
       );
     }
   }
@@ -910,7 +1007,7 @@ extension _Dialogs on _GullixShellState {
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('添加信任节点'),
+        title: Text(c.tr('添加信任节点', 'Add trusted node')),
         content: SizedBox(
           width: 500,
           child: SingleChildScrollView(
@@ -920,50 +1017,81 @@ extension _Dialogs on _GullixShellState {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '第 1 步：在这里保存对方的完整设备公钥。\n第 2 步：把你的公钥交给对方，让对方也添加信任。\n第 3 步：双方完成后，再通过公钥发现或地址连接。',
+                  Text(
+                    c.tr(
+                      '第 1 步：在这里保存对方的完整设备公钥。\n第 2 步：把你的公钥交给对方，让对方也添加信任。\n第 3 步：双方完成后，再通过公钥发现或地址连接。',
+                      'Save the other device’s full public key here. Share your key so the other device can trust it. Once both devices trust each other, connect by public key or address.',
+                    ),
                     style: TextStyle(fontSize: 12, height: 1.8),
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: key,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: '对方设备公钥',
-                      hintText: '64 位十六进制公钥，非 GX1 激活 Key',
+                    decoration: InputDecoration(
+                      labelText: c.tr('对方设备公钥', 'Peer public key'),
+                      hintText: c.tr(
+                        '64 位十六进制公钥，非 GX1 激活 Key',
+                        '64 hexadecimal characters. Use the device key, not the GX1 activation key.',
+                      ),
                     ),
                     validator: (v) {
                       final k = (v ?? '').trim().toLowerCase();
                       if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(k)) {
-                        return '请输入完整的 64 位设备公钥';
+                        return c.tr(
+                          '请输入完整的 64 位设备公钥',
+                          'Enter the full 64-character device public key',
+                        );
                       }
-                      if (k == c.snapshot.publicKey) return '请添加对方的公钥，不能添加本机';
+                      if (k == c.snapshot.publicKey) {
+                        return c.tr(
+                          '请添加对方的公钥，不能添加本机',
+                          'Enter the other device’s public key',
+                        );
+                      }
                       return null;
                     },
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: label,
-                    decoration: const InputDecoration(
-                      labelText: '节点备注（可选）',
-                      hintText: '例如：panda 的笔记本',
+                    decoration: InputDecoration(
+                      labelText: c.tr('节点备注（可选）', 'Node label (optional)'),
+                      hintText: c.tr(
+                        '例如：panda 的笔记本',
+                        'Example: Panda’s laptop',
+                      ),
                     ),
                     validator: (v) =>
                         RegExp(r'[\r\n\x00=]').hasMatch(v ?? '') ||
                             (v ?? '').startsWith('@lighthouse:')
-                        ? '备注包含无效或保留内容'
+                        ? c.tr(
+                            '备注包含无效或保留内容',
+                            'Label contains invalid or reserved text',
+                          )
                         : null,
                   ),
                   const SizedBox(height: 12),
                   TextButton.icon(
                     onPressed: c.snapshot.publicKey.isEmpty
                         ? null
-                        : () => copy(c.snapshot.publicKey, '本机公钥，请交给对方添加信任'),
+                        : () => copy(
+                            c.snapshot.publicKey,
+                            c.tr(
+                              '本机公钥，请交给对方添加信任',
+                              'Share this device’s public key with the other device',
+                            ),
+                          ),
                     icon: const Icon(Icons.copy, size: 16),
-                    label: const Text('复制本机公钥给对方'),
+                    label: Text(
+                      c.tr('复制本机公钥给对方', 'Copy this device’s public key'),
+                    ),
                   ),
-                  const Text(
-                    '这里只保存本机信任，不会自动连接，也不能替对方授权。',
+                  Text(
+                    c.tr(
+                      '这里只保存本机信任，不会自动连接，也不能替对方授权。',
+                      'This saves trust on this device only. The other device must also add your key.',
+                    ),
                     style: TextStyle(fontSize: 12, height: 1.7),
                   ),
                 ],
@@ -974,13 +1102,13 @@ extension _Dialogs on _GullixShellState {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
+            child: Text(c.tr('取消', 'Cancel')),
           ),
           FilledButton(
             onPressed: () {
               if (form.currentState!.validate()) Navigator.pop(ctx, true);
             },
-            child: const Text('添加信任'),
+            child: Text(c.tr('添加信任', 'Add trust')),
           ),
         ],
       ),
@@ -988,7 +1116,10 @@ extension _Dialogs on _GullixShellState {
     if (result == true) {
       await perform(
         () => c.gateway.trust(key.text.trim().toLowerCase(), label.text.trim()),
-        success: '已添加本机信任。请让对方也添加你的公钥，然后再连接',
+        success: c.tr(
+          '已添加本机信任。请让对方也添加你的公钥，然后再连接',
+          'Trust saved. Ask the other device to add your key before connecting.',
+        ),
       );
     }
     Future<void>.delayed(const Duration(milliseconds: 400), () {
@@ -1001,7 +1132,7 @@ extension _Dialogs on _GullixShellState {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('信任的设备'),
+        title: Text(c.tr('信任的设备', 'Trusted devices')),
         content: SizedBox(
           width: 550,
           height: 300,
@@ -1011,14 +1142,19 @@ extension _Dialogs on _GullixShellState {
               children: [
                 if (c.snapshot.trustedDevices.isEmpty)
                   empty(
-                    '尚未添加信任设备',
-                    '先添加对方公钥，再让对方添加本机公钥；双方完成信任后才能通信。',
+                    c.tr('尚未添加信任设备', 'No trusted devices'),
+                    c.tr(
+                      '先添加对方公钥，再让对方添加本机公钥；双方完成信任后才能通信。',
+                      'Add the other device’s key and ask its owner to add yours before connecting.',
+                    ),
                     Icons.verified_user_outlined,
                   ),
                 for (final entry in c.snapshot.trustedDevices.entries)
                   ListTile(
                     title: Text(
-                      entry.value.isEmpty ? '未命名设备' : entry.value,
+                      entry.value.isEmpty
+                          ? c.tr('未命名设备', 'Unnamed device')
+                          : entry.value,
                       style: const TextStyle(fontSize: 13),
                     ),
                     subtitle: Text(
@@ -1026,15 +1162,21 @@ extension _Dialogs on _GullixShellState {
                       style: const TextStyle(fontSize: 11),
                     ),
                     trailing: IconButton(
-                      tooltip: '撤销信任',
+                      tooltip: c.tr('撤销信任', 'Revoke trust'),
                       onPressed: c.busy
                           ? null
                           : () => confirmAction(
-                              '撤销此设备的信任？',
-                              '之后的新连接将被拒绝。已有连接请在设备页手动断开。',
+                              c.tr(
+                                '撤销此设备的信任？',
+                                'Revoke trust for this device?',
+                              ),
+                              c.tr(
+                                '之后的新连接将被拒绝。已有连接请在设备页手动断开。',
+                                'New connections will be rejected. Disconnect existing connections in Devices.',
+                              ),
                               () =>
                                   c.gateway.trust(entry.key, '', remove: true),
-                              '已撤销设备信任',
+                              c.tr('已撤销设备信任', 'Device trust revoked'),
                             ),
                       icon: const Icon(Icons.delete_outline, size: 19),
                     ),
@@ -1047,11 +1189,11 @@ extension _Dialogs on _GullixShellState {
           FilledButton.icon(
             onPressed: c.connected && !c.busy ? addTrustedNode : null,
             icon: const Icon(Icons.add, size: 16),
-            label: const Text('添加信任节点'),
+            label: Text(c.tr('添加信任节点', 'Add trusted node')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('关闭'),
+            child: Text(c.tr('关闭', 'Close')),
           ),
         ],
       ),

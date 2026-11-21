@@ -1,4 +1,4 @@
-param([string]$Flutter = 'flutter', [string]$Go = 'go', [string]$InstallerCompiler = '', [switch]$BundleOnly, [ValidateSet('amd64','arm64')][string]$Architecture = 'amd64')
+param([string]$Flutter = 'flutter', [string]$Go = 'go', [string]$InstallerCompiler = '', [switch]$BundleOnly, [switch]$Offline, [ValidateSet('amd64','arm64')][string]$Architecture = 'amd64')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $flutterCommand = Get-Command $Flutter -ErrorAction SilentlyContinue
@@ -15,14 +15,15 @@ if ($hostArchitecture -ne $expectedHost) { throw "Flutter Windows release must r
 & (Join-Path $PSScriptRoot 'build-core.ps1') -Go $Go -Architecture $Architecture
 Push-Location $projectRoot
 try {
-  & $Flutter pub get
+  [string[]]$pubOptions = if ($Offline) { '--offline' } else { @() }
+  & $Flutter pub get @pubOptions
   if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed' }
   # Analyze through Dart directly to avoid depending on the Flutter LSP transport.
   & $dart analyze --fatal-infos
   if ($LASTEXITCODE -ne 0) { throw 'Analysis failed' }
   & $Flutter test --no-pub
   if ($LASTEXITCODE -ne 0) { throw 'Flutter tests failed' }
-  & $Flutter build windows --release --no-pub
+  & $Flutter build windows --release --no-pub "--dart-define=GULLIX_VERSION=$version"
   if ($LASTEXITCODE -ne 0) { throw 'Native Windows build failed; check flutter doctor -v and Visual Studio C++ workload' }
   $bundle = Join-Path $projectRoot "build\windows\$flutterArch\runner\Release"
   $runtime = Join-Path $bundle 'runtime'

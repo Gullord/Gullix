@@ -63,7 +63,7 @@ func (m *NatInfoManager) startNetworkDiagnostics(config NetworkConfig) {
 	}
 	m.setNetworkDiagnostic(NetworkDiagnostic{State: "checking", Server: server, Mapping: "unknown", Filtering: "unknown"})
 	go func() {
-		ticker := time.NewTicker(10 * time.Minute)
+		ticker := time.NewTicker(2 * time.Minute)
 		defer ticker.Stop()
 		for {
 			result, _ := DetectNetwork(m.Ctx, server)

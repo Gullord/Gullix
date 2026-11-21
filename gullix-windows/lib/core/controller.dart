@@ -29,7 +29,16 @@ class AppController extends ChangeNotifier {
   final List<double> history = List.filled(45, 0, growable: true);
   final List<Activity> activities = [];
   final Set<String> favorites = {};
-  String theme = 'light';
+  String theme = 'light', language = 'zh';
+  bool get english => language == 'en';
+  List<PeerHistory> connections = const [];
+  String tr(String chinese, String english) => this.english ? english : chinese;
+  Future<void> setLanguage(String value) async {
+    language = value == 'en' ? 'en' : 'zh';
+    notifyListeners();
+    await _prefs?.setString('language', language);
+  }
+
   bool closeToTray = true, autoStart = false;
   SharedPreferences? _prefs;
   Timer? _poll;
@@ -39,6 +48,7 @@ class AppController extends ChangeNotifier {
     try {
       _prefs = await SharedPreferences.getInstance();
       theme = _prefs!.getString('theme') ?? 'light';
+      language = _prefs!.getString('language') == 'en' ? 'en' : 'zh';
       closeToTray = _prefs!.getBool('closeToTray') ?? true;
       autoStart = _prefs!.getBool('autoStart') ?? false;
       favorites.addAll(_prefs!.getStringList('favorites') ?? []);
@@ -69,6 +79,11 @@ class AppController extends ChangeNotifier {
     try {
       final next = await gateway.refresh();
       snapshot = next;
+      try {
+        connections = await gateway.connectionHistory(next);
+      } on Exception {
+        connections = const [];
+      }
       final was = connected;
       connected = true;
       error = null;

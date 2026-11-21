@@ -28,9 +28,11 @@ class GullixApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, child) => MaterialApp(
-      title: 'Gullix · 连接你的每一处',
+      title: 'Gullix',
       debugShowCheckedModeBanner: false,
-      locale: const Locale('zh', 'CN'),
+      locale: controller.english
+          ? const Locale('en')
+          : const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: makeTheme(Brightness.light),

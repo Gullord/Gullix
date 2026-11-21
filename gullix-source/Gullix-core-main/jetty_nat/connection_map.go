@@ -14,7 +14,7 @@ import (
 
 const (
 	connectionMapTimeout         = 4 * time.Second
-	connectionMapMaxHops  uint32 = 4
+	connectionMapMaxHops  uint32 = 5
 	connectionMapMaxNodes uint32 = 64
 )
 
@@ -25,6 +25,11 @@ type connectionMapPeer struct {
 
 func (m *NatInfoManager) connectionMapSnapshot() (*jetty_grpc.List, []connectionMapPeer) {
 	row := &jetty_grpc.List{}
+	diagnostic := m.GetNetworkDiagnostic()
+	if !diagnostic.CheckedAt.IsZero() {
+		row.NatMapping, row.NatFiltering, row.NatCheckedAt = diagnostic.Mapping, diagnostic.Filtering, diagnostic.CheckedAt.Unix()
+		row.NatState = diagnostic.State
+	}
 	var neighbors []connectionMapPeer
 	for _, peer := range m.GetAllConnections() {
 		if peer == nil {
@@ -84,7 +89,7 @@ func (m *NatInfoManager) getConnectionMap(ctx context.Context, req *jetty_grpc.G
 	key := m.Config.Key.PublicKey
 	row, neighbors := m.connectionMapSnapshot()
 	result := &jetty_grpc.GetConnectionMapRespown{Map: map[string]*jetty_grpc.List{key: row}}
-	hops, budget := uint32(2), uint32(32)
+	hops, budget := connectionMapMaxHops, connectionMapMaxNodes
 	if req != nil && req.RemainingHops != nil {
 		hops = min(req.GetRemainingHops(), connectionMapMaxHops)
 	}
@@ -163,6 +168,9 @@ func (m *NatInfoManager) LocalTopology(ctx context.Context) (*core_grpc.LocalTop
 	out := &core_grpc.LocalTopology{Partial: view.Partial, Nodes: make(map[string]*core_grpc.TopologyLinks, len(view.Map))}
 	for key, links := range view.Map {
 		out.Nodes[key] = &core_grpc.TopologyLinks{Peers: links.List, Relay: links.Relay}
+		if links.NatCheckedAt > 0 {
+			out.Nodes[key].Diagnostic = &core_grpc.NetworkDiagnosticDTO{State: links.NatState, Mapping: links.NatMapping, Filtering: links.NatFiltering, CheckedAt: time.Unix(links.NatCheckedAt, 0).UTC().Format(time.RFC3339)}
+		}
 	}
 	return out, nil
 }

@@ -7,6 +7,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // connectTarget 分派已验证的连接目标，公钥发现失败时尝试自动中继。
@@ -93,4 +94,56 @@ func (m *NatInfoManager) Connect(ctx context.Context, target string) error {
 	}, func(ctx context.Context, key string) error {
 		return m.autoRelayConnect(ctx, key, probeRelay, m.connectAutoRelay)
 	})
+}
+
+// Address mode dials the specified endpoint first and pins the intended identity.
+// Never relay to an IP alone: relay and discovery require an authenticated key.
+func (m *NatInfoManager) ConnectAddressWithFallback(ctx context.Context, address, key string) error {
+	if m == nil || m.Ctx == nil || m.Config == nil || ctx == nil {
+		return errors.New("连接管理器未初始化或缺少 context")
+	}
+	ctx, cancelConnection := context.WithCancel(ctx)
+	defer cancelConnection()
+	stop := context.AfterFunc(m.Ctx, cancelConnection)
+	defer stop()
+	if err := m.Ctx.Err(); err != nil {
+		return err
+	}
+	if !isAutoConnPubKey(key) || key == m.Config.Key.PublicKey || !m.Config.IsKeyAllowed(key) || m.Config.IsDiscoveryPeer(key) || isAutoConnPubKey(address) {
+		return errors.New("地址连接需要已授权的目标设备公钥")
+	}
+	attempt, cancel := context.WithTimeout(ctx, 6*time.Second)
+	if err := validateAutoConnAddr(address); err != nil {
+		cancel()
+		return err
+	}
+	err := connectTarget(attempt, address, func(ctx context.Context, addr net.Addr) error {
+		for _, peer := range m.GetAllConnections() {
+			if !m.currentOnlinePeer(peer) {
+				continue
+			}
+			peer.mu.Lock()
+			known, _ := peer.Addr.(*net.UDPAddr)
+			existingKey, relayed := peer.PublicKey, peer.isRelay
+			peer.mu.Unlock()
+			if relayed || !sameEndpoint(known, addr.(*net.UDPAddr)) {
+				continue
+			}
+			if existingKey == key {
+				return nil
+			}
+			// Redialing a known wrong peer would replace its live session remotely.
+			return errors.New("地址属于另一台已连接的设备")
+		}
+		_, err := m.dialPeer(ctx, addr, nil, key)
+		return err
+	}, nil, nil)
+	cancel()
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return m.Connect(ctx, key)
 }

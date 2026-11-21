@@ -11,6 +11,11 @@ import (
 )
 
 func TestTrustedDeviceRelayFallback(t *testing.T) {
+	t.Run("public_key", func(t *testing.T) { testTrustedDeviceRelayFallback(t, false) })
+	t.Run("pinned_address", func(t *testing.T) { testTrustedDeviceRelayFallback(t, true) })
+}
+
+func testTrustedDeviceRelayFallback(t *testing.T, addressMode bool) {
 	binary := os.Getenv("GULLIX_TEST_BINARY")
 	if binary == "" {
 		t.Skip("set GULLIX_TEST_BINARY for process integration")
@@ -32,7 +37,12 @@ func TestTrustedDeviceRelayFallback(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(source.ctx, 25*time.Second)
 	defer cancel()
-	r, err := source.api.Connect(ctx, &pb.ConnectRequest{Target: target.pub})
+	request := &pb.ConnectRequest{Target: target.pub}
+	if addressMode {
+		// Answering at the entered IP does not authorize the wrong device.
+		request = &pb.ConnectRequest{Target: relay.udp, ExpectedPeerKey: target.pub}
+	}
+	r, err := source.api.Connect(ctx, request)
 	must(t, r, err)
 	graph, err := source.api.GetLocalTopology(ctx, &pb.NullRequest{})
 	if err != nil || graph.GetNodes()[source.pub].GetRelay()[target.pub] != relay.pub {

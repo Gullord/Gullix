@@ -127,7 +127,7 @@ class DemoGateway implements CoreGateway {
   }
 
   @override
-  Future<void> connectAddress(String address) async {
+  Future<void> connectAddress(String address, {String? expectedKey}) async {
     _devices.add(
       Device(
         name: '新设备 ${_devices.length + 1}',
@@ -225,6 +225,12 @@ class DemoGateway implements CoreGateway {
 
   @override
   Future<void> setPreferIPv6(bool enabled) async => _preferIPv6 = enabled;
+
+  @override
+  Future<List<PeerHistory>> connectionHistory(CoreSnapshot snapshot) async => [
+    for (final device in snapshot.devices.where((device) => device.online))
+      PeerHistory(device.key, device.name, DateTime.now()),
+  ];
 
   @override
   Future<NetworkTopology> topology() async =>

@@ -456,24 +456,23 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   }
 
   @override
-  Future<void> connectAddress(String address) async {
-    _check(await api.directConnect(rpc.DirectConnectRequest(addr: address)));
-  }
+  Future<void> connectAddress(String address, {String? expectedKey}) =>
+      _connectTarget(address, expectedKey: expectedKey);
 
   @override
-  Future<void> connectKey(String key) async {
+  Future<void> connectKey(String key) => _connectTarget(key);
+
+  Future<void> _connectTarget(String target, {String? expectedKey}) async {
     try {
       _check(
         await api.connect(
-          rpc.ConnectRequest(target: key),
-          options: CallOptions(timeout: const Duration(seconds: 48)),
+          rpc.ConnectRequest(target: target, expectedPeerKey: expectedKey),
+          options: CallOptions(timeout: const Duration(seconds: 55)),
         ),
       );
     } on GrpcError catch (e) {
       if (e.code != StatusCode.unimplemented) rethrow;
-      _check(
-        await api.toPubKeyConnect(rpc.ToPubKeyConnectRequest(pubKey: key)),
-      );
+      throw StateError('本地核心版本过旧，请退出旧客户端并安装新版 Gullix。');
     }
   }
 
@@ -491,7 +490,10 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     final request = rpc.GetInfoByNameRequest(name: name);
     final response = switch (action) {
       'disconnect' => await api.disconnectInfoByName(request),
-      'reconnect' => await api.reconnectInfoByName(request),
+      'reconnect' => await api.connect(
+        rpc.ConnectRequest(target: name),
+        options: CallOptions(timeout: const Duration(seconds: 55)),
+      ),
       'remove' => await api.removeInfoByName(request),
       'tun' => await api.startTunMode(request),
       _ => throw StateError('未知设备操作'),
@@ -585,6 +587,58 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   }
 
   @override
+  Future<List<PeerHistory>> connectionHistory(CoreSnapshot snapshot) async {
+    if (snapshot.publicKey.isEmpty) return [];
+    final history = File('$_directory/tmp/jetty_nat_history.jsonl');
+    if (!await history.exists()) return [];
+    final file = await history.open();
+    try {
+      final length = await file.length();
+      const maxBytes = 256 * 1024;
+      final offset = length > maxBytes ? length - maxBytes : 0;
+      await file.setPosition(offset);
+      final lines = const LineSplitter().convert(
+        utf8.decode(await file.read(length - offset), allowMalformed: true),
+      );
+      final seen = <String>{
+        snapshot.publicKey,
+        ...snapshot.lighthouses.map((site) => site.publicKey),
+      };
+      final trusted = snapshot.trustedDevices;
+      final entries = <PeerHistory>[];
+      for (final line
+          in (offset > 0 ? lines.skip(1).toList() : lines).reversed) {
+        Object? value;
+        try {
+          value = jsonDecode(line);
+        } on FormatException {
+          continue;
+        }
+        if (value is! Map || value['status'] != 'Online') continue;
+        final key = value['public_key'];
+        final date = value['connect_time'];
+        if (key is! String || date is! String || !trusted.containsKey(key)) {
+          continue;
+        }
+        final time = DateTime.tryParse(date);
+        if (time == null || !seen.add(key)) continue;
+        final name = value['node_id'];
+        entries.add(
+          PeerHistory(
+            key,
+            name is String && name.isNotEmpty ? name : key,
+            time,
+          ),
+        );
+        if (entries.length == 100) break;
+      }
+      return entries;
+    } finally {
+      await file.close();
+    }
+  }
+
+  @override
   Future<NetworkTopology> topology() async {
     final result = await api.getLocalTopology(
       rpc.NullRequest(),
@@ -594,6 +648,16 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       result.nodes.map((key, value) => MapEntry(key, List.of(value.peers))),
       result.nodes.map((key, value) => MapEntry(key, Map.of(value.relay))),
       result.partial,
+      nat: {
+        for (final entry in result.nodes.entries)
+          if (entry.value.hasDiagnostic())
+            entry.key: NatObservation(
+              entry.value.diagnostic.state,
+              entry.value.diagnostic.mapping,
+              entry.value.diagnostic.filtering,
+              DateTime.tryParse(entry.value.diagnostic.checkedAt),
+            ),
+      },
     );
   }
 

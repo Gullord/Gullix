@@ -1459,6 +1459,10 @@ func (x *GetConnectionMapRequest) GetVisited() []string {
 
 type List struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	NatMapping    string                 `protobuf:"bytes,5,opt,name=nat_mapping,json=natMapping,proto3" json:"nat_mapping,omitempty"`
+	NatFiltering  string                 `protobuf:"bytes,6,opt,name=nat_filtering,json=natFiltering,proto3" json:"nat_filtering,omitempty"`
+	NatCheckedAt  int64                  `protobuf:"varint,7,opt,name=nat_checked_at,json=natCheckedAt,proto3" json:"nat_checked_at,omitempty"`
+	NatState      string                 `protobuf:"bytes,8,opt,name=nat_state,json=natState,proto3" json:"nat_state,omitempty"`
 	List          []string               `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
 	Relay         map[string]string      `protobuf:"bytes,2,rep,name=relay,proto3" json:"relay,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	RelayedPeers  []string               `protobuf:"bytes,3,rep,name=relayed_peers,json=relayedPeers,proto3" json:"relayed_peers,omitempty"`
@@ -1495,6 +1499,34 @@ func (x *List) ProtoReflect() protoreflect.Message {
 // Deprecated: Use List.ProtoReflect.Descriptor instead.
 func (*List) Descriptor() ([]byte, []int) {
 	return file_jetty_grpc_jetty_grpc_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *List) GetNatMapping() string {
+	if x != nil {
+		return x.NatMapping
+	}
+	return ""
+}
+
+func (x *List) GetNatFiltering() string {
+	if x != nil {
+		return x.NatFiltering
+	}
+	return ""
+}
+
+func (x *List) GetNatCheckedAt() int64 {
+	if x != nil {
+		return x.NatCheckedAt
+	}
+	return 0
+}
+
+func (x *List) GetNatState() string {
+	if x != nil {
+		return x.NatState
+	}
+	return ""
 }
 
 func (x *List) GetList() []string {
@@ -2006,8 +2038,13 @@ const file_jetty_grpc_jetty_grpc_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12$\n" +
 	"\x05value\x18\x02 \x01(\v2\x0e.JettyNat.listR\x05value:\x028\x01B\x11\n" +
 	"\x0f_remaining_hopsB\x0e\n" +
-	"\f_node_budget\"\xe9\x01\n" +
-	"\x04list\x12\x12\n" +
+	"\f_node_budget\"\xf2\x02\n" +
+	"\x04list\x12\x1f\n" +
+	"\vnat_mapping\x18\x05 \x01(\tR\n" +
+	"natMapping\x12#\n" +
+	"\rnat_filtering\x18\x06 \x01(\tR\fnatFiltering\x12$\n" +
+	"\x0enat_checked_at\x18\a \x01(\x03R\fnatCheckedAt\x12\x1b\n" +
+	"\tnat_state\x18\b \x01(\tR\bnatState\x12\x12\n" +
 	"\x04list\x18\x01 \x03(\tR\x04list\x12/\n" +
 	"\x05relay\x18\x02 \x03(\v2\x19.JettyNat.list.RelayEntryR\x05relay\x12#\n" +
 	"\rrelayed_peers\x18\x03 \x03(\tR\frelayedPeers\x12=\n" +

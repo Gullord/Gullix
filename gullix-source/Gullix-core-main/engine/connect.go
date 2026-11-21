@@ -14,6 +14,8 @@ func (s *CoreGrpcServer) Connect(ctx context.Context, request *core_grpc.Connect
 	var err error
 	if request.GetDiscoveryPublicKey() != "" {
 		err = s.coreMgr.ConnectLighthouse(ctx, request.GetTarget(), request.GetDiscoveryPublicKey())
+	} else if request.GetExpectedPeerKey() != "" {
+		err = s.coreMgr.ConnectAddressWithFallback(ctx, request.GetTarget(), request.GetExpectedPeerKey())
 	} else {
 		err = s.coreMgr.Connect(ctx, request.GetTarget())
 	}

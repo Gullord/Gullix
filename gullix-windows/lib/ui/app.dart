@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -5,10 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/controller.dart';
+import '../core/release.dart';
 import '../core/models.dart';
 import 'desktop.dart';
 part 'pages.dart';
 part 'dialogs.dart';
+part 'network_map.dart';
 
 const blue = Color(0xFF3778EE), green = Color(0xFF23A77C);
 
@@ -57,11 +60,13 @@ class _GullixShellState extends State<GullixShell> {
 
   Future<void> perform(
     Future<void> Function() action, {
-    String success = '操作已完成',
+    String? success,
   }) async {
+    success ??= c.tr('操作已完成', 'Done');
     final failure = await c.run(action, success: success);
     toast(
-      failure ?? (c.gateway.demo ? '演示：$success' : success),
+      failure ??
+          (c.gateway.demo ? c.tr('演示：$success', 'Demo: $success') : success),
       error: failure != null,
     );
   }
@@ -125,7 +130,12 @@ class _GullixShellState extends State<GullixShell> {
     },
   );
   Widget sidebar(bool narrow) {
-    final labels = ['总览', '设备', '服务', '设置'];
+    final labels = [
+      c.tr('总览', 'Overview'),
+      c.tr('设备', 'Devices'),
+      c.tr('服务', 'Services'),
+      c.tr('设置', 'Settings'),
+    ];
     final icons = [
       Icons.space_dashboard_outlined,
       Icons.devices_rounded,
@@ -170,7 +180,7 @@ class _GullixShellState extends State<GullixShell> {
                           ),
                         ),
                         Text(
-                          '连接，自由发生',
+                          c.tr('连接，自由发生', 'Connect your devices'),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -187,7 +197,7 @@ class _GullixShellState extends State<GullixShell> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  '我的空间',
+                  c.tr('我的空间', 'Workspace'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -280,12 +290,12 @@ class _GullixShellState extends State<GullixShell> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.hub_outlined, size: 17, color: blue),
                         SizedBox(width: 8),
                         Text(
-                          '点对点，自由连接',
+                          c.tr('点对点，自由连接', 'Peer-to-peer networking'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -294,15 +304,18 @@ class _GullixShellState extends State<GullixShell> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      '让你的设备与服务，\n跨越网络，彼此可达。',
+                    Text(
+                      c.tr(
+                        '让你的设备与服务，\n跨越网络，彼此可达。',
+                        'Reach your devices and services across networks.',
+                      ),
                       style: TextStyle(fontSize: 11, height: 1.8),
                     ),
                     const SizedBox(height: 8),
                     InkWell(
                       onTap: () => openWebAddress('https://2t2t.top'),
-                      child: const Text(
-                        '了解 Gullix  ↗',
+                      child: Text(
+                        c.tr('了解 Gullix  ↗', 'About Gullix ↗'),
                         style: TextStyle(
                           color: blue,
                           fontSize: 11,
@@ -341,11 +354,14 @@ class _GullixShellState extends State<GullixShell> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Windows 客户端',
+                          c.tr('Windows 客户端', 'Windows client'),
                           style: TextStyle(fontSize: 11, color: ink),
                         ),
-                        const Text(
-                          'v0.3.0 · 开源社区版',
+                        Text(
+                          c.tr(
+                            'v$gullixVersion · 开源社区版',
+                            'v$gullixVersion · Community edition',
+                          ),
                           style: TextStyle(
                             fontSize: 10,
                             color: Color(0xFF94A0B4),
@@ -377,8 +393,8 @@ class _GullixShellState extends State<GullixShell> {
       ),
       child: Row(
         children: [
-          const Text(
-            '我的空间',
+          Text(
+            c.tr('我的空间', 'Workspace'),
             style: TextStyle(fontSize: 12, color: Color(0xFF9CA6B8)),
           ),
           const Padding(
@@ -390,7 +406,12 @@ class _GullixShellState extends State<GullixShell> {
             ),
           ),
           Text(
-            ['总览', '设备', '服务', '设置'][page],
+            [
+              c.tr('总览', 'Overview'),
+              c.tr('设备', 'Devices'),
+              c.tr('服务', 'Services'),
+              c.tr('设置', 'Settings'),
+            ][page],
             style: TextStyle(
               fontSize: 12,
               color: ink,
@@ -399,14 +420,22 @@ class _GullixShellState extends State<GullixShell> {
           ),
           const Spacer(),
           statusPill(
-            c.connected ? '本地核心已连接' : '本地核心未连接',
+            c.connected
+                ? c.tr('本地核心已连接', 'Local core connected')
+                : c.tr('本地核心未连接', 'Local core disconnected'),
             c.connected ? green : const Color(0xFF9AA5B5),
           ),
           const SizedBox(width: 8),
           Tooltip(
             message: c.connected && c.snapshot.bestLighthouse != null
-                ? '${c.snapshot.bestLighthouse!.name} · ${c.snapshot.bestLighthouse!.latencyMs} ms · 已验证身份和发现服务'
-                : '灯塔帮助公钥发现；同一局域网的地址直连仍可独立使用',
+                ? c.tr(
+                    '${c.snapshot.bestLighthouse!.name} · ${c.snapshot.bestLighthouse!.latencyMs} ms · 已验证身份和发现服务',
+                    '${c.snapshot.bestLighthouse!.name} · ${c.snapshot.bestLighthouse!.latencyMs} ms · Discovery verified',
+                  )
+                : c.tr(
+                    '灯塔帮助公钥发现；同一局域网的地址直连仍可独立使用',
+                    'Lighthouses discover public keys. LAN addresses can still connect directly.',
+                  ),
             child: statusPill(
               c.lighthouseLabel,
               c.connected && c.snapshot.bestLighthouse != null
@@ -416,7 +445,7 @@ class _GullixShellState extends State<GullixShell> {
           ),
           const SizedBox(width: 12),
           IconButton(
-            tooltip: '切换明暗主题',
+            tooltip: c.tr('切换明暗主题', 'Toggle theme'),
             onPressed: () => c.setTheme(dark ? 'light' : 'dark'),
             icon: Icon(
               dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -424,24 +453,24 @@ class _GullixShellState extends State<GullixShell> {
             ),
           ),
           IconButton(
-            tooltip: '活动与诊断',
+            tooltip: c.tr('活动与诊断', 'Activity and diagnostics'),
             onPressed: showActivity,
             icon: const Icon(Icons.notifications_none_rounded, size: 21),
           ),
           if (!kIsWeb) ...[
             const SizedBox(width: 8),
             IconButton(
-              tooltip: '最小化',
+              tooltip: c.tr('最小化', 'Minimize'),
               onPressed: minimizeWindow,
               icon: const Icon(Icons.remove, size: 17),
             ),
             IconButton(
-              tooltip: '最大化 / 还原',
+              tooltip: c.tr('最大化 / 还原', 'Maximize / restore'),
               onPressed: maximizeWindow,
               icon: const Icon(Icons.crop_square, size: 15),
             ),
             IconButton(
-              tooltip: '关闭窗口',
+              tooltip: c.tr('关闭窗口', 'Close window'),
               onPressed: closeWindow,
               icon: const Icon(Icons.close, size: 18),
             ),
@@ -454,13 +483,16 @@ class _GullixShellState extends State<GullixShell> {
     width: double.infinity,
     color: dark ? const Color(0xFF423A24) : const Color(0xFFFFF7DD),
     padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 9),
-    child: const Row(
+    child: Row(
       children: [
         Icon(Icons.science_outlined, size: 16, color: Color(0xFFAE8424)),
         SizedBox(width: 9),
         Expanded(
           child: Text(
-            '交互演示模式 · 设备、连接和流量均为示例数据，操作仅在此预览中生效。',
+            c.tr(
+              '交互演示模式 · 设备、连接和流量均为示例数据，操作仅在此预览中生效。',
+              'Demo mode · Devices, connections, and traffic are simulated.',
+            ),
             style: TextStyle(fontSize: 11, color: Color(0xFF9B7627)),
           ),
         ),
@@ -474,7 +506,12 @@ class _GullixShellState extends State<GullixShell> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              ['连接你的每一处', '你的设备，始终在一起', '让服务跨越网络', '让 Gullix 更合你意'][page],
+              [
+                c.tr('连接你的每一处', 'Connect your devices'),
+                c.tr('你的设备，始终在一起', 'Your devices'),
+                c.tr('让服务跨越网络', 'Services across networks'),
+                c.tr('让 Gullix 更合你意', 'Gullix settings'),
+              ][page],
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.w700,
@@ -485,10 +522,22 @@ class _GullixShellState extends State<GullixShell> {
             const SizedBox(height: 8),
             Text(
               [
-                '在这里，照看你的设备、服务与每一次连接。',
-                '安全连接你的电脑、NAS 与硬件节点。',
-                '访问远端服务，或把本地服务分享给信任的设备。',
-                '管理这台电脑的身份、外观与运行方式。',
+                c.tr(
+                  '在这里，照看你的设备、服务与每一次连接。',
+                  'Manage your devices, services, and connections.',
+                ),
+                c.tr(
+                  '安全连接你的电脑、NAS 与硬件节点。',
+                  'Connect securely to computers, NAS, and other nodes.',
+                ),
+                c.tr(
+                  '访问远端服务，或把本地服务分享给信任的设备。',
+                  'Access remote services or share local services with trusted devices.',
+                ),
+                c.tr(
+                  '管理这台电脑的身份、外观与运行方式。',
+                  'Manage this device, appearance, and startup behavior.',
+                ),
               ][page],
               style: const TextStyle(fontSize: 12, color: Color(0xFF8995AA)),
             ),
@@ -499,7 +548,7 @@ class _GullixShellState extends State<GullixShell> {
         FilledButton.icon(
           onPressed: c.busy || !c.connected ? null : addDevice,
           icon: const Icon(Icons.add, size: 18),
-          label: const Text('添加设备'),
+          label: Text(c.tr('添加设备', 'Add device')),
         ),
       if (page == 2)
         FilledButton.icon(
@@ -507,7 +556,11 @@ class _GullixShellState extends State<GullixShell> {
               ? null
               : () => serviceTab == 1 ? publishService() : accessService(),
           icon: const Icon(Icons.add, size: 18),
-          label: Text(serviceTab == 1 ? '发布本地服务' : '访问远端服务'),
+          label: Text(
+            serviceTab == 1
+                ? c.tr('发布本地服务', 'Publish local service')
+                : c.tr('访问远端服务', 'Access remote service'),
+          ),
         ),
     ],
   );
@@ -579,15 +632,27 @@ class _GullixShellState extends State<GullixShell> {
               children: [
                 Text(
                   c.gateway.initialized
-                      ? (c.gateway.activated ? '核心尚未连接' : '导入官网 Key，激活这台电脑')
-                      : '欢迎，把这台电脑加入你的空间',
+                      ? (c.gateway.activated
+                            ? c.tr('核心尚未连接', 'Core disconnected')
+                            : c.tr(
+                                '导入官网 Key，激活这台电脑',
+                                'Import a portal key to activate this device',
+                              ))
+                      : c.tr('欢迎，把这台电脑加入你的空间', 'Welcome to Gullix'),
                   style: TextStyle(color: ink, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 7),
                 Text(
                   c.gateway.initialized
-                      ? (c.error ?? '启动本地核心后即可连接设备')
-                      : '先为这台电脑创建独立身份，或选择已有的数据目录。',
+                      ? (c.error ??
+                            c.tr(
+                              '启动本地核心后即可连接设备',
+                              'Start the local core to connect devices',
+                            ))
+                      : c.tr(
+                          '先为这台电脑创建独立身份，或选择已有的数据目录。',
+                          'Create a device identity or select an existing data directory.',
+                        ),
                   style: const TextStyle(fontSize: 12),
                 ),
               ],
@@ -599,21 +664,28 @@ class _GullixShellState extends State<GullixShell> {
                 ? null
                 : () => c.gateway.initialized
                       ? (c.gateway.activated
-                            ? perform(c.gateway.start, success: '核心已启动')
+                            ? perform(
+                                c.gateway.start,
+                                success: c.tr('核心已启动', 'Core started'),
+                              )
                             : activateDevice())
                       : onboarding(),
             child: Text(
               c.gateway.initialized
-                  ? (c.gateway.activated ? '启动核心' : '导入激活 Key')
-                  : '开始使用',
+                  ? (c.gateway.activated
+                        ? c.tr('启动核心', 'Start core')
+                        : c.tr('导入激活 Key', 'Import activation key'))
+                  : c.tr('开始使用', 'Get started'),
             ),
           ),
           if (!c.gateway.initialized) ...[
             const SizedBox(width: 8),
             TextButton(
-              onPressed: () =>
-                  perform(c.gateway.chooseExisting, success: '已选择已有身份'),
-              child: const Text('使用已有身份'),
+              onPressed: () => perform(
+                c.gateway.chooseExisting,
+                success: c.tr('已选择已有身份', 'Existing identity selected'),
+              ),
+              child: Text(c.tr('使用已有身份', 'Use existing identity')),
             ),
           ],
         ],

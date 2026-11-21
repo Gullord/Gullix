@@ -196,13 +196,14 @@ message NetworkDiagnosticDTO {
   string Scope = 9;
 }
 
-message ConnectRequest { string Target = 1; string DiscoveryPublicKey = 2; }
+message ConnectRequest { string Target = 1; string DiscoveryPublicKey = 2; string ExpectedPeerKey = 3; }
 message DiscoveryPreferences { bool PreferIPv6 = 1; }
 message LocalTopology {
   map<string, TopologyLinks> Nodes = 1;
   bool Partial = 2;
 }
 message TopologyLinks {
+  NetworkDiagnosticDTO diagnostic = 3;
   repeated string Peers = 1;
   map<string, string> Relay = 2;
 }

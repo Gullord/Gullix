@@ -103,8 +103,31 @@ class CoreSnapshot {
   }
 }
 
+class PeerHistory {
+  const PeerHistory(this.key, this.name, this.connectedAt);
+  final String key, name;
+  final DateTime connectedAt;
+}
+
+class NatObservation {
+  const NatObservation(
+    this.state,
+    this.mapping,
+    this.filtering,
+    this.checkedAt,
+  );
+  final String state, mapping, filtering;
+  final DateTime? checkedAt;
+}
+
 class NetworkTopology {
-  const NetworkTopology(this.peers, this.relays, this.partial);
+  const NetworkTopology(
+    this.peers,
+    this.relays,
+    this.partial, {
+    this.nat = const {},
+  });
+  final Map<String, NatObservation> nat;
   final Map<String, List<String>> peers;
   final Map<String, Map<String, String>> relays;
   final bool partial;
@@ -133,7 +156,7 @@ abstract class CoreGateway {
   Future<void> start();
   Future<void> stop();
   Future<void> restart();
-  Future<void> connectAddress(String address);
+  Future<void> connectAddress(String address, {String? expectedKey});
   Future<void> connectKey(String key);
   Future<void> trust(String key, String label, {bool remove = false});
   Future<void> deviceAction(String name, String action);
@@ -146,6 +169,7 @@ abstract class CoreGateway {
   Future<void> setTunEnabled(bool enabled);
   Future<void> setPreferIPv6(bool enabled);
   Future<NetworkTopology> topology();
+  Future<List<PeerHistory>> connectionHistory(CoreSnapshot snapshot);
   Future<void> dispose();
 }
 

@@ -144,6 +144,10 @@ message GetConnectionMapRequest {
 }
 
 message list {
+  string nat_mapping = 5;
+  string nat_filtering = 6;
+  int64 nat_checked_at = 7;
+  string nat_state = 8;
   repeated string list = 1;
   map<string,string> relay = 2;
   repeated string relayed_peers = 3;
