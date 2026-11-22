@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:grpc/grpc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -327,6 +328,16 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   PublishedService _published(rpc.ForwardServerDTO s) =>
       PublishedService(s.name, s.lAddr, s.proto, s.notice);
   Future<String> _binary(String name) async {
+    if (Platform.isAndroid) {
+      const runtime = MethodChannel('top.gullix/runtime');
+      final directory = await runtime.invokeMethod<String>(
+        'nativeLibraryDirectory',
+      );
+      final binary = 'lib${name.replaceAll('-', '_')}.so';
+      final file = File('$directory/$binary');
+      if (directory != null && await file.exists()) return file.path;
+      throw StateError('缺少 Android 核心文件 $binary，请检查 APK');
+    }
     final exe = File(Platform.resolvedExecutable).parent.path;
     final binary = Platform.isWindows ? '$name.exe' : name;
     for (final path in [
@@ -576,6 +587,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
 
   @override
   Future<void> setTunEnabled(bool enabled) async {
+    if (Platform.isAndroid) throw UnsupportedError('Android TUN 尚未接入');
     final result = await api.getCoreConfig(rpc.GetCoreConfigRequest());
     if (!result.success) throw StateError('无法读取配置');
     final config = result.data.deepCopy()..tunOn = enabled;

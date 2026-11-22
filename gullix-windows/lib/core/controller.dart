@@ -31,7 +31,55 @@ class AppController extends ChangeNotifier {
   final Set<String> favorites = {};
   String theme = 'light', language = 'zh';
   bool get english => language == 'en';
-  List<PeerHistory> connections = const [];
+  List<PeerHistory> _connections = const [];
+  static const overviewCards = [
+    'core',
+    'summary',
+    'history',
+    'devices',
+    'traffic',
+    'services',
+    'activity',
+  ];
+  List<String> _overviewOrder = overviewCards;
+  List<String> get overviewOrder => List.unmodifiable(_overviewOrder);
+
+  String _historyPreference(String kind, String peer) =>
+      'history.$kind.${snapshot.publicKey}.$peer';
+
+  bool isHistoryStarred(PeerHistory peer) =>
+      _prefs?.getBool(_historyPreference('starred', peer.key)) ?? false;
+
+  List<PeerHistory> get connections => _connections.where((peer) {
+    final deleted = _prefs?.getInt(_historyPreference('deleted', peer.key));
+    return deleted == null || peer.connectedAt.microsecondsSinceEpoch > deleted;
+  }).toList();
+
+  Future<void> toggleHistoryStar(PeerHistory peer) async {
+    await _prefs?.setBool(
+      _historyPreference('starred', peer.key),
+      !isHistoryStarred(peer),
+    );
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> deleteHistory(PeerHistory peer) async {
+    final deletedKey = _historyPreference('deleted', peer.key);
+    final starKey = _historyPreference('starred', peer.key);
+    await _prefs?.setInt(deletedKey, peer.connectedAt.microsecondsSinceEpoch);
+    await _prefs?.remove(starKey);
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> setOverviewOrder(Iterable<String> order) async {
+    _overviewOrder = {
+      ...order.where(overviewCards.contains),
+      ...overviewCards,
+    }.toList();
+    notifyListeners();
+    await _prefs?.setStringList('overviewOrder', _overviewOrder);
+  }
+
   String tr(String chinese, String english) => this.english ? english : chinese;
   Future<void> setLanguage(String value) async {
     language = value == 'en' ? 'en' : 'zh';
@@ -51,6 +99,12 @@ class AppController extends ChangeNotifier {
       language = _prefs!.getString('language') == 'en' ? 'en' : 'zh';
       closeToTray = _prefs!.getBool('closeToTray') ?? true;
       autoStart = _prefs!.getBool('autoStart') ?? false;
+      _overviewOrder = {
+        ...(_prefs!.getStringList('overviewOrder') ?? []).where(
+          overviewCards.contains,
+        ),
+        ...overviewCards,
+      }.toList();
       favorites.addAll(_prefs!.getStringList('favorites') ?? []);
       await gateway.discover();
       _subscription = gateway.events.listen((e) {
@@ -78,11 +132,12 @@ class AppController extends ChangeNotifier {
     _refreshing = true;
     try {
       final next = await gateway.refresh();
+      if (next.publicKey != snapshot.publicKey) _connections = const [];
       snapshot = next;
       try {
-        connections = await gateway.connectionHistory(next);
+        _connections = await gateway.connectionHistory(next);
       } on Exception {
-        connections = const [];
+        // Keep the last successful read while the history file is unavailable.
       }
       final was = connected;
       connected = true;

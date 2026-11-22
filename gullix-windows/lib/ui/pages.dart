@@ -1,332 +1,387 @@
 part of 'app.dart';
 
 extension _Pages on _GullixShellState {
-  Widget overview() {
-    final online = c.snapshot.devices.where((d) => d.online).length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 7,
-              child: Container(
-                padding: const EdgeInsets.all(25),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: dark
-                        ? [const Color(0xFF202F4A), const Color(0xFF1E2635)]
-                        : [const Color(0xFFEAF2FF), const Color(0xFFF2F7FF)],
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: dark
-                        ? const Color(0xFF2D405E)
-                        : const Color(0xFFDFEAFD),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 45,
-                          height: 45,
-                          decoration: BoxDecoration(
-                            color: blue.withValues(alpha: .1),
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: const Icon(
-                            Icons.shield_outlined,
-                            color: blue,
-                            size: 26,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                c.connected
-                                    ? c.tr('你的连接，已就绪', 'Ready to connect')
-                                    : c.tr(
-                                        '让连接，从这里开始',
-                                        'Connect your first device',
-                                      ),
-                                style: TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700,
-                                  color: ink,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                c.connected
-                                    ? (c.gateway.demo
-                                          ? c.tr(
-                                              '连接场景预览 · 当前为示例数据',
-                                              'Demo connections',
-                                            )
-                                          : c.tr(
-                                              '核心正在本机运行 · 由你掌握连接',
-                                              'Core is running locally',
-                                            ))
-                                    : c.tr(
-                                        '启动本地核心，安全连接你的设备',
-                                        'Start the core to connect your devices securely',
-                                      ),
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            ],
-                          ),
-                        ),
-                        statusPill(
-                          c.connected
-                              ? c.tr('运行中', 'Running')
-                              : c.tr('未启动', 'Stopped'),
-                          c.connected ? green : const Color(0xFF8B98AE),
-                        ),
-                      ],
+  String overviewCardTitle(String id) => switch (id) {
+    'core' => c.tr('本地核心', 'Local core'),
+    'summary' => c.tr('网络概况', 'Network summary'),
+    'history' => c.tr('连接历史', 'Connection history'),
+    'devices' => c.tr('我的设备', 'My devices'),
+    'traffic' => c.tr('实时流量', 'Live traffic'),
+    'services' => c.tr('快捷访问', 'Quick access'),
+    _ => c.tr('最近活动', 'Recent activity'),
+  };
+
+  Future<void> customizeOverview() async {
+    final order = c.overviewOrder.toList();
+    final saved = await showDialog<List<String>>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (context, setOrder) {
+          return AlertDialog(
+            title: Text(c.tr('调整总览卡片', 'Arrange overview cards')),
+            content: SizedBox(
+              width: 390,
+              height: 400,
+              child: ReorderableListView.builder(
+                itemCount: order.length,
+                buildDefaultDragHandles: false,
+                onReorderItem: (from, to) => setOrder(() {
+                  order.insert(to, order.removeAt(from));
+                }),
+                itemBuilder: (context, index) => ListTile(
+                  key: ValueKey(order[index]),
+                  title: Text(overviewCardTitle(order[index])),
+                  contentPadding: EdgeInsets.zero,
+                  trailing: ReorderableDragStartListener(
+                    index: index,
+                    child: Tooltip(
+                      message: c.tr('拖动排序', 'Drag to reorder'),
+                      child: const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: Icon(Icons.drag_handle_rounded),
+                      ),
                     ),
-                    const SizedBox(height: 25),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.computer_rounded,
-                          size: 17,
-                          color: blue,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            c.snapshot.name,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: ink,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: c.snapshot.publicKey.isEmpty
-                              ? null
-                              : () => copy(
-                                  c.snapshot.publicKey,
-                                  c.tr('设备公钥', 'Device public key'),
-                                ),
-                          icon: const Icon(Icons.copy, size: 13),
-                          label: Text(
-                            c.tr('复制公钥', 'Copy public key'),
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                        const SizedBox(width: 7),
-                        OutlinedButton(
-                          onPressed: c.busy
-                              ? null
-                              : () => c.connected
-                                    ? confirmStop()
-                                    : perform(
-                                        c.gateway.start,
-                                        success: c.tr('核心已启动', 'Core started'),
-                                      ),
-                          child: Text(
-                            c.connected
-                                ? c.tr('停止核心', 'Stop core')
-                                : c.tr('启动核心', 'Start core'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-            const SizedBox(width: 18),
-            Expanded(
-              flex: 4,
-              child: panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    sectionTitle(c.tr('网络概况', 'Network summary')),
-                    const SizedBox(height: 21),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: metric(
-                            '$online',
-                            c.tr('在线设备', 'Online devices'),
-                            Icons.devices_rounded,
-                            blue,
-                          ),
-                        ),
-                        Container(
-                          height: 45,
-                          width: 1,
-                          color: Theme.of(context).dividerColor,
-                        ),
-                        const SizedBox(width: 23),
-                        Expanded(
-                          child: metric(
-                            '${c.snapshot.active.length}',
-                            c.tr('活跃服务', 'Active services'),
-                            Icons.swap_horiz_rounded,
-                            green,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      c.tr(
-                        '共 ${c.snapshot.devices.length} 台设备 · ${c.snapshot.published.length} 项本地发布',
-                        '${c.snapshot.devices.length} devices · ${c.snapshot.published.length} local services',
-                      ),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF96A0B2),
-                      ),
-                    ),
-                  ],
+            actions: [
+              TextButton(
+                onPressed: () => setOrder(
+                  () => order
+                    ..clear()
+                    ..addAll(AppController.overviewCards),
                 ),
+                child: Text(c.tr('恢复默认', 'Reset')),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: Text(c.tr('取消', 'Cancel')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialog, order),
+                child: Text(c.tr('保存', 'Save')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (saved != null && mounted) await c.setOverviewOrder(saved);
+  }
+
+  Widget overview() => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 900 ? 2 : 1;
+      final cardWidth = (constraints.maxWidth - (columns - 1) * 18) / columns;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: customizeOverview,
+              icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+              label: Text(c.tr('调整卡片', 'Arrange cards')),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 18,
+            runSpacing: 18,
+            children: [
+              for (final id in c.overviewOrder)
+                SizedBox(
+                  key: ValueKey(id),
+                  width: cardWidth,
+                  child: overviewCard(id),
+                ),
+            ],
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget overviewCard(String id) => switch (id) {
+    'core' => localCoreCard(),
+    'summary' => networkSummaryCard(),
+    'history' => connectionHistoryCard(),
+    'devices' => overviewDevicesCard(),
+    'traffic' => trafficCard(),
+    'services' => overviewServicesCard(),
+    _ => overviewActivityCard(),
+  };
+
+  Widget localCoreCard() => Container(
+    padding: const EdgeInsets.all(25),
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: dark
+            ? [const Color(0xFF202F4A), const Color(0xFF1E2635)]
+            : [const Color(0xFFEAF2FF), const Color(0xFFF2F7FF)],
+      ),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(
+        color: dark ? const Color(0xFF2D405E) : const Color(0xFFDFEAFD),
+      ),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 45,
+              height: 45,
+              decoration: BoxDecoration(
+                color: blue.withValues(alpha: .1),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(Icons.shield_outlined, color: blue, size: 26),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    c.connected
+                        ? c.tr('你的连接，已就绪', 'Ready to connect')
+                        : c.tr('让连接，从这里开始', 'Connect your first device'),
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    c.connected
+                        ? (c.gateway.demo
+                              ? c.tr('连接场景预览 · 当前为示例数据', 'Demo connections')
+                              : c.tr(
+                                  '核心正在本机运行 · 由你掌握连接',
+                                  'Core is running locally',
+                                ))
+                        : c.tr(
+                            '启动本地核心，安全连接你的设备',
+                            'Start the core to connect your devices securely',
+                          ),
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            statusPill(
+              c.connected ? c.tr('运行中', 'Running') : c.tr('未启动', 'Stopped'),
+              c.connected ? green : const Color(0xFF8B98AE),
+            ),
+          ],
+        ),
+        const SizedBox(height: 25),
+        Row(
+          children: [
+            const Icon(Icons.computer_rounded, size: 17, color: blue),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                c.snapshot.name,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: c.snapshot.publicKey.isEmpty
+                  ? null
+                  : () => copy(
+                      c.snapshot.publicKey,
+                      c.tr('设备公钥', 'Device public key'),
+                    ),
+              icon: const Icon(Icons.copy, size: 13),
+              label: Text(
+                c.tr('复制公钥', 'Copy public key'),
+                style: TextStyle(fontSize: 11),
+              ),
+            ),
+            const SizedBox(width: 7),
+            OutlinedButton(
+              onPressed: c.busy
+                  ? null
+                  : () => c.connected
+                        ? confirmStop()
+                        : perform(
+                            c.gateway.start,
+                            success: c.tr('核心已启动', 'Core started'),
+                          ),
+              child: Text(
+                c.connected
+                    ? c.tr('停止核心', 'Stop core')
+                    : c.tr('启动核心', 'Start core'),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 22),
-        connectionHistoryCard(),
-        const SizedBox(height: 22),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 850;
-            final device = panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  sectionTitle(
-                    c.tr('我的设备', 'My devices'),
-                    action: c.tr('查看全部  →', 'View all →'),
-                    onTap: () => navigate(1),
-                  ),
-                  const SizedBox(height: 6),
-                  if (c.snapshot.devices.isEmpty)
-                    empty(
-                      c.tr('还没有连接设备', 'No connected devices'),
-                      c.tr(
-                        '添加另一台电脑或硬件节点，开始第一次连接。',
-                        'Add a computer or another node to start connecting.',
-                      ),
-                      Icons.devices_other_rounded,
-                      action: c.tr('添加设备', 'Add device'),
-                      onTap: c.connected ? addDevice : null,
-                    ),
-                  for (final d in orderedDevices().take(3)) deviceRow(d),
-                  if (c.snapshot.devices.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: c.connected ? addDevice : null,
-                        icon: const Icon(Icons.add, size: 16),
-                        label: Text(c.tr('连接另一台设备', 'Connect a device')),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            );
-            final traffic = trafficCard();
-            return compact
-                ? Column(
-                    children: [device, const SizedBox(height: 18), traffic],
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 7, child: device),
-                      const SizedBox(width: 18),
-                      Expanded(flex: 4, child: traffic),
-                    ],
-                  );
-          },
-        ),
-        const SizedBox(height: 22),
-        panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              sectionTitle(
-                c.tr('快捷访问', 'Quick access'),
-                action: c.tr('管理服务  →', 'Manage services →'),
-                onTap: () {
-                  update(() => serviceTab = 0);
-                  navigate(2);
-                },
-              ),
-              const SizedBox(height: 9),
-              if (c.snapshot.active.isEmpty)
-                empty(
-                  c.tr('常用服务会出现在这里', 'Your services appear here'),
-                  c.tr(
-                    '连接设备后，选择它发布的服务并映射到本机端口。',
-                    'Select a published service from a connected device and map it to a local port.',
-                  ),
-                  Icons.grid_view_outlined,
-                ),
-              if (c.snapshot.active.isNotEmpty)
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 12,
-                  children: [
-                    for (final s in c.snapshot.active.take(4))
-                      SizedBox(width: 265, child: serviceQuickCard(s)),
-                    SizedBox(
-                      width: 200,
-                      child: OutlinedButton.icon(
-                        onPressed: c.connected ? accessService : null,
-                        icon: const Icon(Icons.add_link, size: 20),
-                        label: Text(c.tr('访问远端服务', 'Access remote service')),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 22),
-        panel(
-          child: Column(
-            children: [
-              sectionTitle(
-                c.tr('最近活动', 'Recent activity'),
-                action: c.tr('查看记录  →', 'View log →'),
-                onTap: showActivity,
-              ),
-              const SizedBox(height: 8),
-              if (c.activities.isEmpty)
-                Padding(
-                  padding: EdgeInsets.all(15),
-                  child: Text(
-                    c.tr(
-                      '连接事件和操作结果会显示在这里',
-                      'Connection events and results appear here',
-                    ),
-                  ),
-                ),
-              for (final a in c.activities.take(3)) activityRow(a),
-            ],
-          ),
-        ),
       ],
+    ),
+  );
+
+  Widget networkSummaryCard() {
+    final online = c.snapshot.devices.where((device) => device.online).length;
+    return panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          sectionTitle(c.tr('网络概况', 'Network summary')),
+          const SizedBox(height: 21),
+          Row(
+            children: [
+              Expanded(
+                child: metric(
+                  '$online',
+                  c.tr('在线设备', 'Online devices'),
+                  Icons.devices_rounded,
+                  blue,
+                ),
+              ),
+              Container(
+                height: 45,
+                width: 1,
+                color: Theme.of(context).dividerColor,
+              ),
+              const SizedBox(width: 23),
+              Expanded(
+                child: metric(
+                  '${c.snapshot.active.length}',
+                  c.tr('活跃服务', 'Active services'),
+                  Icons.swap_horiz_rounded,
+                  green,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            c.tr(
+              '共 ${c.snapshot.devices.length} 台设备 · ${c.snapshot.published.length} 项本地发布',
+              '${c.snapshot.devices.length} devices · ${c.snapshot.published.length} local services',
+            ),
+            style: const TextStyle(fontSize: 11, color: Color(0xFF96A0B2)),
+          ),
+        ],
+      ),
     );
   }
+
+  Widget overviewDevicesCard() => panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionTitle(
+          c.tr('我的设备', 'My devices'),
+          action: c.tr('查看全部  →', 'View all →'),
+          onTap: () => navigate(1),
+        ),
+        const SizedBox(height: 6),
+        if (c.snapshot.devices.isEmpty)
+          empty(
+            c.tr('还没有连接设备', 'No connected devices'),
+            c.tr(
+              '添加另一台电脑或硬件节点，开始第一次连接。',
+              'Add a computer or another node to start connecting.',
+            ),
+            Icons.devices_other_rounded,
+            action: c.tr('添加设备', 'Add device'),
+            onTap: c.connected ? addDevice : null,
+          ),
+        for (final d in orderedDevices().take(3)) deviceRow(d),
+        if (c.snapshot.devices.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: c.connected ? addDevice : null,
+              icon: const Icon(Icons.add, size: 16),
+              label: Text(c.tr('连接另一台设备', 'Connect a device')),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget overviewServicesCard() => panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionTitle(
+          c.tr('快捷访问', 'Quick access'),
+          action: c.tr('管理服务  →', 'Manage services →'),
+          onTap: () {
+            update(() => serviceTab = 0);
+            navigate(2);
+          },
+        ),
+        const SizedBox(height: 9),
+        if (c.snapshot.active.isEmpty)
+          empty(
+            c.tr('常用服务会出现在这里', 'Your services appear here'),
+            c.tr(
+              '连接设备后，选择它发布的服务并映射到本机端口。',
+              'Select a published service from a connected device and map it to a local port.',
+            ),
+            Icons.grid_view_outlined,
+          ),
+        if (c.snapshot.active.isNotEmpty)
+          Wrap(
+            spacing: 14,
+            runSpacing: 12,
+            children: [
+              for (final s in c.snapshot.active.take(4))
+                SizedBox(width: 265, child: serviceQuickCard(s)),
+              SizedBox(
+                width: 200,
+                child: OutlinedButton.icon(
+                  onPressed: c.connected ? accessService : null,
+                  icon: const Icon(Icons.add_link, size: 20),
+                  label: Text(c.tr('访问远端服务', 'Access remote service')),
+                ),
+              ),
+            ],
+          ),
+      ],
+    ),
+  );
+
+  Widget overviewActivityCard() => panel(
+    child: Column(
+      children: [
+        sectionTitle(
+          c.tr('最近活动', 'Recent activity'),
+          action: c.tr('查看记录  →', 'View log →'),
+          onTap: showActivity,
+        ),
+        const SizedBox(height: 8),
+        if (c.activities.isEmpty)
+          Padding(
+            padding: EdgeInsets.all(15),
+            child: Text(
+              c.tr(
+                '连接事件和操作结果会显示在这里',
+                'Connection events and results appear here',
+              ),
+            ),
+          ),
+        for (final a in c.activities.take(3)) activityRow(a),
+      ],
+    ),
+  );
 
   Widget metric(String value, String title, IconData icon, Color color) =>
       Column(
@@ -550,6 +605,17 @@ extension _Pages on _GullixShellState {
                   s.device,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 10),
+                ),
+                const Divider(),
+                settingRow(
+                  Icons.language_rounded,
+                  '语言/Language',
+                  c.tr('选择客户端显示语言', 'Choose the display language'),
+                  OutlinedButton.icon(
+                    onPressed: chooseLanguage,
+                    icon: const Icon(Icons.translate_rounded, size: 17),
+                    label: Text(c.english ? 'English' : '简体中文'),
+                  ),
                 ),
               ],
             ),
@@ -1053,49 +1119,166 @@ extension _Pages on _GullixShellState {
       ],
     ),
   );
-  Widget connectionHistoryCard() => panel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        sectionTitle(c.tr('连接历史', 'Connection history')),
-        if (c.connections.isEmpty)
-          Text(
-            c.tr(
-              '成功连接的设备会出现在这里。',
-              'Devices appear here after a successful connection.',
-            ),
-          ),
-        if (c.connections.isNotEmpty)
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 280),
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: c.connections.length,
-              itemBuilder: (context, index) {
-                final peer = c.connections[index];
-                final timestamp = MaterialLocalizations.of(
-                  context,
-                ).formatCompactDate(peer.connectedAt.toLocal());
-                final time = MaterialLocalizations.of(context).formatTimeOfDay(
-                  TimeOfDay.fromDateTime(peer.connectedAt.toLocal()),
-                );
-                return ListTile(
-                  leading: const Icon(Icons.history),
-                  title: Text(peer.name, overflow: TextOverflow.ellipsis),
-                  subtitle: Text('${shortKey(peer.key)} · $timestamp $time'),
-                  trailing: TextButton(
-                    onPressed: !c.connected || c.busy
-                        ? null
-                        : () => perform(() => c.gateway.connectKey(peer.key)),
-                    child: Text(c.tr(c.tr('重新连接', 'Reconnect'), 'Reconnect')),
+  Widget connectionHistoryCard() {
+    final query = historyQuery.trim().toLowerCase();
+    final connections = c.connections;
+    final matches = connections
+        .where(
+          (peer) =>
+              (!historyStarredOnly || c.isHistoryStarred(peer)) &&
+              (peer.name.toLowerCase().contains(query) ||
+                  peer.key.toLowerCase().contains(query)),
+        )
+        .toList();
+    matches.sort((a, b) {
+      final starOrder =
+          (c.isHistoryStarred(b) ? 1 : 0) - (c.isHistoryStarred(a) ? 1 : 0);
+      return starOrder != 0
+          ? starOrder
+          : b.connectedAt.compareTo(a.connectedAt);
+    });
+    return panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          sectionTitle(c.tr('连接历史', 'Connection history')),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  initialValue: historyQuery,
+                  onChanged: (value) => update(() => historyQuery = value),
+                  decoration: InputDecoration(
+                    hintText: c.tr('搜索设备名或公钥', 'Search name or public key'),
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                    border: const OutlineInputBorder(),
                   ),
-                );
-              },
-            ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                isSelected: historyStarredOnly,
+                tooltip: c.tr('只看收藏', 'Show favorites only'),
+                onPressed: () =>
+                    update(() => historyStarredOnly = !historyStarredOnly),
+                icon: const Icon(Icons.star_outline),
+                selectedIcon: const Icon(
+                  Icons.star_rounded,
+                  color: Colors.amber,
+                ),
+              ),
+            ],
           ),
-      ],
-    ),
-  );
+          const SizedBox(height: 8),
+          if (matches.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                connections.isEmpty
+                    ? c.tr(
+                        '成功连接的设备会出现在这里。',
+                        'Devices appear here after a successful connection.',
+                      )
+                    : c.tr('没有符合条件的历史记录。', 'No matching connections.'),
+              ),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 330),
+              child: ListView.builder(
+                primary: false,
+                shrinkWrap: true,
+                itemCount: matches.length,
+                itemBuilder: (context, index) {
+                  final peer = matches[index];
+                  final localTime = peer.connectedAt.toLocal();
+                  final localizations = MaterialLocalizations.of(context);
+                  final date = localizations.formatCompactDate(localTime);
+                  final time = localizations.formatTimeOfDay(
+                    TimeOfDay.fromDateTime(localTime),
+                  );
+                  final starred = c.isHistoryStarred(peer);
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(peer.name, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      '$date $time · ${shortKey(peer.key)}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: starred
+                              ? c.tr('取消收藏', 'Remove from favorites')
+                              : c.tr('加星收藏', 'Add to favorites'),
+                          onPressed: () => c.toggleHistoryStar(peer),
+                          icon: starred
+                              ? const Icon(
+                                  Icons.star_rounded,
+                                  color: Colors.amber,
+                                )
+                              : const Icon(Icons.star_outline),
+                        ),
+                        PopupMenuButton<String>(
+                          tooltip: c.tr('历史操作', 'History actions'),
+                          onSelected: (action) async {
+                            if (action == 'connect') {
+                              await perform(
+                                () => c.gateway.connectKey(peer.key),
+                              );
+                            } else {
+                              await c.deleteHistory(peer);
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'connect',
+                              enabled: c.connected && !c.busy,
+                              child: Text(c.tr('重新连接', 'Reconnect')),
+                            ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(c.tr('删除记录', 'Delete entry')),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> chooseLanguage() async {
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialog) => SimpleDialog(
+        title: const Text('语言/Language'),
+        children: [
+          for (final option in const {'zh': '简体中文', 'en': 'English'}.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialog, option.key),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(option.value),
+                trailing: c.language == option.key
+                    ? const Icon(Icons.check_rounded)
+                    : null,
+              ),
+            ),
+        ],
+      ),
+    );
+    if (value != null && mounted) await c.setLanguage(value);
+  }
 
   Widget settingsPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1105,22 +1288,6 @@ extension _Pages on _GullixShellState {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             sectionTitle(c.tr('这台电脑', 'This device')),
-            settingRow(
-              Icons.language,
-              c.tr('语言', 'Language'),
-              c.tr('选择客户端显示语言', 'Choose the display language'),
-              DropdownButton<String>(
-                value: c.language,
-                onChanged: (value) {
-                  if (value != null) c.setLanguage(value);
-                },
-                items: const [
-                  DropdownMenuItem(value: 'zh', child: Text('简体中文')),
-                  DropdownMenuItem(value: 'en', child: Text('English')),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
             settingRow(
               Icons.verified_user_outlined,
               c.tr('官网账号与激活', 'Account and activation'),
@@ -1189,7 +1356,7 @@ extension _Pages on _GullixShellState {
               c.gateway.dataDirectory,
               IconButton(
                 tooltip: c.tr('打开数据目录', 'Open data directory'),
-                onPressed: kIsWeb
+                onPressed: kIsWeb || mobile
                     ? null
                     : () => openDataDirectory(c.gateway.dataDirectory),
                 icon: const Icon(Icons.folder_open_outlined, size: 19),
@@ -1232,40 +1399,42 @@ extension _Pages on _GullixShellState {
               ),
             ),
             const Divider(),
-            settingRow(
-              Icons.power_settings_new_rounded,
-              c.tr('开机启动', 'Start on sign-in'),
-              c.tr(
-                '登录 Windows 后启动客户端',
-                'Launch Gullix when you sign in to Windows',
+            if (!mobile) ...[
+              settingRow(
+                Icons.power_settings_new_rounded,
+                c.tr('开机启动', 'Start on sign-in'),
+                c.tr(
+                  '登录 Windows 后启动客户端',
+                  'Launch Gullix when you sign in to Windows',
+                ),
+                Switch(
+                  value: c.autoStart,
+                  onChanged: kIsWeb
+                      ? null
+                      : (v) async {
+                          try {
+                            await setStartup(v);
+                            await c.setAutoStart(v);
+                          } catch (e) {
+                            toast(AppController.readableError(e), error: true);
+                          }
+                        },
+                ),
               ),
-              Switch(
-                value: c.autoStart,
-                onChanged: kIsWeb
-                    ? null
-                    : (v) async {
-                        try {
-                          await setStartup(v);
-                          await c.setAutoStart(v);
-                        } catch (e) {
-                          toast(AppController.readableError(e), error: true);
-                        }
-                      },
+              const Divider(),
+              settingRow(
+                Icons.minimize_rounded,
+                c.tr('关闭窗口后留在托盘', 'Keep running in the system tray'),
+                c.tr(
+                  '继续保持设备连接与服务运行',
+                  'Keep device connections and services running',
+                ),
+                Switch(
+                  value: c.closeToTray,
+                  onChanged: kIsWeb ? null : c.setCloseToTray,
+                ),
               ),
-            ),
-            const Divider(),
-            settingRow(
-              Icons.minimize_rounded,
-              c.tr('关闭窗口后留在托盘', 'Keep running in the system tray'),
-              c.tr(
-                '继续保持设备连接与服务运行',
-                'Keep device connections and services running',
-              ),
-              Switch(
-                value: c.closeToTray,
-                onChanged: kIsWeb ? null : c.setCloseToTray,
-              ),
-            ),
+            ],
           ],
         ),
       ),
@@ -1357,7 +1526,12 @@ extension _Pages on _GullixShellState {
             settingRow(
               Icons.hub_outlined,
               c.tr('TUN 模式组网', 'TUN networking'),
-              !c.connected
+              mobile
+                  ? c.tr(
+                      'Android 目前支持端口转发，TUN 尚未接入',
+                      'Android supports port forwarding. TUN is unavailable.',
+                    )
+                  : !c.connected
                   ? c.tr(
                       '启动核心后可设置；双方都需开启，并以管理员身份运行',
                       'Start the core first. Both devices need TUN enabled and administrator privileges.',
@@ -1373,7 +1547,7 @@ extension _Pages on _GullixShellState {
                     ),
               Switch(
                 value: c.snapshot.tunEnabled,
-                onChanged: c.connected && !c.busy ? toggleTun : null,
+                onChanged: !mobile && c.connected && !c.busy ? toggleTun : null,
               ),
             ),
             const Divider(),
@@ -1461,38 +1635,61 @@ extension _Pages on _GullixShellState {
     String title,
     String description,
     Widget trailing,
-  ) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 13),
-    child: Row(
-      children: [
-        Icon(icon, size: 21, color: const Color(0xFF8A9CB9)),
-        const SizedBox(width: 15),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: ink,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+  ) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < 420;
+      final details = Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 6),
-              Text(
-                description,
-                style: const TextStyle(fontSize: 11),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              description,
+              style: const TextStyle(fontSize: 11),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
-        const SizedBox(width: 18),
-        trailing,
-      ],
-    ),
+      );
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: compact
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(icon, size: 21, color: const Color(0xFF8A9CB9)),
+                      const SizedBox(width: 12),
+                      details,
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 33, top: 10),
+                    child: trailing,
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Icon(icon, size: 21, color: const Color(0xFF8A9CB9)),
+                  const SizedBox(width: 15),
+                  details,
+                  const SizedBox(width: 18),
+                  trailing,
+                ],
+              ),
+      );
+    },
   );
   String shortKey(String key) => key.length < 24
       ? key

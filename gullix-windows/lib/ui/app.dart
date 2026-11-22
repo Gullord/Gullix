@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -25,8 +26,11 @@ class GullixShell extends StatefulWidget {
 class _GullixShellState extends State<GullixShell> {
   AppController get c => widget.controller;
   int page = 0, serviceTab = 0;
+  String historyQuery = '';
+  bool historyStarredOnly = false;
   String query = '', deviceFilter = '全部';
   final search = TextEditingController();
+  bool get mobile => !kIsWeb && Platform.isAndroid;
   bool get dark => Theme.of(context).brightness == Brightness.dark;
   Color get ink => dark ? const Color(0xFFE7EDF8) : const Color(0xFF202B42);
   @override
@@ -53,7 +57,7 @@ class _GullixShellState extends State<GullixShell> {
             ? const Color(0xFFB54A4A)
             : const Color(0xFF273650),
         behavior: SnackBarBehavior.floating,
-        width: 460,
+        width: mobile ? null : 460,
       ),
     );
   }
@@ -77,58 +81,100 @@ class _GullixShellState extends State<GullixShell> {
     builder: (context, child) {
       final width = MediaQuery.sizeOf(context).width;
       return Scaffold(
-        body: Row(
-          children: [
-            sidebar(width < 1020),
-            Expanded(
-              child: Column(
-                children: [
-                  topbar(),
-                  if (c.gateway.demo) demoBanner(),
-                  if (c.busy) const LinearProgressIndicator(minHeight: 2),
-                  Expanded(
-                    child: c.loading
-                        ? const Center(child: CircularProgressIndicator())
-                        : AnimatedSwitcher(
-                            layoutBuilder: (current, previous) => Stack(
-                              alignment: Alignment.topLeft,
-                              fit: StackFit.expand,
-                              children: [...previous, ?current],
-                            ),
-                            duration: const Duration(milliseconds: 180),
-                            child: SingleChildScrollView(
-                              key: ValueKey(page),
-                              padding: EdgeInsets.all(width < 1050 ? 22 : 32),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 1400,
+        bottomNavigationBar: mobile ? mobileNavigation() : null,
+        body: SafeArea(
+          child: Row(
+            children: [
+              if (!mobile) sidebar(width < 1020),
+              Expanded(
+                child: Column(
+                  children: [
+                    if (mobile) mobileTopbar() else topbar(),
+                    if (c.gateway.demo) demoBanner(),
+                    if (c.busy) const LinearProgressIndicator(minHeight: 2),
+                    Expanded(
+                      child: c.loading
+                          ? const Center(child: CircularProgressIndicator())
+                          : AnimatedSwitcher(
+                              layoutBuilder: (current, previous) => Stack(
+                                alignment: Alignment.topLeft,
+                                fit: StackFit.expand,
+                                children: [...previous, ?current],
+                              ),
+                              duration: const Duration(milliseconds: 180),
+                              child: SingleChildScrollView(
+                                key: ValueKey(page),
+                                padding: EdgeInsets.all(
+                                  mobile ? 14 : (width < 1050 ? 22 : 32),
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    pageHeading(),
-                                    const SizedBox(height: 24),
-                                    if (!c.connected && page != 3)
-                                      offlineCard(),
-                                    if (page == 0) overview(),
-                                    if (page == 1) devicesPage(),
-                                    if (page == 2) servicesPage(),
-                                    if (page == 3) settingsPage(),
-                                    const SizedBox(height: 18),
-                                  ],
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 1400,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      pageHeading(),
+                                      const SizedBox(height: 24),
+                                      if (!c.connected && page != 3)
+                                        offlineCard(),
+                                      if (page == 0) overview(),
+                                      if (page == 1) devicesPage(),
+                                      if (page == 2) servicesPage(),
+                                      if (page == 3) settingsPage(),
+                                      const SizedBox(height: 18),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     },
   );
+
+  Widget mobileTopbar() => AppBar(
+    title: const Text('Gullix'),
+    primary: false,
+    actions: [
+      IconButton(
+        tooltip: c.tr('活动与诊断', 'Activity and diagnostics'),
+        onPressed: showActivity,
+        icon: const Icon(Icons.notifications_none_rounded),
+      ),
+    ],
+  );
+
+  Widget mobileNavigation() => NavigationBar(
+    selectedIndex: page,
+    onDestinationSelected: navigate,
+    destinations: [
+      NavigationDestination(
+        icon: const Icon(Icons.space_dashboard_outlined),
+        label: c.tr('总览', 'Overview'),
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.devices_outlined),
+        label: c.tr('设备', 'Devices'),
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.grid_view_outlined),
+        label: c.tr('服务', 'Services'),
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.tune_outlined),
+        label: c.tr('设置', 'Settings'),
+      ),
+    ],
+  );
+
   Widget sidebar(bool narrow) {
     final labels = [
       c.tr('总览', 'Overview'),
