@@ -50,6 +50,7 @@ class DemoGateway implements CoreGateway {
     ),
   ];
   final Map<String, String> _trusted = {};
+  final Map<String, String> _blocked = {};
   @override
   bool get demo => true;
   @override
@@ -152,6 +153,34 @@ class DemoGateway implements CoreGateway {
       _trusted[key] = label;
     }
   }
+
+  @override
+  Future<void> respondToConnection(
+    String id, {
+    required bool allow,
+    bool trust = false,
+  }) async {}
+
+  @override
+  Future<Map<String, String>> blacklist() async => Map.of(_blocked);
+
+  @override
+  Future<void> setPeerBlock(
+    String key,
+    String label, {
+    bool remove = false,
+    bool temporary = false,
+  }) async {
+    if (remove) {
+      _blocked.remove(key);
+    } else if (!temporary) {
+      _blocked[key] = label.isEmpty ? key : label;
+      _devices.removeWhere((device) => device.key == key);
+    }
+  }
+
+  @override
+  Future<PeerTraffic?> peerTraffic(String key) async => null;
 
   @override
   Future<void> deviceAction(String name, String action) async {

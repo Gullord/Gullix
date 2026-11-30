@@ -32,6 +32,27 @@ class CoreEngineClient extends $grpc.Client {
 
   CoreEngineClient(super.channel, {super.options, super.interceptors});
 
+  $grpc.ResponseFuture<$0.PeerBlacklist> getPeerBlacklist(
+    $0.NullRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getPeerBlacklist, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.BaseResponse> setPeerBlock(
+    $0.SetPeerBlockRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$setPeerBlock, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.PeerTraffic> getPeerTraffic(
+    $0.PeerTrafficRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getPeerTraffic, request, options: options);
+  }
+
   $grpc.ResponseFuture<$0.BaseResponse> connect(
     $0.ConnectRequest request, {
     $grpc.CallOptions? options,
@@ -270,8 +291,31 @@ class CoreEngineClient extends $grpc.Client {
         options: options);
   }
 
+  /// Stream unknown inbound peer requests to the local authenticated desktop for approval.
+  $grpc.ResponseStream<$0.ConnEvent> bindConnectEvent(
+    $async.Stream<$0.Decision> request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createStreamingCall(_$bindConnectEvent, request, options: options);
+  }
+
   // method descriptors
 
+  static final _$getPeerBlacklist =
+      $grpc.ClientMethod<$0.NullRequest, $0.PeerBlacklist>(
+          '/JettyNat.CoreEngine/GetPeerBlacklist',
+          ($0.NullRequest value) => value.writeToBuffer(),
+          $0.PeerBlacklist.fromBuffer);
+  static final _$setPeerBlock =
+      $grpc.ClientMethod<$0.SetPeerBlockRequest, $0.BaseResponse>(
+          '/JettyNat.CoreEngine/SetPeerBlock',
+          ($0.SetPeerBlockRequest value) => value.writeToBuffer(),
+          $0.BaseResponse.fromBuffer);
+  static final _$getPeerTraffic =
+      $grpc.ClientMethod<$0.PeerTrafficRequest, $0.PeerTraffic>(
+          '/JettyNat.CoreEngine/GetPeerTraffic',
+          ($0.PeerTrafficRequest value) => value.writeToBuffer(),
+          $0.PeerTraffic.fromBuffer);
   static final _$connect =
       $grpc.ClientMethod<$0.ConnectRequest, $0.BaseResponse>(
           '/JettyNat.CoreEngine/Connect',
@@ -432,6 +476,11 @@ class CoreEngineClient extends $grpc.Client {
           '/JettyNat.CoreEngine/SubscribeCoreMsg',
           ($0.SubscribeConnectRequest value) => value.writeToBuffer(),
           $0.CoreMsg.fromBuffer);
+  static final _$bindConnectEvent =
+      $grpc.ClientMethod<$0.Decision, $0.ConnEvent>(
+          '/JettyNat.CoreEngine/BindConnectEvent',
+          ($0.Decision value) => value.writeToBuffer(),
+          $0.ConnEvent.fromBuffer);
 }
 
 @$pb.GrpcServiceName('JettyNat.CoreEngine')
@@ -439,6 +488,29 @@ abstract class CoreEngineServiceBase extends $grpc.Service {
   $core.String get $name => 'JettyNat.CoreEngine';
 
   CoreEngineServiceBase() {
+    $addMethod($grpc.ServiceMethod<$0.NullRequest, $0.PeerBlacklist>(
+        'GetPeerBlacklist',
+        getPeerBlacklist_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.NullRequest.fromBuffer(value),
+        ($0.PeerBlacklist value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.SetPeerBlockRequest, $0.BaseResponse>(
+        'SetPeerBlock',
+        setPeerBlock_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.SetPeerBlockRequest.fromBuffer(value),
+        ($0.BaseResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.PeerTrafficRequest, $0.PeerTraffic>(
+        'GetPeerTraffic',
+        getPeerTraffic_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.PeerTrafficRequest.fromBuffer(value),
+        ($0.PeerTraffic value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.ConnectRequest, $0.BaseResponse>(
         'Connect',
         connect_Pre,
@@ -703,7 +775,38 @@ abstract class CoreEngineServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.SubscribeConnectRequest.fromBuffer(value),
         ($0.CoreMsg value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.Decision, $0.ConnEvent>(
+        'BindConnectEvent',
+        bindConnectEvent,
+        true,
+        true,
+        ($core.List<$core.int> value) => $0.Decision.fromBuffer(value),
+        ($0.ConnEvent value) => value.writeToBuffer()));
   }
+
+  $async.Future<$0.PeerBlacklist> getPeerBlacklist_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.NullRequest> $request) async {
+    return getPeerBlacklist($call, await $request);
+  }
+
+  $async.Future<$0.PeerBlacklist> getPeerBlacklist(
+      $grpc.ServiceCall call, $0.NullRequest request);
+
+  $async.Future<$0.BaseResponse> setPeerBlock_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.SetPeerBlockRequest> $request) async {
+    return setPeerBlock($call, await $request);
+  }
+
+  $async.Future<$0.BaseResponse> setPeerBlock(
+      $grpc.ServiceCall call, $0.SetPeerBlockRequest request);
+
+  $async.Future<$0.PeerTraffic> getPeerTraffic_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.PeerTrafficRequest> $request) async {
+    return getPeerTraffic($call, await $request);
+  }
+
+  $async.Future<$0.PeerTraffic> getPeerTraffic(
+      $grpc.ServiceCall call, $0.PeerTrafficRequest request);
 
   $async.Future<$0.BaseResponse> connect_Pre($grpc.ServiceCall $call,
       $async.Future<$0.ConnectRequest> $request) async {
@@ -972,4 +1075,7 @@ abstract class CoreEngineServiceBase extends $grpc.Service {
 
   $async.Stream<$0.CoreMsg> subscribeCoreMsg(
       $grpc.ServiceCall call, $0.SubscribeConnectRequest request);
+
+  $async.Stream<$0.ConnEvent> bindConnectEvent(
+      $grpc.ServiceCall call, $async.Stream<$0.Decision> request);
 }

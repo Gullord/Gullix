@@ -43,6 +43,10 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   rpc.CoreEngineClient? _client;
   final _events = StreamController<CoreEvent>.broadcast();
   final List<StreamSubscription<dynamic>> _subscriptions = [];
+  StreamController<rpc.Decision>? _approvalDecisions;
+  StreamSubscription<rpc.ConnEvent>? _approvalSubscription;
+  bool _approvalUnsupported = false;
+  String _ipcKey = '';
   @override
   bool get demo => false;
   @override
@@ -189,7 +193,9 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       rpc.NullRequest(),
       options: CallOptions(timeout: const Duration(seconds: 1)),
     );
+    _ipcKey = key;
     _subscribe(key);
+    _subscribeApprovals();
   }
 
   void _subscribe(String key) {
@@ -247,6 +253,59 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     );
   }
 
+  void _subscribeApprovals() {
+    if (_approvalDecisions != null || _approvalUnsupported) return;
+    final decisions = StreamController<rpc.Decision>();
+    _approvalDecisions = decisions;
+    void ended() {
+      if (!identical(_approvalDecisions, decisions)) return;
+      _approvalDecisions = null;
+      _approvalSubscription = null;
+      unawaited(decisions.close());
+      if (!_disposed) _events.add(const CoreEvent('', approvalsReset: true));
+    }
+
+    // A null timeout requires a separate stub because call options inherit the
+    // regular unary deadline from `api`.
+    final approvalClient = rpc.CoreEngineClient(
+      _channel!,
+      options: CallOptions(metadata: {'x-gullix-key': _ipcKey}),
+    );
+    _approvalSubscription = approvalClient
+        .bindConnectEvent(decisions.stream)
+        .listen(
+          (event) {
+            if (event.corrId.isEmpty || _disposed) return;
+            if (event.closed) {
+              _events.add(CoreEvent('', closedRequestId: event.corrId));
+            } else {
+              _events.add(
+                CoreEvent(
+                  '',
+                  request: ConnectionRequest(
+                    event.corrId,
+                    event.connId,
+                    event.meta['name'] ?? event.connId,
+                    event.remoteAddr,
+                    DateTime.fromMillisecondsSinceEpoch(
+                      event.expiresAtUnixMs.toInt(),
+                    ),
+                  ),
+                ),
+              );
+            }
+          },
+          onError: (Object error) {
+            if (error is GrpcError && error.code == StatusCode.unimplemented) {
+              _approvalUnsupported = true;
+            }
+            ended();
+          },
+          onDone: ended,
+          cancelOnError: true,
+        );
+  }
+
   @override
   rpc.CoreEngineClient get api {
     if (_client == null) throw StateError('本地核心未连接');
@@ -257,6 +316,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   Future<CoreSnapshot> refresh() async {
     try {
       if (_client == null || !_subscribed) await _attach();
+      _subscribeApprovals();
       final config = await api.getCoreConfig(rpc.GetCoreConfigRequest());
       if (!config.success) throw StateError('无法读取核心配置');
       final devices = await api.getAllConnections(
@@ -484,7 +544,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       _check(
         await api.connect(
           rpc.ConnectRequest(target: target, expectedPeerKey: expectedKey),
-          options: CallOptions(timeout: const Duration(seconds: 55)),
+          options: CallOptions(timeout: const Duration(minutes: 3)),
         ),
       );
     } on GrpcError catch (e) {
@@ -503,13 +563,70 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   }
 
   @override
+  Future<void> respondToConnection(
+    String id, {
+    required bool allow,
+    bool trust = false,
+  }) async {
+    final decisions = _approvalDecisions;
+    if (decisions == null || decisions.isClosed) {
+      throw StateError('接入审批已断开');
+    }
+    decisions.add(
+      rpc.Decision(corrId: id, allow: allow, write: allow && trust),
+    );
+  }
+
+  @override
+  Future<Map<String, String>> blacklist() async =>
+      Map.of((await api.getPeerBlacklist(rpc.NullRequest())).peers);
+
+  @override
+  Future<void> setPeerBlock(
+    String key,
+    String label, {
+    bool remove = false,
+    bool temporary = false,
+  }) async {
+    _check(
+      await api.setPeerBlock(
+        rpc.SetPeerBlockRequest(
+          publicKey: key,
+          label: label,
+          remove: remove,
+          temporary: temporary,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<PeerTraffic?> peerTraffic(String key) async {
+    try {
+      final data = await api.getPeerTraffic(
+        rpc.PeerTrafficRequest(publicKey: key),
+      );
+      return PeerTraffic(
+        data.bytesSent.toInt(),
+        data.bytesReceived.toInt(),
+        data.lossRate,
+      );
+    } on GrpcError catch (e) {
+      if (e.code != StatusCode.notFound && e.code != StatusCode.unimplemented) {
+        rethrow;
+      }
+      return null;
+    }
+  }
+
+  @override
   Future<void> deviceAction(String name, String action) async {
     final request = rpc.GetInfoByNameRequest(name: name);
     final response = switch (action) {
       'disconnect' => await api.disconnectInfoByName(request),
       'reconnect' => await api.connect(
         rpc.ConnectRequest(target: name),
-        options: CallOptions(timeout: const Duration(seconds: 55)),
+        options: CallOptions(timeout: const Duration(minutes: 3)),
       ),
       'remove' => await api.removeInfoByName(request),
       'tun' => await api.startTunMode(request),
@@ -680,6 +797,17 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   }
 
   Future<void> _cancelSubscriptions() async {
+    final approvals = _approvalSubscription;
+    final decisions = _approvalDecisions;
+    _approvalSubscription = null;
+    _approvalDecisions = null;
+    _approvalUnsupported = false;
+    _ipcKey = '';
+    if (decisions != null) unawaited(decisions.close());
+    if (approvals != null) {
+      await approvals.cancel();
+      if (!_disposed) _events.add(const CoreEvent('', approvalsReset: true));
+    }
     _subscribed = false;
     final subscriptions = List.of(_subscriptions);
     _subscriptions.clear();

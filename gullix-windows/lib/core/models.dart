@@ -133,8 +133,39 @@ class NetworkTopology {
   final bool partial;
 }
 
+class ConnectionRequest {
+  const ConnectionRequest(
+    this.id,
+    this.publicKey,
+    this.name,
+    this.address,
+    this.expiresAt,
+  );
+  final String id, publicKey, name, address;
+  final DateTime expiresAt;
+}
+
+enum ConnectionChoice { accept, trust, decline, pause, block }
+
+class PeerTraffic {
+  const PeerTraffic(this.sent, this.received, this.lossRate);
+  final int sent, received;
+  final double lossRate;
+}
+
 class CoreEvent {
-  const CoreEvent(this.message, {this.error = false, this.up, this.down});
+  const CoreEvent(
+    this.message, {
+    this.error = false,
+    this.up,
+    this.down,
+    this.request,
+    this.closedRequestId,
+    this.approvalsReset = false,
+  });
+  final ConnectionRequest? request;
+  final String? closedRequestId;
+  final bool approvalsReset;
   final String message;
   final bool error;
   final double? up, down;
@@ -159,6 +190,19 @@ abstract class CoreGateway {
   Future<void> connectAddress(String address, {String? expectedKey});
   Future<void> connectKey(String key);
   Future<void> trust(String key, String label, {bool remove = false});
+  Future<void> respondToConnection(
+    String id, {
+    required bool allow,
+    bool trust = false,
+  });
+  Future<Map<String, String>> blacklist();
+  Future<void> setPeerBlock(
+    String key,
+    String label, {
+    bool remove = false,
+    bool temporary = false,
+  });
+  Future<PeerTraffic?> peerTraffic(String key);
   Future<void> deviceAction(String name, String action);
   Future<List<PublishedService>> remoteServices(String name);
   Future<void> publish(String ip, String protocol, String port, String note);

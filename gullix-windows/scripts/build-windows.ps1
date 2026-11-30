@@ -1,4 +1,4 @@
-param([string]$Flutter = 'flutter', [string]$Go = 'go', [string]$InstallerCompiler = '', [switch]$BundleOnly, [switch]$Offline, [ValidateSet('amd64','arm64')][string]$Architecture = 'amd64')
+param([string]$Flutter = 'flutter', [string]$Go = 'go', [string]$InstallerCompiler = '', [string]$WintunArchive = '', [switch]$BundleOnly, [switch]$Offline, [ValidateSet('amd64','arm64')][string]$Architecture = 'amd64')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $flutterCommand = Get-Command $Flutter -ErrorAction SilentlyContinue
@@ -35,7 +35,11 @@ try {
   $driverStage = Join-Path $projectRoot 'build/wintun-0.14.1'
   New-Item -ItemType Directory -Path $driverStage -Force | Out-Null
   $driverZip = Join-Path $driverStage 'wintun.zip'
-  Invoke-WebRequest -Uri 'https://www.wintun.net/builds/wintun-0.14.1.zip' -OutFile $driverZip
+  if ($WintunArchive) {
+    Copy-Item -LiteralPath $WintunArchive -Destination $driverZip -Force
+  } else {
+    Invoke-WebRequest -Uri 'https://www.wintun.net/builds/wintun-0.14.1.zip' -OutFile $driverZip
+  }
   if ((Get-FileHash -LiteralPath $driverZip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51') {
     throw 'Wintun archive digest mismatch'
   }

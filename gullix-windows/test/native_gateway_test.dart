@@ -84,4 +84,122 @@ void main() {
     skip: Platform.environment['GULLIX_NATIVE_SMOKE'] != '1',
     timeout: const Timeout(Duration(seconds: 90)),
   );
+  test(
+    'native approval stream responds to the correct peer and enforces temporary and permanent blocks',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final root = await Directory.systemTemp.createTemp(
+        'gullix-test-approval-',
+      );
+      final clients = <NativeGateway>[];
+      StreamIterator<ConnectionRequest>? incoming;
+      Future<(NativeGateway, String)> startPeer(String name) async {
+        final directory = await Directory('${root.path}/$name').create();
+        final gateway = NativeGateway(
+          enableLighthouses: false,
+          directoryOverride: directory.path,
+          requireActivation: false,
+        );
+        clients.add(gateway);
+        await gateway.discover();
+        await gateway.createIdentity(name);
+        final tcp = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+        final udp = await RawDatagramSocket.bind(
+          InternetAddress.loopbackIPv4,
+          0,
+        );
+        final controlPort = tcp.port, peerPort = udp.port;
+        await tcp.close();
+        udp.close();
+        final config = File('${directory.path}/config/core.ini');
+        await config.writeAsString(
+          (await config.readAsString())
+              .replaceFirst('127.0.0.1:9000', '127.0.0.1:$controlPort')
+              .replaceFirst('listenPort = 5502', 'listenPort = $peerPort'),
+        );
+        await gateway.start();
+        return (gateway, '127.0.0.1:$peerPort');
+      }
+
+      try {
+        final (a, _) = await startPeer('requester');
+        final (b, endpoint) = await startPeer('receiver');
+        final aKey = (await a.refresh()).publicKey;
+        final bKey = (await b.refresh()).publicKey;
+        await a.trust(
+          bKey,
+          'receiver',
+        ); // Address mode pins the receiver's identity.
+        incoming = StreamIterator(b.events.expand((event) => [?event.request]));
+        Future<String?> connect() async {
+          try {
+            await a.connectAddress(endpoint, expectedKey: bKey);
+            return null;
+          } catch (error) {
+            return AppError.describe(error);
+          }
+        }
+
+        Future<ConnectionRequest> nextRequest() async {
+          expect(
+            await incoming!.moveNext().timeout(const Duration(seconds: 8)),
+            isTrue,
+          );
+          final request = incoming!.current;
+          expect(request.publicKey, aKey);
+          expect(request.name, 'requester');
+          expect(request.expiresAt.isAfter(DateTime.now()), isTrue);
+          return request;
+        }
+
+        var connecting = connect();
+        final rejected = await nextRequest();
+        await b.respondToConnection(rejected.id, allow: false);
+        expect(await connecting, contains('接入被拒绝'));
+
+        connecting = connect();
+        await nextRequest();
+        await b.setPeerBlock(aKey, 'requester', temporary: true);
+        expect(await connecting, contains('接入被拒绝'));
+        expect(await b.blacklist(), isEmpty);
+        expect(await connect(), contains('接入被拒绝'));
+        await b.setPeerBlock(aKey, '', remove: true);
+
+        connecting = connect();
+        final approved = await nextRequest();
+        await b.respondToConnection(approved.id, allow: true, trust: true);
+        expect(await connecting, isNull);
+        expect((await b.refresh()).trusted[aKey], 'requester');
+        expect((await a.peerTraffic(bKey))?.sent, greaterThan(0));
+
+        await b.setPeerBlock(aKey, 'requester');
+        await b.restart();
+        expect(await b.blacklist(), {aKey: 'requester'});
+        final afterRestart = await b.refresh();
+        expect(
+          afterRestart.devices.any(
+            (device) => device.key == aKey && device.online,
+          ),
+          isFalse,
+        );
+        await b.setPeerBlock(aKey, '', remove: true);
+        expect(await b.blacklist(), isEmpty);
+      } finally {
+        await incoming?.cancel();
+        for (final gateway in clients.reversed) {
+          await gateway.dispose();
+        }
+        final resolved = await root.resolveSymbolicLinks();
+        final tempRoot = await Directory.systemTemp.resolveSymbolicLinks();
+        if (!resolved.toLowerCase().startsWith(
+          '${tempRoot.toLowerCase()}${Platform.pathSeparator}',
+        )) {
+          throw StateError('Unexpected temporary directory');
+        }
+        await root.delete(recursive: true);
+      }
+    },
+    skip: Platform.environment['GULLIX_NATIVE_SMOKE'] != '1',
+    timeout: const Timeout(Duration(seconds: 90)),
+  );
 }

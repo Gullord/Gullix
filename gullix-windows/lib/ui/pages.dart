@@ -13,67 +13,145 @@ extension _Pages on _GullixShellState {
 
   Future<void> customizeOverview() async {
     final order = c.overviewOrder.toList();
-    final saved = await showDialog<List<String>>(
+    final sizes = {for (final id in order) id: c.overviewSize(id)};
+    final saved = await showDialog<bool>(
       context: context,
       builder: (dialog) => StatefulBuilder(
-        builder: (context, setOrder) {
-          return AlertDialog(
-            title: Text(c.tr('调整总览卡片', 'Arrange overview cards')),
-            content: SizedBox(
-              width: 390,
-              height: 400,
-              child: ReorderableListView.builder(
-                itemCount: order.length,
-                buildDefaultDragHandles: false,
-                onReorderItem: (from, to) => setOrder(() {
-                  order.insert(to, order.removeAt(from));
-                }),
-                itemBuilder: (context, index) => ListTile(
-                  key: ValueKey(order[index]),
-                  title: Text(overviewCardTitle(order[index])),
-                  contentPadding: EdgeInsets.zero,
-                  trailing: ReorderableDragStartListener(
-                    index: index,
-                    child: Tooltip(
-                      message: c.tr('拖动排序', 'Drag to reorder'),
-                      child: const Padding(
-                        padding: EdgeInsets.all(10),
-                        child: Icon(Icons.drag_handle_rounded),
-                      ),
-                    ),
+        builder: (context, change) => AlertDialog(
+          title: Text(c.tr('调整总览卡片', 'Arrange overview cards')),
+          content: SizedBox(
+            width: 540,
+            height: 465,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.tr(
+                    '拖动排序。每张卡片可单独设置宽度和比例，窄窗口下自动铺满。',
+                    'Drag to reorder. Choose each card’s width and aspect ratio. Cards fill narrow windows.',
                   ),
                 ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => setOrder(
-                  () => order
-                    ..clear()
-                    ..addAll(AppController.overviewCards),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: ReorderableListView.builder(
+                    itemCount: order.length,
+                    buildDefaultDragHandles: false,
+                    onReorderItem: (from, to) => change(() {
+                      order.insert(to, order.removeAt(from));
+                    }),
+                    itemBuilder: (context, index) {
+                      final id = order[index];
+                      final size =
+                          sizes[id] ?? AppController.defaultOverviewSize;
+                      return ListTile(
+                        key: ValueKey(id),
+                        title: Text(overviewCardTitle(id)),
+                        contentPadding: EdgeInsets.zero,
+                        subtitle: Wrap(
+                          spacing: 12,
+                          children: [
+                            DropdownButton<OverviewWidth>(
+                              key: ValueKey('overview-width-$id'),
+                              value: size.width,
+                              items: [
+                                DropdownMenuItem(
+                                  value: OverviewWidth.half,
+                                  child: Text(c.tr('半宽', 'Half width')),
+                                ),
+                                DropdownMenuItem(
+                                  value: OverviewWidth.wide,
+                                  child: Text(
+                                    c.tr('四分之三宽', 'Three-quarter width'),
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: OverviewWidth.full,
+                                  child: Text(c.tr('全宽', 'Full width')),
+                                ),
+                              ],
+                              onChanged: (value) => change(() {
+                                if (value != null) {
+                                  sizes[id] = (width: value, ratio: size.ratio);
+                                }
+                              }),
+                            ),
+                            DropdownButton<OverviewRatio>(
+                              key: ValueKey('overview-ratio-$id'),
+                              value: size.ratio,
+                              items: [
+                                DropdownMenuItem(
+                                  value: OverviewRatio.automatic,
+                                  child: Text(c.tr('自动高度', 'Auto height')),
+                                ),
+                                const DropdownMenuItem(
+                                  value: OverviewRatio.panoramic,
+                                  child: Text('2:1'),
+                                ),
+                                const DropdownMenuItem(
+                                  value: OverviewRatio.landscape,
+                                  child: Text('3:2'),
+                                ),
+                                const DropdownMenuItem(
+                                  value: OverviewRatio.square,
+                                  child: Text('1:1'),
+                                ),
+                                const DropdownMenuItem(
+                                  value: OverviewRatio.portrait,
+                                  child: Text('4:5'),
+                                ),
+                              ],
+                              onChanged: (value) => change(() {
+                                if (value != null) {
+                                  sizes[id] = (width: size.width, ratio: value);
+                                }
+                              }),
+                            ),
+                          ],
+                        ),
+                        trailing: ReorderableDragStartListener(
+                          index: index,
+                          child: Tooltip(
+                            message: c.tr('拖动排序', 'Drag to reorder'),
+                            child: const Padding(
+                              padding: EdgeInsets.all(10),
+                              child: Icon(Icons.drag_handle_rounded),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ),
-                child: Text(c.tr('恢复默认', 'Reset')),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialog),
-                child: Text(c.tr('取消', 'Cancel')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialog, order),
-                child: Text(c.tr('保存', 'Save')),
-              ),
-            ],
-          );
-        },
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => change(() {
+                order
+                  ..clear()
+                  ..addAll(AppController.overviewCards);
+                sizes.clear();
+              }),
+              child: Text(c.tr('恢复默认', 'Reset')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(c.tr('取消', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(c.tr('保存', 'Save')),
+            ),
+          ],
+        ),
       ),
     );
-    if (saved != null && mounted) await c.setOverviewOrder(saved);
+    if (saved == true && mounted) await c.setOverviewLayout(order, sizes);
   }
 
   Widget overview() => LayoutBuilder(
     builder: (context, constraints) {
-      final columns = constraints.maxWidth >= 900 ? 2 : 1;
-      final cardWidth = (constraints.maxWidth - (columns - 1) * 18) / columns;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -91,17 +169,39 @@ extension _Pages on _GullixShellState {
             runSpacing: 18,
             children: [
               for (final id in c.overviewOrder)
-                SizedBox(
-                  key: ValueKey(id),
-                  width: cardWidth,
-                  child: overviewCard(id),
-                ),
+                sizedOverviewCard(id, constraints.maxWidth),
             ],
           ),
         ],
       );
     },
   );
+
+  Widget sizedOverviewCard(String id, double available) {
+    final size = c.overviewSize(id);
+    final width = available >= 900
+        ? (available + 18) * size.width.fraction - 18
+        : available;
+    final ratio = size.ratio.ratio;
+    final card = overviewCard(id);
+    return SizedBox(
+      key: ValueKey(id),
+      width: width,
+      height: ratio == null ? null : width / ratio,
+      child: ratio == null
+          ? card
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: SingleChildScrollView(
+                primary: false,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: width / ratio),
+                  child: card,
+                ),
+              ),
+            ),
+    );
+  }
 
   Widget overviewCard(String id) => switch (id) {
     'core' => localCoreCard(),
@@ -606,17 +706,6 @@ extension _Pages on _GullixShellState {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 10),
                 ),
-                const Divider(),
-                settingRow(
-                  Icons.language_rounded,
-                  '语言/Language',
-                  c.tr('选择客户端显示语言', 'Choose the display language'),
-                  OutlinedButton.icon(
-                    onPressed: chooseLanguage,
-                    icon: const Icon(Icons.translate_rounded, size: 17),
-                    label: Text(c.english ? 'English' : '简体中文'),
-                  ),
-                ),
               ],
             ),
           ),
@@ -711,14 +800,14 @@ extension _Pages on _GullixShellState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                c.tr('先互相信任，再开始连接', 'Establish mutual trust before connecting'),
+                c.tr('通过公钥连接设备', 'Connect with a device public key'),
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text(
                 c.tr(
-                  '① 添加对方公钥为信任节点  →  ② 对方添加你的公钥  →  ③ 发起连接',
-                  'Add the other device’s key and ask its owner to add yours. Then connect.',
+                  '输入对方公钥发起连接，等待对方确认。常用设备可以提前加入信任列表。',
+                  'Connect using the other device’s public key and wait for their confirmation. You can add frequent peers to your trusted list.',
                 ),
                 style: TextStyle(fontSize: 12, height: 1.7),
               ),
@@ -938,8 +1027,8 @@ extension _Pages on _GullixShellState {
         const SizedBox(height: 22),
         infoBox(
           c.tr(
-            '设备身份通过公钥校验。双方开启白名单时，需要互相加入信任列表；仅输入公钥不会绕过对方授权。',
-            'Gullix verifies device public keys. Each device must trust the other before connecting.',
+            '设备身份通过公钥校验。未知设备接入时，由接收方选择接受、拒绝或屏蔽。',
+            'Gullix verifies device public keys. The receiving device can accept, decline, or block an unknown peer.',
           ),
           Icons.verified_user_outlined,
         ),
@@ -1257,29 +1346,6 @@ extension _Pages on _GullixShellState {
     );
   }
 
-  Future<void> chooseLanguage() async {
-    final value = await showDialog<String>(
-      context: context,
-      builder: (dialog) => SimpleDialog(
-        title: const Text('语言/Language'),
-        children: [
-          for (final option in const {'zh': '简体中文', 'en': 'English'}.entries)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(dialog, option.key),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(option.value),
-                trailing: c.language == option.key
-                    ? const Icon(Icons.check_rounded)
-                    : null,
-              ),
-            ),
-        ],
-      ),
-    );
-    if (value != null && mounted) await c.setLanguage(value);
-  }
-
   Widget settingsPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -1360,6 +1426,36 @@ extension _Pages on _GullixShellState {
                     ? null
                     : () => openDataDirectory(c.gateway.dataDirectory),
                 icon: const Icon(Icons.folder_open_outlined, size: 19),
+              ),
+            ),
+            const Divider(),
+            settingRow(
+              Icons.language_rounded,
+              'Language/语言',
+              c.tr('客户端显示语言', 'Display language'),
+              MenuAnchor(
+                menuChildren: [
+                  for (final option in const {
+                    'zh': '简体中文',
+                    'en': 'English',
+                  }.entries)
+                    MenuItemButton(
+                      leadingIcon: Icon(
+                        c.language == option.key
+                            ? Icons.check
+                            : Icons.language_outlined,
+                        size: 17,
+                      ),
+                      onPressed: () => c.setLanguage(option.key),
+                      child: Text(option.value),
+                    ),
+                ],
+                builder: (context, menu, child) => OutlinedButton.icon(
+                  onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                  icon: const Icon(Icons.expand_more, size: 19),
+                  iconAlignment: IconAlignment.end,
+                  label: Text(c.english ? 'English' : '简体中文'),
+                ),
               ),
             ),
           ],
@@ -1542,8 +1638,8 @@ extension _Pages on _GullixShellState {
                       'Enabled · ${c.snapshot.devices.where((d) => d.tun.isNotEmpty).length} virtual connections',
                     )
                   : c.tr(
-                      '未开启；先互相信任并连接，再由双方开启',
-                      'Off · Establish mutual trust and connect, then enable TUN on both devices.',
+                      '未开启。建立连接后，在双方设备上开启 TUN。',
+                      'Off. After connecting, enable TUN on both devices.',
                     ),
               Switch(
                 value: c.snapshot.tunEnabled,
@@ -1570,6 +1666,16 @@ extension _Pages on _GullixShellState {
                     child: Text(c.tr('管理信任', 'Manage trust')),
                   ),
                 ],
+              ),
+            ),
+            const Divider(),
+            settingRow(
+              Icons.block_outlined,
+              c.tr('黑名单', 'Blacklist'),
+              c.tr('按设备公钥屏蔽连接请求', 'Block connections by device public key'),
+              OutlinedButton(
+                onPressed: c.connected ? manageBlacklist : null,
+                child: Text(c.tr('管理黑名单', 'Manage blacklist')),
               ),
             ),
           ],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,29 +23,160 @@ class UninitializedGateway extends DemoGateway {
   Future<CoreSnapshot> refresh() async => throw StateError('尚未创建本机身份');
 }
 
+class ApprovalDemoGateway extends DemoGateway {
+  final incoming = StreamController<CoreEvent>();
+  final answers = <String>[];
+
+  @override
+  Stream<CoreEvent> get events => incoming.stream;
+
+  @override
+  Future<void> respondToConnection(
+    String id, {
+    required bool allow,
+    bool trust = false,
+  }) async {
+    answers.add('$id:$allow:$trust');
+  }
+
+  @override
+  Future<void> setPeerBlock(
+    String key,
+    String label, {
+    bool remove = false,
+    bool temporary = false,
+  }) async {
+    answers.add('$key:$temporary');
+    await super.setPeerBlock(key, label, remove: remove, temporary: temporary);
+  }
+
+  @override
+  Future<void> dispose() async {
+    await incoming.close();
+    await super.dispose();
+  }
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  testWidgets('overview card order is editable and persists', (tester) async {
-    tester.view.physicalSize = const Size(1280, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final controller = AppController(DemoGateway());
-    addTearDown(controller.shutdown);
-    await controller.initialize();
-    await tester.pumpWidget(GullixApp(controller: controller));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('调整卡片'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('恢复默认'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('保存'));
-    await tester.pumpAndSettle();
-    expect(controller.overviewOrder, AppController.overviewCards);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-    await tester.runAsync(controller.shutdown);
-  });
+  testWidgets(
+    'overview settings persist a separate width and ratio for each card',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = AppController(DemoGateway());
+      addTearDown(controller.shutdown);
+      await controller.initialize();
+      await tester.pumpWidget(GullixApp(controller: controller));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('调整卡片'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('恢复默认'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('overview-width-core')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('全宽').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('overview-ratio-core')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2:1').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      expect(controller.overviewOrder, AppController.overviewCards);
+      expect(controller.overviewSize('core'), (
+        width: OverviewWidth.full,
+        ratio: OverviewRatio.panoramic,
+      ));
+      expect(
+        controller.overviewSize('history'),
+        AppController.defaultOverviewSize,
+      );
+      final restored = AppController(DemoGateway());
+      addTearDown(restored.shutdown);
+      await restored.initialize();
+      expect(restored.overviewSize('core'), controller.overviewSize('core'));
+      await tester.runAsync(restored.shutdown);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(controller.shutdown);
+    },
+  );
+  testWidgets(
+    'settings language and connection requests work while another operation is pending',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final gateway = ApprovalDemoGateway();
+      final controller = AppController(gateway);
+      addTearDown(controller.shutdown);
+      await controller.initialize();
+      await tester.pumpWidget(GullixApp(controller: controller));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('设置').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Language/语言'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Language/语言')).dy,
+        greaterThan(tester.getBottomLeft(find.text('数据目录')).dy),
+      );
+      await tester.tap(find.text('简体中文'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+      expect(controller.language, 'en');
+
+      final task = Completer<void>();
+      final busy = controller.run(() => task.future);
+      final key = '1' * 64;
+      for (final button in [
+        'Accept once',
+        'Decline',
+        'Decline for 5 min',
+        'Block',
+      ]) {
+        gateway.incoming.add(
+          CoreEvent(
+            '',
+            request: ConnectionRequest(
+              button,
+              key,
+              'peer#panda',
+              '127.0.0.1:5502',
+              DateTime.now().add(const Duration(minutes: 1)),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.text('Connection request'), findsOneWidget);
+        expect(find.text(key), findsOneWidget);
+        await tester.tap(
+          find.widgetWithText(TextButton, button).evaluate().isNotEmpty
+              ? find.widgetWithText(TextButton, button)
+              : find.widgetWithText(FilledButton, button),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.text('Connection request'), findsNothing);
+      }
+      expect(gateway.answers, [
+        'Accept once:true:false',
+        'Decline:false:false',
+        '$key:true',
+        '$key:false',
+      ]);
+      task.complete();
+      await busy;
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(controller.shutdown);
+    },
+  );
   test('history deletions and stars are stored per identity', () async {
     SharedPreferences.setMockInitialValues({});
     final controller = AppController(DemoGateway());
@@ -205,7 +338,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('设备').first);
       await tester.pumpAndSettle();
-      expect(find.text('先互相信任，再开始连接'), findsOneWidget);
+      expect(find.text('通过公钥连接设备'), findsOneWidget);
       final count = c.snapshot.devices.length;
       await tester.tap(find.text('添加信任节点').first);
       await tester.pumpAndSettle();

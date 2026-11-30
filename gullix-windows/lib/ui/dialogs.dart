@@ -343,8 +343,8 @@ extension _Dialogs on _GullixShellState {
                   children: [
                     Text(
                       c.tr(
-                        '先在双方分别添加对方公钥并“仅授权”，再由任意一方发起连接。仅在本机信任对方，无法让对方信任本机。',
-                        'Save each device’s public key on the other device before connecting. Either side can then initiate the connection.',
+                        '输入对方的设备公钥即可发起连接。对方首次收到你的请求时，可以直接接受或拒绝。',
+                        'Enter the other device’s public key to connect. On the first request, the other device can accept or decline.',
                       ),
                       style: TextStyle(fontSize: 12, height: 1.7),
                     ),
@@ -421,7 +421,7 @@ extension _Dialogs on _GullixShellState {
                               'Enter the device IP or hostname with its UDP port. Gullix tries that address first, then uses the trusted public key for discovery and relay fallback.',
                             )
                           : c.tr(
-                              '输入对方设备公钥后，通过发现层跨灯塔查找并尝试直连或打洞，失败时尝试可用的受信设备中继。双方需先互相信任。',
+                              '通过灯塔查找对方并尝试直连或打洞，网络不通时尝试可用的中继。',
                               'Enter the other device’s public key. Gullix discovers the device across the lighthouse network, tries a direct connection, and falls back to an available trusted relay.',
                             ),
                       Icons.info_outline,
@@ -451,7 +451,11 @@ extension _Dialogs on _GullixShellState {
               onPressed: () {
                 if (form.currentState!.validate()) Navigator.pop(ctx, 1);
               },
-              child: Text(c.tr('授权并连接', 'Trust and connect')),
+              child: Text(
+                method == 0
+                    ? c.tr('授权并连接', 'Trust and connect')
+                    : c.tr('发起连接', 'Connect'),
+              ),
             ),
           ],
         ),
@@ -461,9 +465,19 @@ extension _Dialogs on _GullixShellState {
       final address = addr.text.trim(),
           publicKey = key.text.trim().toLowerCase(),
           note = label.text;
+      if (result == 1 && mounted) {
+        toast(
+          c.tr(
+            '正在连接，首次连接可能需要对方确认',
+            'Connecting. The peer may need to accept your request.',
+          ),
+        );
+      }
       await perform(
         () async {
-          await c.gateway.trust(publicKey, note);
+          if (result == 0 || method == 0) {
+            await c.gateway.trust(publicKey, note);
+          }
           if (result == 0) return;
           if (method == 0) {
             await c.gateway.connectAddress(address, expectedKey: publicKey);
@@ -473,8 +487,8 @@ extension _Dialogs on _GullixShellState {
         },
         success: result == 0
             ? c.tr(
-                '已授权对方。请在对方设备添加本机公钥，然后发起连接',
-                'Trust saved. Add this device’s key on the other device, then connect.',
+                '已授权对方。对方现在可以发起连接。',
+                'Trust saved. The other device can now initiate a connection.',
               )
             : method == 0
             ? c.tr(
@@ -492,6 +506,7 @@ extension _Dialogs on _GullixShellState {
   }
 
   Future<void> deviceDetails(Device d) async {
+    final traffic = d.key.isEmpty ? null : c.gateway.peerTraffic(d.key);
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -514,6 +529,21 @@ extension _Dialogs on _GullixShellState {
               ),
               const SizedBox(height: 20),
               detailLine(c.tr('设备地址', 'Device address'), d.address),
+              if (traffic != null)
+                FutureBuilder<PeerTraffic?>(
+                  future: traffic,
+                  builder: (context, snapshot) {
+                    final data = snapshot.data;
+                    if (data == null) return const SizedBox.shrink();
+                    return detailLine(
+                      c.tr('本次连接流量', 'Session traffic'),
+                      c.tr(
+                        '发送 ${formatPeerBytes(data.sent)} · 接收 ${formatPeerBytes(data.received)} · 丢包 ${(data.lossRate * 100).toStringAsFixed(1)}%',
+                        'Sent ${formatPeerBytes(data.sent)} · Received ${formatPeerBytes(data.received)} · ${(data.lossRate * 100).toStringAsFixed(1)}% loss',
+                      ),
+                    );
+                  },
+                ),
               detailLine(
                 c.tr('连接时间', 'Connected at'),
                 d.since.isEmpty ? c.tr('暂无', 'None') : d.since,
@@ -586,6 +616,24 @@ extension _Dialogs on _GullixShellState {
           ),
         ),
         actions: [
+          TextButton.icon(
+            onPressed: !c.connected || d.key.isEmpty
+                ? null
+                : () {
+                    Navigator.pop(ctx);
+                    confirmAction(
+                      c.tr('拉黑此设备？', 'Block this device?'),
+                      c.tr(
+                        '将断开当前连接并屏蔽此公钥。你可以在设置中解除拉黑。',
+                        'This disconnects the device and blocks its public key. You can unblock it in Settings.',
+                      ),
+                      () => c.gateway.setPeerBlock(d.key, d.name),
+                      c.tr('设备已拉黑', 'Device blocked'),
+                    );
+                  },
+            icon: const Icon(Icons.block, size: 17),
+            label: Text(c.tr('拉黑', 'Block')),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(c.tr('关闭', 'Close')),
@@ -981,8 +1029,8 @@ extension _Dialogs on _GullixShellState {
       await confirmAction(
         c.tr('开启 TUN 模式组网？', 'Enable TUN networking?'),
         c.tr(
-          '双方必须先互相信任、建立设备连接，并在各自设置中开启 TUN。Windows 核心需要管理员权限和 Wintun。开启后系统自动协商虚拟网卡、路由及本地解析；开关打开不代表虚拟网络已建立，请以设备详情中的虚拟地址为准。',
-          'Both devices must trust each other, connect, and enable TUN. Windows requires administrator privileges and Wintun. Check the virtual address in device details once negotiation completes.',
+          '双方建立设备连接后，在各自设置中开启 TUN。Windows 核心需要管理员权限和 Wintun。开启后系统自动协商虚拟网卡、路由及本地解析；开关打开不代表虚拟网络已建立，请以设备详情中的虚拟地址为准。',
+          'Connect the devices and enable TUN on both. Windows requires administrator privileges and Wintun. Check the virtual address in device details once negotiation completes.',
         ),
         () => c.gateway.setTunEnabled(true),
         c.tr(
@@ -1019,8 +1067,8 @@ extension _Dialogs on _GullixShellState {
                 children: [
                   Text(
                     c.tr(
-                      '第 1 步：在这里保存对方的完整设备公钥。\n第 2 步：把你的公钥交给对方，让对方也添加信任。\n第 3 步：双方完成后，再通过公钥发现或地址连接。',
-                      'Save the other device’s full public key here. Share your key so the other device can trust it. Once both devices trust each other, connect by public key or address.',
+                      '保存对方的完整设备公钥，以便此设备自动接受它发来的连接请求。',
+                      'Save the peer’s full public key to accept future connections from it automatically.',
                     ),
                     style: TextStyle(fontSize: 12, height: 1.8),
                   ),
@@ -1090,7 +1138,7 @@ extension _Dialogs on _GullixShellState {
                   Text(
                     c.tr(
                       '这里只保存本机信任，不会自动连接，也不能替对方授权。',
-                      'This saves trust on this device only. The other device must also add your key.',
+                      'Trust is saved for this device. The peer controls its own connection settings.',
                     ),
                     style: TextStyle(fontSize: 12, height: 1.7),
                   ),
@@ -1144,8 +1192,8 @@ extension _Dialogs on _GullixShellState {
                   empty(
                     c.tr('尚未添加信任设备', 'No trusted devices'),
                     c.tr(
-                      '先添加对方公钥，再让对方添加本机公钥；双方完成信任后才能通信。',
-                      'Add the other device’s key and ask its owner to add yours before connecting.',
+                      '收到连接请求时，可以选择接受并信任。你也可以在这里手动添加设备。',
+                      'Choose Accept and trust when a request arrives, or add a device here.',
                     ),
                     Icons.verified_user_outlined,
                   ),

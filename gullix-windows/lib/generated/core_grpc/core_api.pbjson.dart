@@ -785,3 +785,142 @@ final $typed_data.Uint8List topologyLinksDescriptor = $convert.base64Decode(
     'lhZ25vc3RpY0RUT1IKZGlhZ25vc3RpYxIUCgVQZWVycxgBIAMoCVIFUGVlcnMSOAoFUmVsYXkY'
     'AiADKAsyIi5KZXR0eU5hdC5Ub3BvbG9neUxpbmtzLlJlbGF5RW50cnlSBVJlbGF5GjgKClJlbG'
     'F5RW50cnkSEAoDa2V5GAEgASgJUgNrZXkSFAoFdmFsdWUYAiABKAlSBXZhbHVlOgI4AQ==');
+
+@$core.Deprecated('Use connEventDescriptor instead')
+const ConnEvent$json = {
+  '1': 'ConnEvent',
+  '2': [
+    {'1': 'corr_id', '3': 1, '4': 1, '5': 9, '10': 'corrId'},
+    {'1': 'conn_id', '3': 2, '4': 1, '5': 9, '10': 'connId'},
+    {'1': 'remote_addr', '3': 3, '4': 1, '5': 9, '10': 'remoteAddr'},
+    {
+      '1': 'meta',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.JettyNat.ConnEvent.MetaEntry',
+      '10': 'meta'
+    },
+    {
+      '1': 'expires_at_unix_ms',
+      '3': 5,
+      '4': 1,
+      '5': 3,
+      '10': 'expiresAtUnixMs'
+    },
+    {'1': 'closed', '3': 6, '4': 1, '5': 8, '10': 'closed'},
+  ],
+  '3': [ConnEvent_MetaEntry$json],
+};
+
+@$core.Deprecated('Use connEventDescriptor instead')
+const ConnEvent_MetaEntry$json = {
+  '1': 'MetaEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {'1': 'value', '3': 2, '4': 1, '5': 9, '10': 'value'},
+  ],
+  '7': {'7': true},
+};
+
+/// Descriptor for `ConnEvent`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List connEventDescriptor = $convert.base64Decode(
+    'CglDb25uRXZlbnQSFwoHY29ycl9pZBgBIAEoCVIGY29ycklkEhcKB2Nvbm5faWQYAiABKAlSBm'
+    'Nvbm5JZBIfCgtyZW1vdGVfYWRkchgDIAEoCVIKcmVtb3RlQWRkchIxCgRtZXRhGAQgAygLMh0u'
+    'SmV0dHlOYXQuQ29ubkV2ZW50Lk1ldGFFbnRyeVIEbWV0YRIrChJleHBpcmVzX2F0X3VuaXhfbX'
+    'MYBSABKANSD2V4cGlyZXNBdFVuaXhNcxIWCgZjbG9zZWQYBiABKAhSBmNsb3NlZBo3CglNZXRh'
+    'RW50cnkSEAoDa2V5GAEgASgJUgNrZXkSFAoFdmFsdWUYAiABKAlSBXZhbHVlOgI4AQ==');
+
+@$core.Deprecated('Use decisionDescriptor instead')
+const Decision$json = {
+  '1': 'Decision',
+  '2': [
+    {'1': 'corr_id', '3': 1, '4': 1, '5': 9, '10': 'corrId'},
+    {'1': 'allow', '3': 2, '4': 1, '5': 8, '10': 'allow'},
+    {'1': 'write', '3': 3, '4': 1, '5': 8, '10': 'write'},
+    {'1': 'reason', '3': 4, '4': 1, '5': 9, '10': 'reason'},
+  ],
+};
+
+/// Descriptor for `Decision`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List decisionDescriptor = $convert.base64Decode(
+    'CghEZWNpc2lvbhIXCgdjb3JyX2lkGAEgASgJUgZjb3JySWQSFAoFYWxsb3cYAiABKAhSBWFsbG'
+    '93EhQKBXdyaXRlGAMgASgIUgV3cml0ZRIWCgZyZWFzb24YBCABKAlSBnJlYXNvbg==');
+
+@$core.Deprecated('Use setPeerBlockRequestDescriptor instead')
+const SetPeerBlockRequest$json = {
+  '1': 'SetPeerBlockRequest',
+  '2': [
+    {'1': 'public_key', '3': 1, '4': 1, '5': 9, '10': 'publicKey'},
+    {'1': 'label', '3': 2, '4': 1, '5': 9, '10': 'label'},
+    {'1': 'remove', '3': 3, '4': 1, '5': 8, '10': 'remove'},
+    {'1': 'temporary', '3': 4, '4': 1, '5': 8, '10': 'temporary'},
+  ],
+};
+
+/// Descriptor for `SetPeerBlockRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List setPeerBlockRequestDescriptor = $convert.base64Decode(
+    'ChNTZXRQZWVyQmxvY2tSZXF1ZXN0Eh0KCnB1YmxpY19rZXkYASABKAlSCXB1YmxpY0tleRIUCg'
+    'VsYWJlbBgCIAEoCVIFbGFiZWwSFgoGcmVtb3ZlGAMgASgIUgZyZW1vdmUSHAoJdGVtcG9yYXJ5'
+    'GAQgASgIUgl0ZW1wb3Jhcnk=');
+
+@$core.Deprecated('Use peerBlacklistDescriptor instead')
+const PeerBlacklist$json = {
+  '1': 'PeerBlacklist',
+  '2': [
+    {
+      '1': 'peers',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.JettyNat.PeerBlacklist.PeersEntry',
+      '10': 'peers'
+    },
+  ],
+  '3': [PeerBlacklist_PeersEntry$json],
+};
+
+@$core.Deprecated('Use peerBlacklistDescriptor instead')
+const PeerBlacklist_PeersEntry$json = {
+  '1': 'PeersEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {'1': 'value', '3': 2, '4': 1, '5': 9, '10': 'value'},
+  ],
+  '7': {'7': true},
+};
+
+/// Descriptor for `PeerBlacklist`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List peerBlacklistDescriptor = $convert.base64Decode(
+    'Cg1QZWVyQmxhY2tsaXN0EjgKBXBlZXJzGAEgAygLMiIuSmV0dHlOYXQuUGVlckJsYWNrbGlzdC'
+    '5QZWVyc0VudHJ5UgVwZWVycxo4CgpQZWVyc0VudHJ5EhAKA2tleRgBIAEoCVIDa2V5EhQKBXZh'
+    'bHVlGAIgASgJUgV2YWx1ZToCOAE=');
+
+@$core.Deprecated('Use peerTrafficRequestDescriptor instead')
+const PeerTrafficRequest$json = {
+  '1': 'PeerTrafficRequest',
+  '2': [
+    {'1': 'public_key', '3': 1, '4': 1, '5': 9, '10': 'publicKey'},
+  ],
+};
+
+/// Descriptor for `PeerTrafficRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List peerTrafficRequestDescriptor =
+    $convert.base64Decode(
+        'ChJQZWVyVHJhZmZpY1JlcXVlc3QSHQoKcHVibGljX2tleRgBIAEoCVIJcHVibGljS2V5');
+
+@$core.Deprecated('Use peerTrafficDescriptor instead')
+const PeerTraffic$json = {
+  '1': 'PeerTraffic',
+  '2': [
+    {'1': 'bytes_sent', '3': 1, '4': 1, '5': 4, '10': 'bytesSent'},
+    {'1': 'bytes_received', '3': 2, '4': 1, '5': 4, '10': 'bytesReceived'},
+    {'1': 'loss_rate', '3': 3, '4': 1, '5': 1, '10': 'lossRate'},
+  ],
+};
+
+/// Descriptor for `PeerTraffic`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List peerTrafficDescriptor = $convert.base64Decode(
+    'CgtQZWVyVHJhZmZpYxIdCgpieXRlc19zZW50GAEgASgEUglieXRlc1NlbnQSJQoOYnl0ZXNfcm'
+    'VjZWl2ZWQYAiABKARSDWJ5dGVzUmVjZWl2ZWQSGwoJbG9zc19yYXRlGAMgASgBUghsb3NzUmF0'
+    'ZQ==');

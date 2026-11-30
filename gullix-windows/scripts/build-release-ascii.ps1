@@ -1,4 +1,4 @@
-param([string]$BuildRoot = (Join-Path ([IO.Path]::GetTempPath()) ('GullixRelease-' + [guid]::NewGuid().ToString('N'))), [string]$Flutter = 'flutter', [switch]$Offline)
+param([string]$BuildRoot = (Join-Path ([IO.Path]::GetTempPath()) ('GullixRelease-' + [guid]::NewGuid().ToString('N'))), [string]$Flutter = 'flutter', [string]$WintunArchive = '', [switch]$Offline)
 $ErrorActionPreference = 'Stop'
 $workspace = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $BuildRoot = [IO.Path]::GetFullPath($BuildRoot)
@@ -20,7 +20,7 @@ foreach ($relative in @('gullix-windows', 'gullix-source\Gullix-core-main')) {
 $core = Join-Path $workspace 'gullix-source\Gullix-core-main'
 $stagedCore = Join-Path $BuildRoot 'gullix-source\Gullix-core-main'
 if (Test-Path -LiteralPath (Join-Path $core 'wintun.dll')) { Copy-Item -LiteralPath (Join-Path $core 'wintun.dll') -Destination $stagedCore -Force }
-& (Join-Path $BuildRoot 'gullix-windows\scripts\build-windows.ps1') -Flutter $Flutter -Offline:$Offline
+& (Join-Path $BuildRoot 'gullix-windows\scripts\build-windows.ps1') -Flutter $Flutter -WintunArchive $WintunArchive -Offline:$Offline
 $output = Join-Path $workspace 'gullix-windows\dist'
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 Copy-Item -Path (Join-Path $BuildRoot 'gullix-windows\dist\*') -Destination $output -Force

@@ -13,6 +13,7 @@ import 'desktop.dart';
 part 'pages.dart';
 part 'dialogs.dart';
 part 'network_map.dart';
+part 'connection_approval.dart';
 
 const blue = Color(0xFF3778EE), green = Color(0xFF23A77C);
 
@@ -33,8 +34,45 @@ class _GullixShellState extends State<GullixShell> {
   bool get mobile => !kIsWeb && Platform.isAndroid;
   bool get dark => Theme.of(context).brightness == Brightness.dark;
   Color get ink => dark ? const Color(0xFFE7EDF8) : const Color(0xFF202B42);
+  bool _showingConnectionRequest = false;
+
+  @override
+  void initState() {
+    super.initState();
+    c.addListener(_scheduleConnectionRequest);
+    _scheduleConnectionRequest();
+  }
+
+  @override
+  void didUpdateWidget(covariant GullixShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller == c) return;
+    oldWidget.controller.removeListener(_scheduleConnectionRequest);
+    c.addListener(_scheduleConnectionRequest);
+    _scheduleConnectionRequest();
+  }
+
+  void _scheduleConnectionRequest() {
+    if (_showingConnectionRequest || c.nextConnectionRequest == null) return;
+    _showingConnectionRequest = true;
+    unawaited(_handleConnectionRequest());
+  }
+
+  Future<void> _handleConnectionRequest() async {
+    try {
+      await revealWindowForApproval();
+      if (!mounted) return;
+      final request = c.nextConnectionRequest;
+      if (request != null) await showConnectionRequest(request);
+    } finally {
+      _showingConnectionRequest = false;
+      if (mounted) _scheduleConnectionRequest();
+    }
+  }
+
   @override
   void dispose() {
+    c.removeListener(_scheduleConnectionRequest);
     search.dispose();
     super.dispose();
   }
@@ -340,11 +378,13 @@ class _GullixShellState extends State<GullixShell> {
                       children: [
                         Icon(Icons.hub_outlined, size: 17, color: blue),
                         SizedBox(width: 8),
-                        Text(
-                          c.tr('点对点，自由连接', 'Peer-to-peer networking'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                        Expanded(
+                          child: Text(
+                            c.tr('点对点，自由连接', 'Peer-to-peer networking'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],

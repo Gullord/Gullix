@@ -12,6 +12,28 @@ class Activity {
   final DateTime time;
 }
 
+enum OverviewWidth {
+  half(0.5),
+  wide(0.75),
+  full(1);
+
+  const OverviewWidth(this.fraction);
+  final double fraction;
+}
+
+enum OverviewRatio {
+  automatic(null),
+  panoramic(2),
+  landscape(1.5),
+  square(1),
+  portrait(0.8);
+
+  const OverviewRatio(this.ratio);
+  final double? ratio;
+}
+
+typedef OverviewSize = ({OverviewWidth width, OverviewRatio ratio});
+
 class AppController extends ChangeNotifier {
   AppController(this.gateway);
   final CoreGateway gateway;
@@ -43,6 +65,60 @@ class AppController extends ChangeNotifier {
   ];
   List<String> _overviewOrder = overviewCards;
   List<String> get overviewOrder => List.unmodifiable(_overviewOrder);
+  static const OverviewSize defaultOverviewSize = (
+    width: OverviewWidth.half,
+    ratio: OverviewRatio.automatic,
+  );
+  final Map<String, OverviewSize> _overviewSizes = {};
+  OverviewSize overviewSize(String id) =>
+      _overviewSizes[id] ?? defaultOverviewSize;
+  final Map<String, ConnectionRequest> _connectionRequests = {};
+  final Map<String, Timer> _requestExpiry = {};
+  ConnectionRequest? get nextConnectionRequest =>
+      _connectionRequests.values.firstOrNull;
+  bool hasConnectionRequest(String id) => _connectionRequests.containsKey(id);
+
+  void _removeConnectionRequest(String id) {
+    _connectionRequests.remove(id);
+    _requestExpiry.remove(id)?.cancel();
+  }
+
+  void _resetConnectionRequests() {
+    for (final timer in _requestExpiry.values) {
+      timer.cancel();
+    }
+    _requestExpiry.clear();
+    _connectionRequests.clear();
+  }
+
+  Future<void> respondToConnection(
+    ConnectionRequest request,
+    ConnectionChoice choice,
+  ) async {
+    if (!hasConnectionRequest(request.id) ||
+        !request.expiresAt.isAfter(DateTime.now())) {
+      return;
+    }
+    switch (choice) {
+      case ConnectionChoice.pause:
+      case ConnectionChoice.block:
+        await gateway.setPeerBlock(
+          request.publicKey,
+          request.name,
+          temporary: choice == ConnectionChoice.pause,
+        );
+      case ConnectionChoice.accept:
+      case ConnectionChoice.trust:
+      case ConnectionChoice.decline:
+        await gateway.respondToConnection(
+          request.id,
+          allow: choice != ConnectionChoice.decline,
+          trust: choice == ConnectionChoice.trust,
+        );
+    }
+    _removeConnectionRequest(request.id);
+    if (!_disposed) notifyListeners();
+  }
 
   String _historyPreference(String kind, String peer) =>
       'history.$kind.${snapshot.publicKey}.$peer';
@@ -71,13 +147,25 @@ class AppController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  Future<void> setOverviewOrder(Iterable<String> order) async {
+  Future<void> setOverviewLayout(
+    Iterable<String> order,
+    Map<String, OverviewSize> sizes,
+  ) async {
+    _overviewSizes
+      ..clear()
+      ..addEntries(
+        sizes.entries.where((entry) => overviewCards.contains(entry.key)),
+      );
     _overviewOrder = {
       ...order.where(overviewCards.contains),
       ...overviewCards,
     }.toList();
     notifyListeners();
     await _prefs?.setStringList('overviewOrder', _overviewOrder);
+    await _prefs?.setStringList('overviewSizes', [
+      for (final entry in _overviewSizes.entries)
+        '${entry.key}:${entry.value.width.name}:${entry.value.ratio.name}',
+    ]);
   }
 
   String tr(String chinese, String english) => this.english ? english : chinese;
@@ -105,9 +193,37 @@ class AppController extends ChangeNotifier {
         ),
         ...overviewCards,
       }.toList();
+      for (final value
+          in _prefs!.getStringList('overviewSizes') ?? const <String>[]) {
+        final parts = value.split(':');
+        if (parts.length != 3 || !overviewCards.contains(parts[0])) continue;
+        final width = OverviewWidth.values
+            .where((option) => option.name == parts[1])
+            .firstOrNull;
+        final ratio = OverviewRatio.values
+            .where((option) => option.name == parts[2])
+            .firstOrNull;
+        if (width != null && ratio != null) {
+          _overviewSizes[parts[0]] = (width: width, ratio: ratio);
+        }
+      }
       favorites.addAll(_prefs!.getStringList('favorites') ?? []);
       await gateway.discover();
       _subscription = gateway.events.listen((e) {
+        if (_disposed) return;
+        if (e.approvalsReset) _resetConnectionRequests();
+        if (e.closedRequestId case final id?) _removeConnectionRequest(id);
+        if (e.request case final request?) {
+          final remaining = request.expiresAt.difference(DateTime.now());
+          if (remaining > Duration.zero) {
+            _removeConnectionRequest(request.id);
+            _connectionRequests[request.id] = request;
+            _requestExpiry[request.id] = Timer(remaining, () {
+              _removeConnectionRequest(request.id);
+              if (!_disposed) notifyListeners();
+            });
+          }
+        }
         if (e.up != null) {
           up = e.up!;
           down = e.down ?? 0;
@@ -205,6 +321,11 @@ class AppController extends ChangeNotifier {
 
   static String readableError(Object e) {
     final s = e.toString();
+    if (s.contains('接入被拒绝') || s.contains('Application error 0x193 (remote)')) {
+      return s.contains('目标设备已被屏蔽')
+          ? '目标设备已被屏蔽，请在设置中管理黑名单。'
+          : '接入未获同意。请确认对方是否拒绝、屏蔽或超时。';
+    }
     if (s.contains('未授权的公钥') || s.contains('设备尚未授权')) {
       final key = RegExp(r'未授权的公钥代号 ([a-f0-9]{64})').firstMatch(s)?.group(1);
       final side = s.contains('(remote)') ? '对方设备拒绝连接' : '设备授权未完成';
@@ -230,6 +351,7 @@ class AppController extends ChangeNotifier {
     if (_disposed) return;
     _disposed = true;
     _poll?.cancel();
+    _resetConnectionRequests();
     await _subscription?.cancel();
     await gateway.dispose();
   }

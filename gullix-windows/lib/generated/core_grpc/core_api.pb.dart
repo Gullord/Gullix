@@ -3124,6 +3124,502 @@ class TopologyLinks extends $pb.GeneratedMessage {
   NetworkDiagnosticDTO ensureDiagnostic() => $_ensure(2);
 }
 
+/// Authenticated peers not yet present in the local allowlist require user approval.
+class ConnEvent extends $pb.GeneratedMessage {
+  factory ConnEvent({
+    $core.String? corrId,
+    $core.String? connId,
+    $core.String? remoteAddr,
+    $core.Iterable<$core.MapEntry<$core.String, $core.String>>? meta,
+    $fixnum.Int64? expiresAtUnixMs,
+    $core.bool? closed,
+  }) {
+    final result = ConnEvent._();
+    if (corrId != null) result.corrId = corrId;
+    if (connId != null) result.connId = connId;
+    if (remoteAddr != null) result.remoteAddr = remoteAddr;
+    if (meta != null) result.meta.addEntries(meta);
+    if (expiresAtUnixMs != null) result.expiresAtUnixMs = expiresAtUnixMs;
+    if (closed != null) result.closed = closed;
+    return result;
+  }
+
+  ConnEvent._();
+
+  factory ConnEvent.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ConnEvent()..mergeFromBuffer(data, registry);
+  factory ConnEvent.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ConnEvent()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ConnEvent',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: ConnEvent.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'corrId')
+    ..aOS(2, _omitFieldNames ? '' : 'connId')
+    ..aOS(3, _omitFieldNames ? '' : 'remoteAddr')
+    ..m<$core.String, $core.String>(4, _omitFieldNames ? '' : 'meta',
+        entryClassName: 'ConnEvent.MetaEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OS,
+        packageName: const $pb.PackageName('JettyNat'))
+    ..aInt64(5, _omitFieldNames ? '' : 'expiresAtUnixMs')
+    ..aOB(6, _omitFieldNames ? '' : 'closed')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ConnEvent clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ConnEvent copyWith(void Function(ConnEvent) updates) =>
+      super.copyWith((message) => updates(message as ConnEvent)) as ConnEvent;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ConnEvent() / ConnEvent.new instead')
+  static ConnEvent create() => ConnEvent._();
+  static $pb.GeneratedMessage $_createMessage() => ConnEvent._();
+  @$core.override
+  ConnEvent createEmptyInstance() => ConnEvent._();
+  @$core.pragma('dart2js:noInline')
+  static ConnEvent getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ConnEvent>(ConnEvent.$_createMessage);
+  static ConnEvent? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get corrId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set corrId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCorrId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCorrId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get connId => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set connId($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasConnId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearConnId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get remoteAddr => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set remoteAddr($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasRemoteAddr() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearRemoteAddr() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $pb.PbMap<$core.String, $core.String> get meta => $_getMap(3);
+
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get expiresAtUnixMs => $_getI64(4);
+  @$pb.TagNumber(5)
+  set expiresAtUnixMs($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasExpiresAtUnixMs() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearExpiresAtUnixMs() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get closed => $_getBF(5);
+  @$pb.TagNumber(6)
+  set closed($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasClosed() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearClosed() => $_clearField(6);
+}
+
+class Decision extends $pb.GeneratedMessage {
+  factory Decision({
+    $core.String? corrId,
+    $core.bool? allow,
+    $core.bool? write,
+    $core.String? reason,
+  }) {
+    final result = Decision._();
+    if (corrId != null) result.corrId = corrId;
+    if (allow != null) result.allow = allow;
+    if (write != null) result.write = write;
+    if (reason != null) result.reason = reason;
+    return result;
+  }
+
+  Decision._();
+
+  factory Decision.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Decision()..mergeFromBuffer(data, registry);
+  factory Decision.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Decision()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Decision',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: Decision.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'corrId')
+    ..aOB(2, _omitFieldNames ? '' : 'allow')
+    ..aOB(3, _omitFieldNames ? '' : 'write')
+    ..aOS(4, _omitFieldNames ? '' : 'reason')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Decision clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Decision copyWith(void Function(Decision) updates) =>
+      super.copyWith((message) => updates(message as Decision)) as Decision;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Decision() / Decision.new instead')
+  static Decision create() => Decision._();
+  static $pb.GeneratedMessage $_createMessage() => Decision._();
+  @$core.override
+  Decision createEmptyInstance() => Decision._();
+  @$core.pragma('dart2js:noInline')
+  static Decision getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Decision>(Decision.$_createMessage);
+  static Decision? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get corrId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set corrId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCorrId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCorrId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get allow => $_getBF(1);
+  @$pb.TagNumber(2)
+  set allow($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAllow() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAllow() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get write => $_getBF(2);
+  @$pb.TagNumber(3)
+  set write($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasWrite() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearWrite() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get reason => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set reason($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasReason() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearReason() => $_clearField(4);
+}
+
+class SetPeerBlockRequest extends $pb.GeneratedMessage {
+  factory SetPeerBlockRequest({
+    $core.String? publicKey,
+    $core.String? label,
+    $core.bool? remove,
+    $core.bool? temporary,
+  }) {
+    final result = SetPeerBlockRequest._();
+    if (publicKey != null) result.publicKey = publicKey;
+    if (label != null) result.label = label;
+    if (remove != null) result.remove = remove;
+    if (temporary != null) result.temporary = temporary;
+    return result;
+  }
+
+  SetPeerBlockRequest._();
+
+  factory SetPeerBlockRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetPeerBlockRequest()..mergeFromBuffer(data, registry);
+  factory SetPeerBlockRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetPeerBlockRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetPeerBlockRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: SetPeerBlockRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'publicKey')
+    ..aOS(2, _omitFieldNames ? '' : 'label')
+    ..aOB(3, _omitFieldNames ? '' : 'remove')
+    ..aOB(4, _omitFieldNames ? '' : 'temporary')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetPeerBlockRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetPeerBlockRequest copyWith(void Function(SetPeerBlockRequest) updates) =>
+      super.copyWith((message) => updates(message as SetPeerBlockRequest))
+          as SetPeerBlockRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use SetPeerBlockRequest() / SetPeerBlockRequest.new instead')
+  static SetPeerBlockRequest create() => SetPeerBlockRequest._();
+  static $pb.GeneratedMessage $_createMessage() => SetPeerBlockRequest._();
+  @$core.override
+  SetPeerBlockRequest createEmptyInstance() => SetPeerBlockRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SetPeerBlockRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SetPeerBlockRequest>(
+          SetPeerBlockRequest.$_createMessage);
+  static SetPeerBlockRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get publicKey => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set publicKey($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPublicKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPublicKey() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get label => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set label($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasLabel() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearLabel() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get remove => $_getBF(2);
+  @$pb.TagNumber(3)
+  set remove($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasRemove() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearRemove() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get temporary => $_getBF(3);
+  @$pb.TagNumber(4)
+  set temporary($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTemporary() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTemporary() => $_clearField(4);
+}
+
+class PeerBlacklist extends $pb.GeneratedMessage {
+  factory PeerBlacklist({
+    $core.Iterable<$core.MapEntry<$core.String, $core.String>>? peers,
+  }) {
+    final result = PeerBlacklist._();
+    if (peers != null) result.peers.addEntries(peers);
+    return result;
+  }
+
+  PeerBlacklist._();
+
+  factory PeerBlacklist.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PeerBlacklist()..mergeFromBuffer(data, registry);
+  factory PeerBlacklist.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PeerBlacklist()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PeerBlacklist',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: PeerBlacklist.$_createMessage)
+    ..m<$core.String, $core.String>(1, _omitFieldNames ? '' : 'peers',
+        entryClassName: 'PeerBlacklist.PeersEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OS,
+        packageName: const $pb.PackageName('JettyNat'))
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PeerBlacklist clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PeerBlacklist copyWith(void Function(PeerBlacklist) updates) =>
+      super.copyWith((message) => updates(message as PeerBlacklist))
+          as PeerBlacklist;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use PeerBlacklist() / PeerBlacklist.new instead')
+  static PeerBlacklist create() => PeerBlacklist._();
+  static $pb.GeneratedMessage $_createMessage() => PeerBlacklist._();
+  @$core.override
+  PeerBlacklist createEmptyInstance() => PeerBlacklist._();
+  @$core.pragma('dart2js:noInline')
+  static PeerBlacklist getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<PeerBlacklist>(
+          PeerBlacklist.$_createMessage);
+  static PeerBlacklist? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbMap<$core.String, $core.String> get peers => $_getMap(0);
+}
+
+class PeerTrafficRequest extends $pb.GeneratedMessage {
+  factory PeerTrafficRequest({
+    $core.String? publicKey,
+  }) {
+    final result = PeerTrafficRequest._();
+    if (publicKey != null) result.publicKey = publicKey;
+    return result;
+  }
+
+  PeerTrafficRequest._();
+
+  factory PeerTrafficRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PeerTrafficRequest()..mergeFromBuffer(data, registry);
+  factory PeerTrafficRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PeerTrafficRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PeerTrafficRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: PeerTrafficRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'publicKey')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PeerTrafficRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PeerTrafficRequest copyWith(void Function(PeerTrafficRequest) updates) =>
+      super.copyWith((message) => updates(message as PeerTrafficRequest))
+          as PeerTrafficRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use PeerTrafficRequest() / PeerTrafficRequest.new instead')
+  static PeerTrafficRequest create() => PeerTrafficRequest._();
+  static $pb.GeneratedMessage $_createMessage() => PeerTrafficRequest._();
+  @$core.override
+  PeerTrafficRequest createEmptyInstance() => PeerTrafficRequest._();
+  @$core.pragma('dart2js:noInline')
+  static PeerTrafficRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<PeerTrafficRequest>(
+          PeerTrafficRequest.$_createMessage);
+  static PeerTrafficRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get publicKey => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set publicKey($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPublicKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPublicKey() => $_clearField(1);
+}
+
+class PeerTraffic extends $pb.GeneratedMessage {
+  factory PeerTraffic({
+    $fixnum.Int64? bytesSent,
+    $fixnum.Int64? bytesReceived,
+    $core.double? lossRate,
+  }) {
+    final result = PeerTraffic._();
+    if (bytesSent != null) result.bytesSent = bytesSent;
+    if (bytesReceived != null) result.bytesReceived = bytesReceived;
+    if (lossRate != null) result.lossRate = lossRate;
+    return result;
+  }
+
+  PeerTraffic._();
+
+  factory PeerTraffic.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PeerTraffic()..mergeFromBuffer(data, registry);
+  factory PeerTraffic.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PeerTraffic()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PeerTraffic',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: PeerTraffic.$_createMessage)
+    ..a<$fixnum.Int64>(
+        1, _omitFieldNames ? '' : 'bytesSent', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..a<$fixnum.Int64>(
+        2, _omitFieldNames ? '' : 'bytesReceived', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aD(3, _omitFieldNames ? '' : 'lossRate')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PeerTraffic clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PeerTraffic copyWith(void Function(PeerTraffic) updates) =>
+      super.copyWith((message) => updates(message as PeerTraffic))
+          as PeerTraffic;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use PeerTraffic() / PeerTraffic.new instead')
+  static PeerTraffic create() => PeerTraffic._();
+  static $pb.GeneratedMessage $_createMessage() => PeerTraffic._();
+  @$core.override
+  PeerTraffic createEmptyInstance() => PeerTraffic._();
+  @$core.pragma('dart2js:noInline')
+  static PeerTraffic getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<PeerTraffic>(
+          PeerTraffic.$_createMessage);
+  static PeerTraffic? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get bytesSent => $_getI64(0);
+  @$pb.TagNumber(1)
+  set bytesSent($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasBytesSent() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearBytesSent() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get bytesReceived => $_getI64(1);
+  @$pb.TagNumber(2)
+  set bytesReceived($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasBytesReceived() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearBytesReceived() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.double get lossRate => $_getN(2);
+  @$pb.TagNumber(3)
+  set lossRate($core.double value) => $_setDouble(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasLossRate() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearLossRate() => $_clearField(3);
+}
+
 const $core.bool _omitFieldNames =
     $core.bool.fromEnvironment('protobuf.omit_field_names');
 const $core.bool _omitMessageNames =

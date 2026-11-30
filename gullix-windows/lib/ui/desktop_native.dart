@@ -157,6 +157,17 @@ Future<void> maximizeWindow() async {
 }
 
 Future<void> closeWindow() => windowManager.close();
+
+Future<void> revealWindowForApproval() async {
+  if (_lifecycle == null || _lifecycle!.quitting) return;
+  try {
+    if (await windowManager.isMinimized()) await windowManager.restore();
+    if (!await windowManager.isVisible()) await windowManager.show();
+  } on Exception catch (error) {
+    debugPrint('Gullix: $error');
+  }
+}
+
 Future<void> openDataDirectory(String path) async {
   if (await Directory(path).exists()) {
     final command = Platform.isWindows

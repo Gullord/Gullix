@@ -6,6 +6,7 @@ Future<void> setStartup(bool value) async {}
 Future<void> minimizeWindow() async {}
 Future<void> maximizeWindow() async {}
 Future<void> closeWindow() async {}
+Future<void> revealWindowForApproval() async {}
 Future<void> openDataDirectory(String path) async {}
 Future<void> openWebAddress(String address) async {
   await launchUrl(Uri.parse(address), mode: LaunchMode.externalApplication);
