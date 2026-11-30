@@ -2,7 +2,11 @@ package engine
 
 import (
 	"context"
+	"errors"
+
 	"core/core_grpc"
+	JettyNat "core/jetty_nat"
+
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -20,6 +24,9 @@ func (s *CoreGrpcServer) Connect(ctx context.Context, request *core_grpc.Connect
 		err = s.coreMgr.Connect(ctx, request.GetTarget())
 	}
 	if err != nil {
+		if errors.Is(err, JettyNat.ErrPeerDenied) || status.Code(err) == codes.PermissionDenied {
+			return nil, status.Error(codes.PermissionDenied, err.Error())
+		}
 		return nil, status.Error(codes.FailedPrecondition, err.Error())
 	}
 	return &core_grpc.BaseResponse{Success: true}, nil

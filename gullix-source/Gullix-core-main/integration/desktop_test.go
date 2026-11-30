@@ -190,8 +190,8 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	if denied == nil {
 		t.Fatal("one-sided trust accepted caller A at B")
 	}
-	// The QUIC rejection may close the reverse stream before its reason is delivered.
-	if !strings.Contains(denied.Error(), "未授权的公钥代号 "+a.pub) && status.Code(denied) != codes.Canceled {
+	// Without a receiving approval client, one-sided trust still fails closed.
+	if status.Code(denied) != codes.PermissionDenied {
 		t.Fatalf("unexpected one-sided trust error: %v", denied)
 	}
 	connections, err := b.api.GetAllConnections(b.ctx, &pb.GetAllConnectionsRequest{})

@@ -4,8 +4,11 @@ import (
 	"context"
 	"core/jetty_grpc"
 	"core/logger"
+
 	"errors"
 	"fmt"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"io"
 	"net"
 	"net/netip"
@@ -205,6 +208,12 @@ func (j *jettyControlServer) ToRelayRequest(c context.Context, r *jetty_grpc.Rel
 	stop := context.AfterFunc(f.context(), cancel)
 	defer stop()
 
+	if f.Info.Proto != "udp" {
+		return nil, errors.New("中继连接需要 UDP 转发")
+	}
+	// Charge both directions on the source leg once. All relays opened by
+	// this authenticated device share its budget on this server.
+	f.setRelayBandwidth(j.info.relayBandwidthForPeer())
 	forward := &relayForward{
 		Name: fmt.Sprintf("%s-relay->%s", m.Config.Key.PublicKey, r.ToPubKey),
 		Info: ForwardInfo{
@@ -238,7 +247,10 @@ func (j *jettyControlServer) ToRelayRequest(c context.Context, r *jetty_grpc.Rel
 	}
 	if err != nil {
 		info.stopRemoteForward(id)
-		return nil, fmt.Errorf("目标出错: %s", err)
+		if peerDenied(err) {
+			return nil, status.Error(codes.PermissionDenied, ErrPeerDenied.Error())
+		}
+		return nil, fmt.Errorf("目标出错: %w", err)
 	}
 	if !m.recordRelaySession(relaySession{source: source, target: info.GetPubKey(), sourceLeg: f, targetLeg: forward}) {
 		return nil, errors.New("中继转发已关闭")
@@ -268,7 +280,10 @@ func (j *jettyControlServer) RelayConnectIncoming(c context.Context, r *jetty_gr
 
 	_, err = m.dialAndRegister(c, addr, &relayPath{peer: r.SourcePubKey, via: via, forward: f})
 	if err != nil {
-		return nil, fmt.Errorf("连接失败: %s", err)
+		if peerDenied(err) {
+			return nil, status.Error(codes.PermissionDenied, ErrPeerDenied.Error())
+		}
+		return nil, fmt.Errorf("连接失败: %w", err)
 	}
 
 	return &jetty_grpc.BaseRespown{Success: true}, nil

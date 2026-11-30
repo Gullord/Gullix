@@ -15,7 +15,7 @@ import (
 )
 
 const relayProbeTimeout = 3 * time.Second
-const relayConnectTimeout = 20 * time.Second
+const relayConnectTimeout = ApproveTimeout + 20*time.Second
 
 // AutoRelayConnect 选择两段实时 RTT 之和最小的一层中继，失败后依次回退。
 // 只使用已在线的直连邻居，且中继必须已直连目标；已有在线目标则直接成功。
@@ -33,6 +33,9 @@ func (m *NatInfoManager) autoRelayConnect(ctx context.Context, pubKey string,
 	key, err := hex.DecodeString(pubKey)
 	if err != nil || len(key) != ed25519.PublicKeySize {
 		return errors.New("自动中继：目标必须是 Ed25519 十六进制公钥")
+	}
+	if m.Config.PeerBlocked(pubKey) {
+		return fmt.Errorf("%w: 目标设备已被屏蔽", ErrPeerDenied)
 	}
 	if pubKey == m.Config.Key.PublicKey {
 		return errors.New("自动中继：不能连接自己")
@@ -96,8 +99,8 @@ func (m *NatInfoManager) autoRelayConnect(ctx context.Context, pubKey string,
 		attemptCtx, cancel := context.WithTimeout(ctx, relayConnectTimeout)
 		err := connect(attemptCtx, pubKey, item.peer)
 		cancel()
-		if err == nil {
-			return nil
+		if err == nil || peerDenied(err) {
+			return err
 		}
 		failures = append(failures, fmt.Errorf("中继 %s: %w", item.peer.GetPubKey(), err))
 	}
@@ -169,13 +172,23 @@ func (m *NatInfoManager) dialAndRegister(ctx context.Context, addr net.Addr, pat
 }
 
 func (m *NatInfoManager) dialPeer(ctx context.Context, addr net.Addr, path *relayPath, expected string) (*Info, error) {
-	conn, err := m.QUICTransport.Dial(ctx, addr, m.Config.TlsConfig, m.Config.QuicConfig)
+	return m.dialPeerWithApproval(ctx, addr, path, expected, 0, false)
+}
+
+func (m *NatInfoManager) dialPeerWithApproval(ctx context.Context, addr net.Addr, path *relayPath, expected string, dialTimeout time.Duration, locallyRequested bool) (*Info, error) {
+	dial := ctx
+	if dialTimeout > 0 {
+		var finishDial context.CancelFunc
+		dial, finishDial = context.WithTimeout(ctx, dialTimeout)
+		defer finishDial()
+	}
+	conn, err := m.QUICTransport.Dial(dial, addr, m.Config.TlsConfig, m.Config.QuicConfig)
 	if err != nil {
 		return nil, err
 	}
 	stop := context.AfterFunc(ctx, func() { _ = conn.CloseWithError(0, "relay connection canceled") })
 	defer stop()
-	info, err := m.register(conn, 1, nil, path, expected)
+	info, err := m.register(conn, 1, nil, path, expected, locallyRequested)
 	if err != nil {
 		return nil, err
 	}

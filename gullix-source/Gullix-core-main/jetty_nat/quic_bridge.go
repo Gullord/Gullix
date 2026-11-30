@@ -18,8 +18,8 @@
 package JettyNat
 
 import (
-	"errors"
 	"net"
+	"sync"
 	"time"
 
 	"github.com/quic-go/quic-go"
@@ -41,38 +41,36 @@ func (q *QuicStreamConn) SetDeadline(t time.Time) error {
 
 // SetReadDeadline 和 SetWriteDeadline 可以直接复用底层 Stream 的方法
 
-// singleConnListener 伪装成一个 net.Listener
-// 它在第一次被 Accept() 时交出我们的 QUIC Stream，之后就陷入沉睡
+// singleConnListener serves one QUIC stream to gRPC and unblocks Accept on close.
 type singleConnListener struct {
-	conn net.Conn
-	used chan struct{}
+	conn      net.Conn
+	available chan net.Conn
+	done      chan struct{}
+	closeOnce sync.Once
 }
 
-// NewSingleConnListener 实例化伪装监听器
 func NewSingleConnListener(c net.Conn) net.Listener {
-	return &singleConnListener{
-		conn: c,
-		used: make(chan struct{}),
-	}
+	available := make(chan net.Conn, 1)
+	available <- c
+	return &singleConnListener{conn: c, available: available, done: make(chan struct{})}
 }
 
-// Accept 是 gRPC Serve 内部会死循环调用的方法
 func (s *singleConnListener) Accept() (net.Conn, error) {
 	select {
-	case <-s.used:
-		// 如果已经被取走过一次了，我们就让它永远阻塞在这里。
-		// 这样 gRPC 的主循环就不会退出，而是安心在后台处理我们刚刚交出去的那个连接
-		<-make(chan struct{})
-		return nil, errors.New("listener closed") // 实际上这行永远不会执行到
-	default:
-		// 第一次调用：把我们的 QUIC 伪装连接交出去！并关闭通道标记为已使用
-		close(s.used)
-		return s.conn, nil
+	case <-s.done:
+		return nil, net.ErrClosed
+	case conn := <-s.available:
+		return conn, nil
 	}
 }
 
 func (s *singleConnListener) Close() error {
-	return s.conn.Close()
+	var err error
+	s.closeOnce.Do(func() {
+		close(s.done)
+		err = s.conn.Close()
+	})
+	return err
 }
 
 func (s *singleConnListener) Addr() net.Addr {

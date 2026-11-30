@@ -2,6 +2,8 @@ package engine
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -349,6 +351,164 @@ type CoreGrpcServer struct {
 	shutdown context.CancelFunc
 	coreMgr  *JettyNat.NatInfoManager
 	core_grpc.UnimplementedCoreEngineServer
+	reg   *JettyNat.Registry
+	queue *JettyNat.ConnQueue
+}
+
+// NewCoreGrpcServer constructs the local decision stream and a bounded queue so
+// unknown authenticated peers cannot create unbounded approval RPC work.
+func NewCoreGrpcServer(core *JettyNat.NatInfoManager) *CoreGrpcServer {
+	s := &CoreGrpcServer{coreMgr: core, reg: JettyNat.NewRegistry()}
+	s.queue = JettyNat.New(s.judge, JettyNat.Options{
+		Workers: 16, QueueSize: 256,
+		WaitTimeout: JettyNat.ApproveTimeout, ExecTimeout: JettyNat.ApproveTimeout,
+	})
+	s.queue.Start()
+	JettyNat.SetConnApprover(s)
+	return s
+}
+
+func (s *CoreGrpcServer) Close() {
+	if s.queue != nil {
+		s.queue.Close()
+	}
+}
+
+func (s *CoreGrpcServer) judge(ctx context.Context, payload JettyNat.Payload) (JettyNat.Verdict, error) {
+	if s.coreMgr.GetConfig().PeerBlocked(payload.ID) {
+		return JettyNat.Verdict{}, JettyNat.ErrBlocked
+	}
+	allow, write, err := s.Decide(ctx, payload.ID, payload.RemoteAddr, payload.Meta)
+	if err != nil {
+		return JettyNat.Verdict{}, err
+	}
+	return JettyNat.Verdict{Allow: allow, Write: write}, nil
+}
+
+func (s *CoreGrpcServer) Approve(ctx context.Context, req JettyNat.ApproveRequest) (JettyNat.ApproveResult, error) {
+	if s.queue == nil {
+		return JettyNat.ApproveResult{}, JettyNat.ErrNoJudge
+	}
+	verdict, err := s.queue.Enqueue(ctx, JettyNat.Payload{
+		ID: req.PubKey, RemoteAddr: req.Addr,
+		Meta: map[string]string{"pub_key": req.PubKey, "name": req.Name, "addr": req.Addr},
+	})
+	if err != nil {
+		return JettyNat.ApproveResult{}, err
+	}
+	return JettyNat.ApproveResult{Allow: verdict.Allow, Write: verdict.Write}, nil
+}
+
+func newApprovalSessionID() (string, error) {
+	var id [16]byte
+	if _, err := rand.Read(id[:]); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(id[:]), nil
+}
+
+func (s *CoreGrpcServer) BindConnectEvent(stream grpc.BidiStreamingServer[core_grpc.Decision, core_grpc.ConnEvent]) error {
+	if s.reg == nil {
+		return status.Error(codes.Unavailable, "连接审批服务尚未就绪")
+	}
+	userID, err := newApprovalSessionID()
+	if err != nil {
+		return status.Error(codes.Internal, "创建审批会话失败")
+	}
+	session := &JettyNat.UserSession{
+		Id: userID, SendCh: make(chan *core_grpc.ConnEvent, 64),
+		Pending: make(map[string]chan *core_grpc.Decision), Closed: make(chan struct{}),
+	}
+	s.reg.Add(session)
+	defer func() { s.reg.Remove(userID); session.FinishPending() }()
+	if err := stream.SendHeader(nil); err != nil {
+		return err
+	}
+	recvDone := make(chan struct{})
+	go func() {
+		defer close(recvDone)
+		for {
+			decision, recvErr := stream.Recv()
+			if recvErr != nil {
+				return
+			}
+			session.Pmu.Lock()
+			pending := session.Pending[decision.CorrId]
+			session.Pmu.Unlock()
+			if pending != nil {
+				select {
+				case pending <- decision:
+				default:
+				}
+			}
+		}
+	}()
+	for {
+		select {
+		case <-stream.Context().Done():
+			return nil
+		case <-recvDone:
+			return nil
+		case <-session.Closed:
+			return nil
+		case event := <-session.SendCh:
+			if err := stream.Send(event); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+// Decide routes a single authenticated peer request and waits for its matching decision.
+func (s *CoreGrpcServer) Decide(ctx context.Context, connID, remoteAddr string, meta map[string]string) (bool, bool, error) {
+	session := s.reg.Pick(connID)
+	if session == nil {
+		return false, false, JettyNat.ErrNoJudge
+	}
+	corrID, err := newApprovalSessionID()
+	if err != nil {
+		return false, false, err
+	}
+	decisionCh := make(chan *core_grpc.Decision, 1)
+	session.Pmu.Lock()
+	session.Pending[corrID] = decisionCh
+	session.Pmu.Unlock()
+	defer func() {
+		session.Pmu.Lock()
+		delete(session.Pending, corrID)
+		session.Pmu.Unlock()
+	}()
+	deadline, _ := ctx.Deadline()
+	event := &core_grpc.ConnEvent{
+		CorrId: corrID, ConnId: connID, RemoteAddr: remoteAddr, Meta: meta,
+		ExpiresAtUnixMs: deadline.UnixMilli(),
+	}
+	select {
+	case session.SendCh <- event:
+		defer func() {
+			select {
+			case session.SendCh <- &core_grpc.ConnEvent{CorrId: corrID, Closed: true}:
+			case <-session.Closed:
+			default: // The client also expires requests locally.
+			}
+		}()
+	case <-ctx.Done():
+		return false, false, ctx.Err()
+	case <-session.Closed:
+		return false, false, JettyNat.ErrSessionClosed
+	}
+	select {
+	case decision := <-decisionCh:
+		if err := ctx.Err(); err != nil {
+			return false, false, err
+		}
+		logger.Sugar.Infof("接入审批 | 公钥=%s | 允许=%t | 信任=%t", connID, decision.Allow, decision.Allow && decision.Write)
+		return decision.Allow, decision.Allow && decision.Write, nil
+	case <-ctx.Done():
+		return false, false, ctx.Err()
+	case <-session.Closed:
+		return false, false, JettyNat.ErrSessionClosed
+	}
 }
 
 func (s *CoreGrpcServer) GetAllConnections(ctx context.Context, req *core_grpc.GetAllConnectionsRequest) (*core_grpc.GetAllConnectionsResponse, error) {
@@ -513,6 +673,9 @@ func (s *CoreGrpcServer) DirectConnect(c context.Context, r *core_grpc.DirectCon
 	}
 
 	err = s.coreMgr.DirectConnect(addr)
+	if errors.Is(err, JettyNat.ErrPeerDenied) {
+		return nil, status.Error(codes.PermissionDenied, err.Error())
+	}
 	if err != nil {
 		return &core_grpc.BaseResponse{Success: false, Message: fmt.Sprintf("Error:%v", err)}, err
 	}

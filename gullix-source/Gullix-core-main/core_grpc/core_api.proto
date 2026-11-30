@@ -209,7 +209,40 @@ message TopologyLinks {
   map<string, string> Relay = 2;
 }
 
+// Authenticated peers not yet present in the local allowlist require user approval.
+message ConnEvent {
+  string corr_id = 1;
+  string conn_id = 2;
+  string remote_addr = 3;
+  map<string, string> meta = 4;
+  int64 expires_at_unix_ms = 5;
+  bool closed = 6;
+}
+message Decision {
+  string corr_id = 1;
+  bool allow = 2;
+  bool write = 3;
+  string reason = 4;
+}
+
+message SetPeerBlockRequest {
+  string public_key = 1;
+  string label = 2;
+  bool remove = 3;
+  bool temporary = 4; // Five minutes, from the time of the decision.
+}
+message PeerBlacklist { map<string, string> peers = 1; }
+message PeerTrafficRequest { string public_key = 1; }
+message PeerTraffic {
+  uint64 bytes_sent = 1;
+  uint64 bytes_received = 2;
+  double loss_rate = 3;
+}
+
 service CoreEngine {
+  rpc GetPeerBlacklist(NullRequest) returns (PeerBlacklist);
+  rpc SetPeerBlock(SetPeerBlockRequest) returns (BaseResponse);
+  rpc GetPeerTraffic(PeerTrafficRequest) returns (PeerTraffic);
   rpc Connect(ConnectRequest) returns (BaseResponse);
   rpc GetDiscoveryPreferences(NullRequest) returns (DiscoveryPreferences);
   rpc SetDiscoveryPreferences(DiscoveryPreferences) returns (BaseResponse);
@@ -249,4 +282,6 @@ service CoreEngine {
   rpc SubscribeForward (SubscribeConnectRequest) returns (stream NewForwardMsg);
   rpc SubscribeCurrentSpeed (SubscribeConnectRequest) returns (stream CurrentSpeedMsg);
   rpc SubscribeCoreMsg (SubscribeConnectRequest) returns (stream CoreMsg);
+  // Stream unknown inbound peer requests to the local authenticated desktop for approval.
+  rpc BindConnectEvent (stream Decision) returns (stream ConnEvent);
 }

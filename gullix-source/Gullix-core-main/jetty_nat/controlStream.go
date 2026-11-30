@@ -86,6 +86,7 @@ func (info *Info) EstablishControlClient() error {
 		return err
 	}
 
+	context.AfterFunc(info.ctx, func() { _ = grpcConn.Close() })
 	info.grpcClient = jetty_grpc.NewControlServiceClient(grpcConn)
 	return nil
 }

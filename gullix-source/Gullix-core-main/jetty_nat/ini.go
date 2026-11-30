@@ -35,17 +35,19 @@ const (
 
 // AppConfig 对应整个 ini 文件
 type AppConfig struct {
-	Network    NetworkConfig     `ini:"NetworkConfig"`
-	Key        KeyConfig         `ini:"KeyConfig"`
-	Common     CommonConfig      `ini:"CommonConfig"`
-	Lighthouse LighthouseConfig  `ini:"LighthouseConfig"`
-	Forward    ForwardConfig     `ini:"ForwardConfig"`
-	Tun        TunConfig         `ini:"TunConfig"`
-	FirstTime  bool              `ini:"FirstTime"`
-	Whitelist  map[string]string `ini:"-"`
-	TlsConfig  *tls.Config       `ini:"-"`
-	QuicConfig *quic.Config      `ini:"-"`
-	mu         sync.RWMutex      `ini:"-"`
+	Network        NetworkConfig     `ini:"NetworkConfig"`
+	Key            KeyConfig         `ini:"KeyConfig"`
+	Common         CommonConfig      `ini:"CommonConfig"`
+	Lighthouse     LighthouseConfig  `ini:"LighthouseConfig"`
+	Forward        ForwardConfig     `ini:"ForwardConfig"`
+	Tun            TunConfig         `ini:"TunConfig"`
+	FirstTime      bool              `ini:"FirstTime"`
+	Whitelist      map[string]string `ini:"-"`
+	peerBlocks     map[string]peerBlock
+	peerBlocksFile string
+	TlsConfig      *tls.Config  `ini:"-"`
+	QuicConfig     *quic.Config `ini:"-"`
+	mu             sync.RWMutex `ini:"-"`
 }
 
 type KeyConfig struct {
@@ -153,6 +155,9 @@ func LoadConfig(filePath string) (*AppConfig, error) {
 		whitelist = make(map[string]string)
 	}
 	defaultConfig.Whitelist = whitelist
+	if err := defaultConfig.loadPeerBlocks(filePath); err != nil {
+		return nil, &ConfigError{Code: "CONFIG_READ", Path: defaultConfig.peerBlocksFile, Message: "设备黑名单无法读取", Cause: err}
+	}
 	if defaultConfig.Forward.On {
 		if _, err := loadForwardRules(defaultConfig.Forward.ForwardPath); err != nil {
 			return nil, err

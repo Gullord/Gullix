@@ -2082,7 +2082,7 @@ const file_jetty_grpc_jetty_grpc_proto_rawDesc = "" +
 	"\x18DiscoveryPresenceRequest\"\x80\x01\n" +
 	"\x19DiscoveryPresenceResponse\x12E\n" +
 	"\rregistrations\x18\x01 \x03(\v2\x1f.JettyNat.FederatedRegistrationR\rregistrations\x12\x1c\n" +
-	"\ttruncated\x18\x02 \x01(\bR\ttruncated2\xc4\f\n" +
+	"\ttruncated\x18\x02 \x01(\bR\ttruncated2\x80\r\n" +
 	"\x0eControlService\x12\\\n" +
 	"\x11FederatedPresence\x12\".JettyNat.DiscoveryPresenceRequest\x1a#.JettyNat.DiscoveryPresenceResponse\x12Z\n" +
 	"\x11FederatedDiscover\x12#.JettyNat.FederatedDiscoveryRequest\x1a .JettyNat.JettyPubConnectRespown\x12B\n" +
@@ -2096,7 +2096,8 @@ const file_jetty_grpc_jetty_grpc_proto_rawDesc = "" +
 	"\vSendCommand\x12\x14.JettyNat.ControlMsg\x1a\x14.JettyNat.ControlMsg\x124\n" +
 	"\x04Test\x12\x15.JettyNat.BaseRespown\x1a\x15.JettyNat.BaseRespown\x12;\n" +
 	"\vGetPeerInfo\x12\x0e.JettyNat.Null\x1a\x1c.JettyNat.GetPeerInfoRespown\x12O\n" +
-	"\rAuthChallenge\x12\x1e.JettyNat.AuthChallengeRequest\x1a\x1e.JettyNat.AuthChallengeRespown\x12R\n" +
+	"\rAuthChallenge\x12\x1e.JettyNat.AuthChallengeRequest\x1a\x1e.JettyNat.AuthChallengeRespown\x12:\n" +
+	"\x11AwaitPeerApproval\x12\x0e.JettyNat.Null\x1a\x15.JettyNat.BaseRespown\x12R\n" +
 	"\x0eToJettyConnect\x12\x1f.JettyNat.ToJettyConnectRequest\x1a\x1f.JettyNat.ToJettyConnectRespown\x12d\n" +
 	"\x14JettyConnectIncoming\x12%.JettyNat.JettyConnectIncomingRequest\x1a%.JettyNat.JettyConnectIncomingRespown\x12A\n" +
 	"\x0eGetConnections\x12\x0e.JettyNat.Null\x1a\x1f.JettyNat.GetConnectionsRespown\x12G\n" +
@@ -2182,37 +2183,39 @@ var file_jetty_grpc_jetty_grpc_proto_depIdxs = []int32{
 	1,  // 20: JettyNat.ControlService.Test:input_type -> JettyNat.BaseRespown
 	12, // 21: JettyNat.ControlService.GetPeerInfo:input_type -> JettyNat.Null
 	3,  // 22: JettyNat.ControlService.AuthChallenge:input_type -> JettyNat.AuthChallengeRequest
-	5,  // 23: JettyNat.ControlService.ToJettyConnect:input_type -> JettyNat.ToJettyConnectRequest
-	7,  // 24: JettyNat.ControlService.JettyConnectIncoming:input_type -> JettyNat.JettyConnectIncomingRequest
-	12, // 25: JettyNat.ControlService.GetConnections:input_type -> JettyNat.Null
-	12, // 26: JettyNat.ControlService.GetForwardServers:input_type -> JettyNat.Null
-	1,  // 27: JettyNat.ControlService.DoTunMode:input_type -> JettyNat.BaseRespown
-	13, // 28: JettyNat.ControlService.StartTunMode:input_type -> JettyNat.DateStreamRespown
-	14, // 29: JettyNat.ControlService.JettyPubConnect:input_type -> JettyNat.JettyPubConnectRequest
-	0,  // 30: JettyNat.ControlService.TunnelStream:input_type -> JettyNat.ControlMsg
-	32, // 31: JettyNat.ControlService.FederatedPresence:output_type -> JettyNat.DiscoveryPresenceResponse
-	15, // 32: JettyNat.ControlService.FederatedDiscover:output_type -> JettyNat.JettyPubConnectRespown
-	18, // 33: JettyNat.ControlService.StartForward:output_type -> JettyNat.ForwardRespown
-	1,  // 34: JettyNat.ControlService.ForwardStream:output_type -> JettyNat.BaseRespown
-	1,  // 35: JettyNat.ControlService.ToRelayRequest:output_type -> JettyNat.BaseRespown
-	1,  // 36: JettyNat.ControlService.RelayConnectIncoming:output_type -> JettyNat.BaseRespown
-	23, // 37: JettyNat.ControlService.AutoRelayConnect:output_type -> JettyNat.AutoRelayConnectRespown
-	1,  // 38: JettyNat.ControlService.StopForward:output_type -> JettyNat.BaseRespown
-	28, // 39: JettyNat.ControlService.GetConnectionMap:output_type -> JettyNat.GetConnectionMapRespown
-	0,  // 40: JettyNat.ControlService.SendCommand:output_type -> JettyNat.ControlMsg
-	1,  // 41: JettyNat.ControlService.Test:output_type -> JettyNat.BaseRespown
-	2,  // 42: JettyNat.ControlService.GetPeerInfo:output_type -> JettyNat.GetPeerInfoRespown
-	4,  // 43: JettyNat.ControlService.AuthChallenge:output_type -> JettyNat.AuthChallengeRespown
-	6,  // 44: JettyNat.ControlService.ToJettyConnect:output_type -> JettyNat.ToJettyConnectRespown
-	8,  // 45: JettyNat.ControlService.JettyConnectIncoming:output_type -> JettyNat.JettyConnectIncomingRespown
-	9,  // 46: JettyNat.ControlService.GetConnections:output_type -> JettyNat.GetConnectionsRespown
-	11, // 47: JettyNat.ControlService.GetForwardServers:output_type -> JettyNat.GetForwardServersRespown
-	1,  // 48: JettyNat.ControlService.DoTunMode:output_type -> JettyNat.BaseRespown
-	16, // 49: JettyNat.ControlService.StartTunMode:output_type -> JettyNat.StartTunModeRespown
-	15, // 50: JettyNat.ControlService.JettyPubConnect:output_type -> JettyNat.JettyPubConnectRespown
-	0,  // 51: JettyNat.ControlService.TunnelStream:output_type -> JettyNat.ControlMsg
-	31, // [31:52] is the sub-list for method output_type
-	10, // [10:31] is the sub-list for method input_type
+	12, // 23: JettyNat.ControlService.AwaitPeerApproval:input_type -> JettyNat.Null
+	5,  // 24: JettyNat.ControlService.ToJettyConnect:input_type -> JettyNat.ToJettyConnectRequest
+	7,  // 25: JettyNat.ControlService.JettyConnectIncoming:input_type -> JettyNat.JettyConnectIncomingRequest
+	12, // 26: JettyNat.ControlService.GetConnections:input_type -> JettyNat.Null
+	12, // 27: JettyNat.ControlService.GetForwardServers:input_type -> JettyNat.Null
+	1,  // 28: JettyNat.ControlService.DoTunMode:input_type -> JettyNat.BaseRespown
+	13, // 29: JettyNat.ControlService.StartTunMode:input_type -> JettyNat.DateStreamRespown
+	14, // 30: JettyNat.ControlService.JettyPubConnect:input_type -> JettyNat.JettyPubConnectRequest
+	0,  // 31: JettyNat.ControlService.TunnelStream:input_type -> JettyNat.ControlMsg
+	32, // 32: JettyNat.ControlService.FederatedPresence:output_type -> JettyNat.DiscoveryPresenceResponse
+	15, // 33: JettyNat.ControlService.FederatedDiscover:output_type -> JettyNat.JettyPubConnectRespown
+	18, // 34: JettyNat.ControlService.StartForward:output_type -> JettyNat.ForwardRespown
+	1,  // 35: JettyNat.ControlService.ForwardStream:output_type -> JettyNat.BaseRespown
+	1,  // 36: JettyNat.ControlService.ToRelayRequest:output_type -> JettyNat.BaseRespown
+	1,  // 37: JettyNat.ControlService.RelayConnectIncoming:output_type -> JettyNat.BaseRespown
+	23, // 38: JettyNat.ControlService.AutoRelayConnect:output_type -> JettyNat.AutoRelayConnectRespown
+	1,  // 39: JettyNat.ControlService.StopForward:output_type -> JettyNat.BaseRespown
+	28, // 40: JettyNat.ControlService.GetConnectionMap:output_type -> JettyNat.GetConnectionMapRespown
+	0,  // 41: JettyNat.ControlService.SendCommand:output_type -> JettyNat.ControlMsg
+	1,  // 42: JettyNat.ControlService.Test:output_type -> JettyNat.BaseRespown
+	2,  // 43: JettyNat.ControlService.GetPeerInfo:output_type -> JettyNat.GetPeerInfoRespown
+	4,  // 44: JettyNat.ControlService.AuthChallenge:output_type -> JettyNat.AuthChallengeRespown
+	1,  // 45: JettyNat.ControlService.AwaitPeerApproval:output_type -> JettyNat.BaseRespown
+	6,  // 46: JettyNat.ControlService.ToJettyConnect:output_type -> JettyNat.ToJettyConnectRespown
+	8,  // 47: JettyNat.ControlService.JettyConnectIncoming:output_type -> JettyNat.JettyConnectIncomingRespown
+	9,  // 48: JettyNat.ControlService.GetConnections:output_type -> JettyNat.GetConnectionsRespown
+	11, // 49: JettyNat.ControlService.GetForwardServers:output_type -> JettyNat.GetForwardServersRespown
+	1,  // 50: JettyNat.ControlService.DoTunMode:output_type -> JettyNat.BaseRespown
+	16, // 51: JettyNat.ControlService.StartTunMode:output_type -> JettyNat.StartTunModeRespown
+	15, // 52: JettyNat.ControlService.JettyPubConnect:output_type -> JettyNat.JettyPubConnectRespown
+	0,  // 53: JettyNat.ControlService.TunnelStream:output_type -> JettyNat.ControlMsg
+	32, // [32:54] is the sub-list for method output_type
+	10, // [10:32] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
 	10, // [10:10] is the sub-list for extension extendee
 	0,  // [0:10] is the sub-list for field type_name

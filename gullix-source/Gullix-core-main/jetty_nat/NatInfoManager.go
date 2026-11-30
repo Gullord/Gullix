@@ -81,6 +81,7 @@ func CreatManager(config *AppConfig) (*NatInfoManager, error) {
 }
 
 type NatInfoManager struct {
+	peerPolicyMu      sync.Mutex
 	relayMu           sync.Mutex
 	relaySessions     map[*relayForward]relaySession
 	relayIngress      map[string]*relayPath
@@ -299,12 +300,17 @@ func (m *NatInfoManager) CloseByName(name string) {
 }
 
 func (m *NatInfoManager) Register(conn *quic.Conn, mod int, master *Info) (*Info, error) {
-	return m.register(conn, mod, master, nil, "")
+	return m.register(conn, mod, master, nil, "", false)
 }
 
-func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *relayPath, expected string) (info *Info, err error) {
+func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *relayPath, expected string, locallyRequested bool) (info *Info, err error) {
+	ctx, cancel := context.WithCancel(m.Ctx)
 	defer func() {
 		if err != nil {
+			defer cancel()
+			if conn != nil && peerDenied(context.Cause(conn.Context())) && !errors.Is(err, ErrPeerDenied) {
+				err = fmt.Errorf("%w: 对方拒绝了接入请求", ErrPeerDenied)
+			}
 			logger.Sugar.Error("已拒绝连接: ", err)
 
 			if info != nil {
@@ -314,7 +320,11 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 			}
 
 			if conn != nil {
-				err := conn.CloseWithError(400, err.Error())
+				code := quic.ApplicationErrorCode(400)
+				if peerDenied(err) {
+					code = 403
+				}
+				err := conn.CloseWithError(code, err.Error())
 				if err != nil {
 					logger.Sugar.Warnf("CloseErr: %s", err)
 					return
@@ -324,12 +334,6 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 		}
 	}()
 
-	ctx, cancel := context.WithCancel(m.Ctx)
-	defer func() {
-		if err != nil {
-			cancel()
-		}
-	}()
 	context.AfterFunc(conn.Context(), cancel)
 	remoteAddr := conn.RemoteAddr()
 	if path == nil && mod == 0 {
@@ -352,8 +356,9 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 			WaitStream: make(map[uint64]chan *quic.Stream),
 		},
 
-		ctx:    ctx,
-		cancel: cancel,
+		ctx:        ctx,
+		cancel:     cancel,
+		authorized: make(chan struct{}),
 	}
 
 	ch := make(chan error, 1)
@@ -381,18 +386,30 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 		return info, err
 	}
 
-	err = info.checkInfo()
-	if err != nil {
+	if path != nil {
+		if path.forward.context().Err() != nil || !isAutoConnPubKey(path.peer) {
+			return info, errors.New("中继身份无效或会话已关闭")
+		}
+		expected = path.peer
+		locallyRequested = path.ready != nil
+	}
+	if err := info.verifyRemoteIdentity(m.Config, expected, locallyRequested); err != nil {
 		return info, err
 	}
-
-	if expected != "" && expected != info.PublicKey {
-		return info, errors.New("发现结果的设备公钥不匹配")
+	close(info.authorized)
+	if err := info.awaitRemoteApproval(); err != nil {
+		return info, err
+	}
+	m.peerPolicyMu.Lock()
+	if err := ctx.Err(); err != nil {
+		m.peerPolicyMu.Unlock()
+		return info, err
+	}
+	if m.Config.PeerBlocked(info.PublicKey) {
+		m.peerPolicyMu.Unlock()
+		return info, ErrPeerDenied
 	}
 	if path != nil {
-		if path.peer != info.PublicKey || path.forward.context().Err() != nil {
-			return info, errors.New("中继身份不匹配或会话已关闭")
-		}
 		info.isRelay, info.relayPubKey = true, path.via
 		stop := context.AfterFunc(path.forward.context(), func() { _ = conn.CloseWithError(0, "relay closed") })
 		context.AfterFunc(conn.Context(), func() {
@@ -408,6 +425,7 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 	} else {
 		m.SetInfo(info.PublicKey, info)
 	}
+	m.peerPolicyMu.Unlock()
 	if path != nil && path.ready != nil {
 		select {
 		case path.ready <- info:
@@ -415,7 +433,7 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 		}
 	}
 
-	logger.Sugar.Infoln("已接收连接:", info.Name)
+	logger.Sugar.Infof("设备连接已建立 | 名称=%q | 公钥=%s | 中继=%s", info.Name, info.PublicKey, info.relayPubKey)
 	go info.watchConn(conn)
 	SendNewConnectCh(info)
 
@@ -450,6 +468,9 @@ func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, 
 	if !isAutoConnPubKey(pubKey) || pubKey == m.Config.Key.PublicKey {
 		return errors.New("目标公钥无效或属于本机")
 	}
+	if m.Config.PeerBlocked(pubKey) {
+		return fmt.Errorf("%w: 目标设备已被屏蔽", ErrPeerDenied)
+	}
 	preferIPv6 := m.Config.PreferIPv6() && len(m.ipv6DiscoveryPeers()) > 0
 	var cached string
 	if info, ok := m.GetByName(pubKey); ok && info.GetPubKey() == pubKey {
@@ -461,14 +482,16 @@ func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, 
 		}
 	}
 	seen := map[string]bool{}
+	var denial error
 	try := func(ep netip.AddrPort, timeout time.Duration) bool {
-		if seen[ep.String()] {
+		if seen[ep.String()] || denial != nil {
 			return false
 		}
 		seen[ep.String()] = true
-		attempt, cancel := context.WithTimeout(parent, timeout)
-		defer cancel()
-		_, err := m.dialPeer(attempt, net.UDPAddrFromAddrPort(ep), nil, pubKey)
+		_, err := m.dialPeerWithApproval(parent, net.UDPAddrFromAddrPort(ep), nil, pubKey, timeout, discoveryOnly)
+		if peerDenied(err) {
+			denial = err
+		}
 		return err == nil
 	}
 	// An old IPv6 address does not prove the peer still opts in.
@@ -526,6 +549,9 @@ func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, 
 		m.mu.Unlock()
 	}
 
+	if denial != nil {
+		return denial
+	}
 	id, _ := uuid.New().MarshalText()
 	ctx, cancel := context.WithTimeout(parent, pubKProbe.probeTTL)
 	defer cancel()
@@ -565,6 +591,9 @@ func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, 
 		if try(ep, 4*time.Second) {
 			return nil
 		}
+		if denial != nil {
+			return denial
+		}
 	}
 	if ep, ok := discoveryEndpoint(cached); ok && preferIPv6 && ep.Addr().Is4() {
 		ipv4Fallback = append(ipv4Fallback, ep)
@@ -573,6 +602,9 @@ func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, 
 		if try(ep, 4*time.Second) {
 			return nil
 		}
+	}
+	if denial != nil {
+		return denial
 	}
 	return errors.New("未能直连目标，请检查双方灯塔连接与信任设置")
 }

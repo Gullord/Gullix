@@ -87,6 +87,17 @@ func (j *jettyControlServer) AuthChallenge(c context.Context, r *jetty_grpc.Auth
 	return &jetty_grpc.AuthChallengeRespown{Success: true, RemoteSig: signature}, nil
 }
 
+func (j *jettyControlServer) AwaitPeerApproval(ctx context.Context, _ *jetty_grpc.Null) (*jetty_grpc.BaseRespown, error) {
+	select {
+	case <-j.info.authorized:
+		return &jetty_grpc.BaseRespown{Success: true}, nil
+	case <-j.info.ctx.Done():
+		return nil, j.info.ctx.Err()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
 func (j *jettyControlServer) ToJettyConnect(c context.Context, r *jetty_grpc.ToJettyConnectRequest) (*jetty_grpc.ToJettyConnectRespown, error) {
 	if j.discoveryOnly() {
 		return nil, errors.New("灯塔不提供名称寻址")
@@ -114,8 +125,16 @@ func (j *jettyControlServer) JettyConnectIncoming(c context.Context, r *jetty_gr
 	if r == nil {
 		return nil, errors.New("缺少连接通知")
 	}
-	if j.discoveryOnly() && !NatInfoMgr.Config.Lighthouse.Serve && (!j.isRegistered() || !NatInfoMgr.Config.IsKeyAllowed(r.TargetName)) {
-		return nil, errors.New("请先添加对方的设备公钥")
+	if j.discoveryOnly() && !NatInfoMgr.Config.Lighthouse.Serve {
+		cfg := NatInfoMgr.Config
+		if !j.isRegistered() || !isAutoConnPubKey(r.TargetName) || r.TargetName == cfg.Key.PublicKey || cfg.PeerBlocked(r.TargetName) {
+			return nil, errors.New("灯塔报告的连接请求无效或已被屏蔽")
+		}
+		if _, ok := discoveryEndpoint(r.Addr); !ok || !j.info.allowDiscovery() {
+			return nil, errors.New("灯塔报告的连接端点无效或请求过于频繁")
+		}
+		// An authenticated lighthouse may arrange a UDP punch for an unknown
+		// peer. Only the signed QUIC handshake can request user approval.
 	}
 	logger.Sugar.Infof("收到连接信息: %s | Addr: %s", r.TargetName, r.Addr)
 	addr, err := net.ResolveUDPAddr("udp", r.Addr)

@@ -32,6 +32,7 @@ const (
 	ControlService_Test_FullMethodName                 = "/JettyNat.ControlService/Test"
 	ControlService_GetPeerInfo_FullMethodName          = "/JettyNat.ControlService/GetPeerInfo"
 	ControlService_AuthChallenge_FullMethodName        = "/JettyNat.ControlService/AuthChallenge"
+	ControlService_AwaitPeerApproval_FullMethodName    = "/JettyNat.ControlService/AwaitPeerApproval"
 	ControlService_ToJettyConnect_FullMethodName       = "/JettyNat.ControlService/ToJettyConnect"
 	ControlService_JettyConnectIncoming_FullMethodName = "/JettyNat.ControlService/JettyConnectIncoming"
 	ControlService_GetConnections_FullMethodName       = "/JettyNat.ControlService/GetConnections"
@@ -59,6 +60,7 @@ type ControlServiceClient interface {
 	Test(ctx context.Context, in *BaseRespown, opts ...grpc.CallOption) (*BaseRespown, error)
 	GetPeerInfo(ctx context.Context, in *Null, opts ...grpc.CallOption) (*GetPeerInfoRespown, error)
 	AuthChallenge(ctx context.Context, in *AuthChallengeRequest, opts ...grpc.CallOption) (*AuthChallengeRespown, error)
+	AwaitPeerApproval(ctx context.Context, in *Null, opts ...grpc.CallOption) (*BaseRespown, error)
 	ToJettyConnect(ctx context.Context, in *ToJettyConnectRequest, opts ...grpc.CallOption) (*ToJettyConnectRespown, error)
 	JettyConnectIncoming(ctx context.Context, in *JettyConnectIncomingRequest, opts ...grpc.CallOption) (*JettyConnectIncomingRespown, error)
 	GetConnections(ctx context.Context, in *Null, opts ...grpc.CallOption) (*GetConnectionsRespown, error)
@@ -207,6 +209,16 @@ func (c *controlServiceClient) AuthChallenge(ctx context.Context, in *AuthChalle
 	return out, nil
 }
 
+func (c *controlServiceClient) AwaitPeerApproval(ctx context.Context, in *Null, opts ...grpc.CallOption) (*BaseRespown, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseRespown)
+	err := c.cc.Invoke(ctx, ControlService_AwaitPeerApproval_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *controlServiceClient) ToJettyConnect(ctx context.Context, in *ToJettyConnectRequest, opts ...grpc.CallOption) (*ToJettyConnectRespown, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ToJettyConnectRespown)
@@ -307,6 +319,7 @@ type ControlServiceServer interface {
 	Test(context.Context, *BaseRespown) (*BaseRespown, error)
 	GetPeerInfo(context.Context, *Null) (*GetPeerInfoRespown, error)
 	AuthChallenge(context.Context, *AuthChallengeRequest) (*AuthChallengeRespown, error)
+	AwaitPeerApproval(context.Context, *Null) (*BaseRespown, error)
 	ToJettyConnect(context.Context, *ToJettyConnectRequest) (*ToJettyConnectRespown, error)
 	JettyConnectIncoming(context.Context, *JettyConnectIncomingRequest) (*JettyConnectIncomingRespown, error)
 	GetConnections(context.Context, *Null) (*GetConnectionsRespown, error)
@@ -363,6 +376,9 @@ func (UnimplementedControlServiceServer) GetPeerInfo(context.Context, *Null) (*G
 }
 func (UnimplementedControlServiceServer) AuthChallenge(context.Context, *AuthChallengeRequest) (*AuthChallengeRespown, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method AuthChallenge not implemented")
+}
+func (UnimplementedControlServiceServer) AwaitPeerApproval(context.Context, *Null) (*BaseRespown, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AwaitPeerApproval not implemented")
 }
 func (UnimplementedControlServiceServer) ToJettyConnect(context.Context, *ToJettyConnectRequest) (*ToJettyConnectRespown, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ToJettyConnect not implemented")
@@ -643,6 +659,24 @@ func _ControlService_AuthChallenge_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ControlService_AwaitPeerApproval_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Null)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControlServiceServer).AwaitPeerApproval(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ControlService_AwaitPeerApproval_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControlServiceServer).AwaitPeerApproval(ctx, req.(*Null))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ControlService_ToJettyConnect_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ToJettyConnectRequest)
 	if err := dec(in); err != nil {
@@ -834,6 +868,10 @@ var ControlService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "AuthChallenge",
 			Handler:    _ControlService_AuthChallenge_Handler,
+		},
+		{
+			MethodName: "AwaitPeerApproval",
+			Handler:    _ControlService_AwaitPeerApproval_Handler,
 		},
 		{
 			MethodName: "ToJettyConnect",

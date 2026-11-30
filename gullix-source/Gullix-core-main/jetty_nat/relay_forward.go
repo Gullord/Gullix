@@ -42,6 +42,24 @@ type relayForward struct {
 	cancel       context.CancelFunc
 	ctx          context.Context
 	relayIngress *relayIngress
+	bandwidthMu  sync.RWMutex
+	bandwidth    *relayBandwidthLimiter
+}
+
+func (f *relayForward) setRelayBandwidth(limiter *relayBandwidthLimiter) {
+	f.bandwidthMu.Lock()
+	f.bandwidth = limiter
+	f.bandwidthMu.Unlock()
+}
+
+func (f *relayForward) waitRelayBandwidth(ctx context.Context, size int) error {
+	f.bandwidthMu.RLock()
+	limiter := f.bandwidth
+	f.bandwidthMu.RUnlock()
+	if limiter == nil || size <= 0 {
+		return nil
+	}
+	return limiter.WaitN(ctx, int64(size))
 }
 
 // forwardLog 标明地址所在节点：RAddr 是监听端入口，LAddr 是目标端服务。
@@ -306,7 +324,12 @@ func (f *relayForward) runUDPMaster(info *Info, udpLn *net.UDPConn) {
 					if err != nil {
 						return // Stream 关闭或超时
 					}
-					udpLn.WriteToUDP(data, addr)
+					if err := f.waitRelayBandwidth(f.context(), len(data)); err != nil {
+						return
+					}
+					if _, err := udpLn.WriteToUDP(data, addr); err != nil {
+						return
+					}
 				}
 			}(clientAddr, stream)
 
@@ -314,6 +337,9 @@ func (f *relayForward) runUDPMaster(info *Info, udpLn *net.UDPConn) {
 			stream = val.(*quic.Stream)
 		}
 
+		if err := f.waitRelayBandwidth(f.context(), len(payload)); err != nil {
+			return
+		}
 		stream.SetWriteDeadline(time.Now().Add(UDPIdleTimeout))
 		if err := writeUdpFrame(stream, payload); err != nil {
 			udpSessions.Delete(clientAddr.String())
@@ -347,6 +373,9 @@ func (f *relayForward) runUDPCustomer(stream *quic.Stream, conn *net.UDPConn) {
 			if err != nil {
 				return
 			}
+			if err := f.waitRelayBandwidth(f.context(), n); err != nil {
+				return
+			}
 			stream.SetWriteDeadline(time.Now().Add(UDPIdleTimeout))
 			if err := writeUdpFrame(stream, buf[:n]); err != nil {
 				return
@@ -358,6 +387,9 @@ func (f *relayForward) runUDPCustomer(stream *quic.Stream, conn *net.UDPConn) {
 		stream.SetReadDeadline(time.Now().Add(UDPIdleTimeout))
 		data, err := readUdpFrame(stream)
 		if err != nil {
+			return
+		}
+		if err := f.waitRelayBandwidth(f.context(), len(data)); err != nil {
 			return
 		}
 		if _, err := conn.Write(data); err != nil {

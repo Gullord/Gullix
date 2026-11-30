@@ -43,6 +43,8 @@ type Info struct {
 	stoppedForwards map[string]time.Time
 	isRelay         bool
 	relayPubKey     string
+	relayBandwidth  *relayBandwidthLimiter
+	authorized      chan struct{}
 	lastRTT         time.Duration
 	tunSetupMu      sync.Mutex
 	lastTunAttempt  time.Time
@@ -190,23 +192,15 @@ func (info *Info) GetName() string {
 	return info.Name
 }
 
-func (info *Info) checkInfo() (err error) {
-	err = info.verifyRemoteIdentity()
-	if err != nil {
-		logger.Sugar.Error(err)
-		return err
-	}
-
-	return nil
-}
-
 func (info *Info) acceptInfo(ch chan error) (err error) {
 	defer func() {
 		ch <- err
 		close(ch)
 	}()
 
-	req, err := info.grpcClient.GetPeerInfo(context.Background(), nil)
+	ctx, cancel := context.WithTimeout(info.ctx, 5*time.Second)
+	defer cancel()
+	req, err := info.grpcClient.GetPeerInfo(ctx, nil)
 	if err != nil {
 		return err
 	} else if req.Success {
@@ -224,6 +218,18 @@ func (info *Info) acceptInfo(ch chan error) (err error) {
 	}
 
 	return nil
+}
+
+// TotalTraffic reports counters for the current QUIC session.
+func (info *Info) TotalTraffic() (sent, received uint64, loss float64) {
+	if info.quic.Conn == nil {
+		return 0, 0, 0
+	}
+	stats := info.quic.Conn.ConnectionStats()
+	if stats.PacketsSent > 0 {
+		loss = float64(min(stats.PacketsLost, stats.PacketsSent)) / float64(stats.PacketsSent)
+	}
+	return stats.BytesSent, stats.BytesReceived, loss
 }
 
 func (info *Info) GetConnectActiveTime() time.Duration {
@@ -350,6 +356,17 @@ func (info *Info) GetPubKey() string {
 	info.mu.Lock()
 	defer info.mu.Unlock()
 	return info.PublicKey
+}
+
+// relayBandwidthForPeer returns one shared limiter for all relay sessions
+// carried on this authenticated peer connection.
+func (info *Info) relayBandwidthForPeer() *relayBandwidthLimiter {
+	info.mu.Lock()
+	defer info.mu.Unlock()
+	if info.relayBandwidth == nil {
+		info.relayBandwidth = newRelayBandwidthLimiter(defaultRelayBytesPerSecond)
+	}
+	return info.relayBandwidth
 }
 
 func (info *Info) GetForward(name string) (*Forward, bool) {

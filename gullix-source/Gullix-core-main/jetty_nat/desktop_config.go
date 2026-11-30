@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 var desktopConfigMu sync.Mutex
@@ -27,6 +28,9 @@ func (a *AppConfig) TrustPeer(key, label string, remove bool) error {
 	defer desktopConfigMu.Unlock()
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if !remove && a.peerBlocks[key].active(time.Now()) {
+		return errors.New("请先解除设备屏蔽")
+	}
 	next := make(map[string]string, len(a.Whitelist)+1)
 	for k, v := range a.Whitelist {
 		next[k] = v

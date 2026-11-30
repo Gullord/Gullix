@@ -26,6 +26,9 @@ func connectTarget(ctx context.Context, target string, direct func(context.Conte
 		if err == nil {
 			return nil
 		}
+		if peerDenied(err) {
+			return err
+		}
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -79,6 +82,10 @@ func (m *NatInfoManager) Connect(ctx context.Context, target string) error {
 		return m.Ctx.Err()
 	}
 	if isAutoConnPubKey(target) {
+		target = strings.ToLower(target)
+		if m.Config.PeerBlocked(target) {
+			return fmt.Errorf("%w: 目标设备已被屏蔽", ErrPeerDenied)
+		}
 		if target == m.Config.Key.PublicKey {
 			return errors.New("不能连接自己")
 		}
@@ -112,12 +119,13 @@ func (m *NatInfoManager) ConnectAddressWithFallback(ctx context.Context, address
 	if !isAutoConnPubKey(key) || key == m.Config.Key.PublicKey || !m.Config.IsKeyAllowed(key) || m.Config.IsDiscoveryPeer(key) || isAutoConnPubKey(address) {
 		return errors.New("地址连接需要已授权的目标设备公钥")
 	}
-	attempt, cancel := context.WithTimeout(ctx, 6*time.Second)
+	if m.Config.PeerBlocked(key) {
+		return fmt.Errorf("%w: 目标设备已被屏蔽", ErrPeerDenied)
+	}
 	if err := validateAutoConnAddr(address); err != nil {
-		cancel()
 		return err
 	}
-	err := connectTarget(attempt, address, func(ctx context.Context, addr net.Addr) error {
+	err := connectTarget(ctx, address, func(ctx context.Context, addr net.Addr) error {
 		for _, peer := range m.GetAllConnections() {
 			if !m.currentOnlinePeer(peer) {
 				continue
@@ -135,12 +143,11 @@ func (m *NatInfoManager) ConnectAddressWithFallback(ctx context.Context, address
 			// Redialing a known wrong peer would replace its live session remotely.
 			return errors.New("地址属于另一台已连接的设备")
 		}
-		_, err := m.dialPeer(ctx, addr, nil, key)
+		_, err := m.dialPeerWithApproval(ctx, addr, nil, key, 6*time.Second, true)
 		return err
 	}, nil, nil)
-	cancel()
-	if err == nil {
-		return nil
+	if err == nil || peerDenied(err) {
+		return err
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()

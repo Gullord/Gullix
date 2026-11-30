@@ -19,6 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	CoreEngine_GetPeerBlacklist_FullMethodName        = "/JettyNat.CoreEngine/GetPeerBlacklist"
+	CoreEngine_SetPeerBlock_FullMethodName            = "/JettyNat.CoreEngine/SetPeerBlock"
+	CoreEngine_GetPeerTraffic_FullMethodName          = "/JettyNat.CoreEngine/GetPeerTraffic"
 	CoreEngine_Connect_FullMethodName                 = "/JettyNat.CoreEngine/Connect"
 	CoreEngine_GetDiscoveryPreferences_FullMethodName = "/JettyNat.CoreEngine/GetDiscoveryPreferences"
 	CoreEngine_SetDiscoveryPreferences_FullMethodName = "/JettyNat.CoreEngine/SetDiscoveryPreferences"
@@ -51,12 +54,16 @@ const (
 	CoreEngine_SubscribeForward_FullMethodName        = "/JettyNat.CoreEngine/SubscribeForward"
 	CoreEngine_SubscribeCurrentSpeed_FullMethodName   = "/JettyNat.CoreEngine/SubscribeCurrentSpeed"
 	CoreEngine_SubscribeCoreMsg_FullMethodName        = "/JettyNat.CoreEngine/SubscribeCoreMsg"
+	CoreEngine_BindConnectEvent_FullMethodName        = "/JettyNat.CoreEngine/BindConnectEvent"
 )
 
 // CoreEngineClient is the client API for CoreEngine service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type CoreEngineClient interface {
+	GetPeerBlacklist(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*PeerBlacklist, error)
+	SetPeerBlock(ctx context.Context, in *SetPeerBlockRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	GetPeerTraffic(ctx context.Context, in *PeerTrafficRequest, opts ...grpc.CallOption) (*PeerTraffic, error)
 	Connect(ctx context.Context, in *ConnectRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	GetDiscoveryPreferences(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*DiscoveryPreferences, error)
 	SetDiscoveryPreferences(ctx context.Context, in *DiscoveryPreferences, opts ...grpc.CallOption) (*BaseResponse, error)
@@ -93,6 +100,8 @@ type CoreEngineClient interface {
 	SubscribeForward(ctx context.Context, in *SubscribeConnectRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[NewForwardMsg], error)
 	SubscribeCurrentSpeed(ctx context.Context, in *SubscribeConnectRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CurrentSpeedMsg], error)
 	SubscribeCoreMsg(ctx context.Context, in *SubscribeConnectRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CoreMsg], error)
+	// Stream unknown inbound peer requests to the local authenticated desktop for approval.
+	BindConnectEvent(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[Decision, ConnEvent], error)
 }
 
 type coreEngineClient struct {
@@ -101,6 +110,36 @@ type coreEngineClient struct {
 
 func NewCoreEngineClient(cc grpc.ClientConnInterface) CoreEngineClient {
 	return &coreEngineClient{cc}
+}
+
+func (c *coreEngineClient) GetPeerBlacklist(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*PeerBlacklist, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PeerBlacklist)
+	err := c.cc.Invoke(ctx, CoreEngine_GetPeerBlacklist_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreEngineClient) SetPeerBlock(ctx context.Context, in *SetPeerBlockRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, CoreEngine_SetPeerBlock_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreEngineClient) GetPeerTraffic(ctx context.Context, in *PeerTrafficRequest, opts ...grpc.CallOption) (*PeerTraffic, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PeerTraffic)
+	err := c.cc.Invoke(ctx, CoreEngine_GetPeerTraffic_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *coreEngineClient) Connect(ctx context.Context, in *ConnectRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
@@ -459,10 +498,26 @@ func (c *coreEngineClient) SubscribeCoreMsg(ctx context.Context, in *SubscribeCo
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type CoreEngine_SubscribeCoreMsgClient = grpc.ServerStreamingClient[CoreMsg]
 
+func (c *coreEngineClient) BindConnectEvent(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[Decision, ConnEvent], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &CoreEngine_ServiceDesc.Streams[4], CoreEngine_BindConnectEvent_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[Decision, ConnEvent]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type CoreEngine_BindConnectEventClient = grpc.BidiStreamingClient[Decision, ConnEvent]
+
 // CoreEngineServer is the server API for CoreEngine service.
 // All implementations must embed UnimplementedCoreEngineServer
 // for forward compatibility.
 type CoreEngineServer interface {
+	GetPeerBlacklist(context.Context, *NullRequest) (*PeerBlacklist, error)
+	SetPeerBlock(context.Context, *SetPeerBlockRequest) (*BaseResponse, error)
+	GetPeerTraffic(context.Context, *PeerTrafficRequest) (*PeerTraffic, error)
 	Connect(context.Context, *ConnectRequest) (*BaseResponse, error)
 	GetDiscoveryPreferences(context.Context, *NullRequest) (*DiscoveryPreferences, error)
 	SetDiscoveryPreferences(context.Context, *DiscoveryPreferences) (*BaseResponse, error)
@@ -499,6 +554,8 @@ type CoreEngineServer interface {
 	SubscribeForward(*SubscribeConnectRequest, grpc.ServerStreamingServer[NewForwardMsg]) error
 	SubscribeCurrentSpeed(*SubscribeConnectRequest, grpc.ServerStreamingServer[CurrentSpeedMsg]) error
 	SubscribeCoreMsg(*SubscribeConnectRequest, grpc.ServerStreamingServer[CoreMsg]) error
+	// Stream unknown inbound peer requests to the local authenticated desktop for approval.
+	BindConnectEvent(grpc.BidiStreamingServer[Decision, ConnEvent]) error
 	mustEmbedUnimplementedCoreEngineServer()
 }
 
@@ -509,6 +566,15 @@ type CoreEngineServer interface {
 // pointer dereference when methods are called.
 type UnimplementedCoreEngineServer struct{}
 
+func (UnimplementedCoreEngineServer) GetPeerBlacklist(context.Context, *NullRequest) (*PeerBlacklist, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPeerBlacklist not implemented")
+}
+func (UnimplementedCoreEngineServer) SetPeerBlock(context.Context, *SetPeerBlockRequest) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetPeerBlock not implemented")
+}
+func (UnimplementedCoreEngineServer) GetPeerTraffic(context.Context, *PeerTrafficRequest) (*PeerTraffic, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetPeerTraffic not implemented")
+}
 func (UnimplementedCoreEngineServer) Connect(context.Context, *ConnectRequest) (*BaseResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Connect not implemented")
 }
@@ -605,6 +671,9 @@ func (UnimplementedCoreEngineServer) SubscribeCurrentSpeed(*SubscribeConnectRequ
 func (UnimplementedCoreEngineServer) SubscribeCoreMsg(*SubscribeConnectRequest, grpc.ServerStreamingServer[CoreMsg]) error {
 	return status.Errorf(codes.Unimplemented, "method SubscribeCoreMsg not implemented")
 }
+func (UnimplementedCoreEngineServer) BindConnectEvent(grpc.BidiStreamingServer[Decision, ConnEvent]) error {
+	return status.Errorf(codes.Unimplemented, "method BindConnectEvent not implemented")
+}
 func (UnimplementedCoreEngineServer) mustEmbedUnimplementedCoreEngineServer() {}
 func (UnimplementedCoreEngineServer) testEmbeddedByValue()                    {}
 
@@ -624,6 +693,60 @@ func RegisterCoreEngineServer(s grpc.ServiceRegistrar, srv CoreEngineServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&CoreEngine_ServiceDesc, srv)
+}
+
+func _CoreEngine_GetPeerBlacklist_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NullRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreEngineServer).GetPeerBlacklist(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreEngine_GetPeerBlacklist_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreEngineServer).GetPeerBlacklist(ctx, req.(*NullRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreEngine_SetPeerBlock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetPeerBlockRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreEngineServer).SetPeerBlock(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreEngine_SetPeerBlock_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreEngineServer).SetPeerBlock(ctx, req.(*SetPeerBlockRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreEngine_GetPeerTraffic_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PeerTrafficRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreEngineServer).GetPeerTraffic(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreEngine_GetPeerTraffic_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreEngineServer).GetPeerTraffic(ctx, req.(*PeerTrafficRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _CoreEngine_Connect_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -1174,6 +1297,13 @@ func _CoreEngine_SubscribeCoreMsg_Handler(srv interface{}, stream grpc.ServerStr
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type CoreEngine_SubscribeCoreMsgServer = grpc.ServerStreamingServer[CoreMsg]
 
+func _CoreEngine_BindConnectEvent_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(CoreEngineServer).BindConnectEvent(&grpc.GenericServerStream[Decision, ConnEvent]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type CoreEngine_BindConnectEventServer = grpc.BidiStreamingServer[Decision, ConnEvent]
+
 // CoreEngine_ServiceDesc is the grpc.ServiceDesc for CoreEngine service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1181,6 +1311,18 @@ var CoreEngine_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "JettyNat.CoreEngine",
 	HandlerType: (*CoreEngineServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetPeerBlacklist",
+			Handler:    _CoreEngine_GetPeerBlacklist_Handler,
+		},
+		{
+			MethodName: "SetPeerBlock",
+			Handler:    _CoreEngine_SetPeerBlock_Handler,
+		},
+		{
+			MethodName: "GetPeerTraffic",
+			Handler:    _CoreEngine_GetPeerTraffic_Handler,
+		},
 		{
 			MethodName: "Connect",
 			Handler:    _CoreEngine_Connect_Handler,
@@ -1314,6 +1456,12 @@ var CoreEngine_ServiceDesc = grpc.ServiceDesc{
 			StreamName:    "SubscribeCoreMsg",
 			Handler:       _CoreEngine_SubscribeCoreMsg_Handler,
 			ServerStreams: true,
+		},
+		{
+			StreamName:    "BindConnectEvent",
+			Handler:       _CoreEngine_BindConnectEvent_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
 		},
 	},
 	Metadata: "core_grpc/core_api.proto",

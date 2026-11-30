@@ -1,0 +1,50 @@
+package JettyNat
+
+import (
+	"context"
+	"errors"
+	"sync/atomic"
+	"time"
+)
+
+// ApproveTimeout is the time allowed for a verified connection request.
+const ApproveTimeout = time.Minute
+
+var ErrPeerDenied = errors.New("接入被拒绝")
+
+// ApproveRequest 是一次节点身份授权的请求。
+type ApproveRequest struct {
+	PubKey string
+	Name   string
+	Addr   string
+}
+
+// ApproveResult 是授权结果。Write 表示放行并把公钥持久化进白名单。
+type ApproveResult struct {
+	Allow bool
+	Write bool
+}
+
+// ConnApprover 由 engine 层注入，负责把授权请求转交给订阅者并等待裁决。
+type ConnApprover interface {
+	Approve(ctx context.Context, req ApproveRequest) (ApproveResult, error)
+}
+
+// connApprover 保存当前生效的授权端。通过 Set/Get 注入，
+// 避免 jetty_nat 反向依赖 engine 包造成循环 import。
+var connApprover atomic.Value
+
+// SetConnApprover 注入授权端（由 engine 侧在构造 CoreGrpcServer 时调用）。
+func SetConnApprover(a ConnApprover) {
+	connApprover.Store(a)
+}
+
+// GetConnApprover 返回当前授权端；未注入时返回 nil。
+func GetConnApprover() ConnApprover {
+	v := connApprover.Load()
+	if v == nil {
+		return nil
+	}
+	a, _ := v.(ConnApprover)
+	return a
+}

@@ -20,50 +20,115 @@ package JettyNat
 import (
 	"context"
 	"core/auth"
+	"core/devicename"
 	"core/jetty_grpc"
+	"core/logger"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
+
+	"github.com/quic-go/quic-go"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
-// verifyRemoteIdentity 执行挑战-应答逻辑与白名单校验
-func (info *Info) verifyRemoteIdentity() error {
-
-	info.mu.Lock()
-	remotePubKey := info.PublicKey
-	info.mu.Unlock()
-
-	cfg := NatInfoMgr.GetConfig()
-	if cfg.Common.WhiteListMode {
-		if !cfg.IsKeyAllowed(remotePubKey) {
-			return fmt.Errorf("拒绝接入：未授权的公钥代号 %s", remotePubKey)
-		}
+// verifyRemoteIdentity verifies proof of possession before consulting peer policy.
+func (info *Info) verifyRemoteIdentity(cfg *AppConfig, expected string, locallyRequested bool) error {
+	remoteKey := info.GetPubKey()
+	if expected != "" && expected != remoteKey {
+		return errors.New("发现结果的设备公钥不匹配")
+	}
+	if remoteKey == cfg.Key.PublicKey {
+		return errors.New("不能连接自己")
+	}
+	if cfg.PeerBlocked(remoteKey) {
+		return fmt.Errorf("%w: 对方公钥已被屏蔽", ErrPeerDenied)
+	}
+	if err := info.challengePeer(remoteKey); err != nil {
+		return err
+	}
+	if !cfg.Common.WhiteListMode || cfg.IsKeyAllowed(remoteKey) || locallyRequested && expected != "" {
+		return nil
 	}
 
-	ctx, cancel := context.WithTimeout(info.ctx, 5*time.Second)
+	approver := GetConnApprover()
+	if approver == nil || cfg.Lighthouse.Serve {
+		return fmt.Errorf("%w: 未授权的公钥代号 %s", ErrPeerDenied, remoteKey)
+	}
+	ctx, cancel := context.WithTimeout(info.ctx, ApproveTimeout)
 	defer cancel()
-
-	challenge := make([]byte, 32)
-	_, err := rand.Read(challenge)
-	if err != nil {
-		return fmt.Errorf("生成挑战码失败: %v", err)
+	label := info.GetName()
+	if !devicename.Valid(label) || strings.HasPrefix(label, "@lighthouse:") {
+		label = remoteKey
 	}
-
-	authReq, err := info.grpcClient.AuthChallenge(ctx, &jetty_grpc.AuthChallengeRequest{
-		Code: hex.EncodeToString(challenge),
+	result, err := approver.Approve(ctx, ApproveRequest{
+		PubKey: remoteKey, Name: label, Addr: info.Addr.String(),
 	})
 	if err != nil {
-		return fmt.Errorf("身份验证请求失败: %v", err)
+		return fmt.Errorf("%w: 接入审批未完成: %w", ErrPeerDenied, err)
 	}
+	if !result.Allow {
+		return fmt.Errorf("%w: 对方拒绝了接入请求", ErrPeerDenied)
+	}
+	if result.Write {
+		if err := cfg.TrustPeer(remoteKey, label, false); err != nil {
+			logger.Sugar.Warnf("持久化白名单失败: %v", err)
+			return fmt.Errorf("%w: 无法保存信任: %w", ErrPeerDenied, err)
+		}
+	}
+	return nil
+}
 
-	remoteSig := authReq.RemoteSig
-
-	if !auth.VerifySignature(remotePubKey, challenge, remoteSig) {
+func (info *Info) challengePeer(remoteKey string) error {
+	ctx, cancel := context.WithTimeout(info.ctx, 5*time.Second)
+	defer cancel()
+	var challenge [32]byte
+	if _, err := rand.Read(challenge[:]); err != nil {
+		return fmt.Errorf("生成挑战码失败: %w", err)
+	}
+	proof, err := info.grpcClient.AuthChallenge(ctx, &jetty_grpc.AuthChallengeRequest{
+		Code: hex.EncodeToString(challenge[:]),
+	})
+	if err != nil {
+		if peerDenied(err) || peerDenied(context.Cause(info.quic.Conn.Context())) {
+			return fmt.Errorf("%w: 对方拒绝了接入请求", ErrPeerDenied)
+		}
+		return fmt.Errorf("身份验证请求失败: %w", err)
+	}
+	if !proof.GetSuccess() || !auth.VerifySignature(remoteKey, challenge[:], proof.GetRemoteSig()) {
 		return errors.New("签名核对失败！检测到身份伪造")
 	}
+	return nil
+}
 
+// Application errors inside the peer's gRPC transport arrive as status text.
+// Keep the rejection distinct from unreachable paths, which may use a relay.
+func peerDenied(err error) bool {
+	var app *quic.ApplicationError
+	return errors.Is(err, ErrPeerDenied) || status.Code(err) == codes.PermissionDenied ||
+		errors.As(err, &app) && app.ErrorCode == 403 ||
+		err != nil && strings.Contains(err.Error(), "Application error 0x193 (remote)")
+}
+
+func (info *Info) awaitRemoteApproval() error {
+	ctx, cancel := context.WithTimeout(info.ctx, ApproveTimeout+10*time.Second)
+	defer cancel()
+	result, err := info.grpcClient.AwaitPeerApproval(ctx, &jetty_grpc.Null{})
+	if status.Code(err) == codes.Unimplemented { // Earlier peers and lighthouses.
+		return nil
+	}
+	if peerDenied(err) || peerDenied(context.Cause(info.quic.Conn.Context())) {
+		return fmt.Errorf("%w: 对方拒绝了接入请求", ErrPeerDenied)
+	}
+	if err != nil {
+		return fmt.Errorf("等待对方确认接入失败: %w", err)
+	}
+	if !result.GetSuccess() {
+		return ErrPeerDenied
+	}
 	return nil
 }
 

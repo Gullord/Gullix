@@ -203,6 +203,7 @@ service ControlService {
   rpc Test(BaseRespown) returns (BaseRespown);
   rpc GetPeerInfo(Null) returns (GetPeerInfoRespown);
   rpc AuthChallenge(AuthChallengeRequest) returns (AuthChallengeRespown);
+  rpc AwaitPeerApproval(Null) returns (BaseRespown);
   rpc ToJettyConnect(ToJettyConnectRequest) returns (ToJettyConnectRespown);
   rpc JettyConnectIncoming(JettyConnectIncomingRequest) returns (JettyConnectIncomingRespown);
   rpc GetConnections(Null) returns (GetConnectionsRespown);
