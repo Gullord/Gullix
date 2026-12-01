@@ -2,32 +2,55 @@ package main
 
 import (
 	"context"
-	JettyNat "core/jetty_nat"
-	"core/logger"
-	"core/tui"
-	"errors"
+	"encoding/json"
+	"flag"
 	"fmt"
 	"os"
-	"sync"
+	"os/signal"
+	"syscall"
+
+	"core/desktopinit"
+	"core/tui"
 )
 
-// todo: 加入GUI
+var version = "0.7.3"
+
 func main() {
-	logger.InitLogger("logs/tui.log", false)
-	defer logger.Sync()
-	var wg sync.WaitGroup
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	err := tui.StartBash(ctx, &wg, cancel)
-	if err != nil {
-		logger.Sugar.Warnf("开启tui失败 %s", err)
-		_, _ = fmt.Fprintf(os.Stderr, "Gullix TUI 启动失败：%s\n", err)
-		var cfgErr *JettyNat.ConfigError
-		if !errors.As(err, &cfgErr) {
-			_, _ = fmt.Fprintln(os.Stderr, "请确认核心服务已启动，并检查配置中的 CoreGRPCAddr。")
-		}
-		cancel()
-		logger.Sync()
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "Gullix TUI:", err)
 		os.Exit(1)
 	}
+}
+
+func run() error {
+	directory := flag.String("data-dir", "", "Gullix identity and configuration directory")
+	binary := flag.String("core", "", "path to gullix-core for managed launches")
+	initName := flag.String("init", "", "create a new identity with this name and exit")
+	check := flag.Bool("status", false, "print authenticated local core status as JSON")
+	showVersion := flag.Bool("version", false, "print the terminal client version")
+	flag.Parse()
+	if *showVersion {
+		fmt.Println(version)
+		return nil
+	}
+	if flag.NArg() != 0 || (*initName != "" && *check) {
+		return fmt.Errorf("invalid options; use --help")
+	}
+	dir, err := tui.DataDirectory(*directory)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	if *initName != "" {
+		identity, err := desktopinit.Create(dir, *initName)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(identity)
+	}
+	if *check {
+		return tui.WriteStatus(ctx, dir, os.Stdout)
+	}
+	return tui.Run(ctx, dir, *binary, version)
 }

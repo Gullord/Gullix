@@ -1,5 +1,10 @@
 # 版本记录
 
+## 0.7.3
+
+- 重构核心终端工作台，支持设备连接、接入审批、信任与黑名单、TCP/UDP 服务、网络拓扑、实时流量和终端总览卡片自定义。
+- 提供 Linux amd64/arm64/armv7 一键部署包及 Windows x64/ARM64 TUI 安装程序。
+
 ## 0.5.0
 
 - 发布 Windows amd64/arm64 安装包与便携包、Linux amd64/arm64 图形包，以及 macOS 13+ Intel/Apple Silicon Universal DMG。

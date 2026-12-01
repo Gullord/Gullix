@@ -30,6 +30,7 @@ coverage.*
 **/tmp/
 **/outbox/
 **/config/core.ini
+**/config/tui.json
 **/config/forward
 **/config/whitelist
 *.pem

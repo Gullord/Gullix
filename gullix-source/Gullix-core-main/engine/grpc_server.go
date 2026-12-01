@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -63,19 +64,20 @@ func StartGRPCServer(ctx context.Context, wg *sync.WaitGroup, core *JettyNat.Nat
 		return err
 	}
 
-	if len(certificatePath) > 0 {
-		data := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Certificate[0]})
-		if err := os.WriteFile(certificatePath[0], data, 0600); err != nil {
-			return fmt.Errorf("export control certificate: %w", err)
-		}
-	}
-	creds := credentials.NewServerTLSFromCert(&cert)
-
 	lis, err := net.Listen("tcp", addr)
 	if err != nil {
 		logger.Sugar.Errorf("监听地址失败 %s: %v", addr, err)
 		return fmt.Errorf("gRPC 监听 %s 失败: %w", addr, err)
 	}
+	// A duplicate launch must not replace the running core's certificate.
+	if len(certificatePath) > 0 {
+		data := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Certificate[0]})
+		if err := writeControlCertificate(certificatePath[0], data); err != nil {
+			_ = lis.Close()
+			return fmt.Errorf("export control certificate: %w", err)
+		}
+	}
+	creds := credentials.NewServerTLSFromCert(&cert)
 
 	grpcServer := grpc.NewServer(
 		grpc.Creds(creds),
@@ -110,6 +112,19 @@ func StartGRPCServer(ctx context.Context, wg *sync.WaitGroup, core *JettyNat.Nat
 		}
 	}()
 	return nil
+}
+
+func writeControlCertificate(path string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".control-*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	_, err = f.Write(data)
+	if err := errors.Join(err, f.Close()); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
 }
 
 // RecoveryInterceptor 全局崩溃恢复拦截器

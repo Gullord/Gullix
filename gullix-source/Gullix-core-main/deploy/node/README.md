@@ -1,29 +1,60 @@
-# Gullix Linux node 0.5.0
+# Gullix TUI 0.7.3
 
-This is a headless network core, initializer and terminal interface, not the
-Windows desktop application. The archive targets the architecture in its name.
-Create an identity in a private, persistent directory before starting the core:
+Gullix TUI 与配套核心可在 Linux amd64、arm64、armv7 和 Windows 10/11 x64、ARM64 运行。安装包包含核心与身份初始化器。每个包有独立 SHA-256 校验文件。
+
+## Windows 安装
+
+双击匹配架构的 `Gullix-TUI-0.7.3-windows-*-Setup.exe`，然后从开始菜单打开 **Gullix TUI**。默认按当前用户安装。需要无人值守安装时可传入 `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`。
+
+默认身份目录是 `%LOCALAPPDATA%\Gullix\Terminal`。首次进入按 `a` 创建身份，再按 `a` 启动核心。已有 Windows 图形版或其他 Gullix 身份时，可从终端使用 `gullix-tui.exe --data-dir "C:\path\to\Gullix"`。选择正确架构的安装包可获得相应的 Wintun DLL。启用 TUN 时以管理员身份运行核心，并让双方互信、都开启 TUN。
+
+## Linux 一键部署
+
+解压与机器架构匹配的 `Gullix-node-0.7.3-linux-*.tar.gz`，进入解压目录，执行以下命令。
 
 ```sh
-mkdir -p "$HOME/.local/share/gullix/logs"
-chmod 700 "$HOME/.local/share/gullix"
-./gullix-init --dir "$HOME/.local/share/gullix" --name MyNode
-./gullix-core --data-dir "$HOME/.local/share/gullix" --no-pause
+sh install.sh --name MyNode
+"$HOME/.local/bin/gullix-tui"
 ```
 
-The local control endpoint listens on loopback. Run `gullix-tui` from the data
-directory in another terminal. Preserve the entire data directory across upgrades:
-it contains the private device identity, local control key, and configuration.
-An account can be activated with `gullix-init --dir DIR --account activate`;
-the activation key is read from standard input. Do not expose the control port.
+使用 systemd 的常驻节点可在登录用户会话里用同一脚本完成安装、建档和启动服务。
 
-The armv7 archive also includes `install-v3s.sh` for the Gullix V3s Buildroot
-BusyBox system. Run `sh install-v3s.sh` as root. It preserves `/var/lib/gullix`
-and installs an init script; create the identity when prompted. The current V3s
-kernel configuration does not enable TUN, so leave TunConfig.On disabled.
-This software has not been validated on physical V3s hardware.
+```sh
+sh install.sh --service --name MyNode
+systemctl --user status gullix-core.service
+"$HOME/.local/bin/gullix-tui"
+```
 
-The dedicated V3s distribution is also available as an opkg package for
-`v3s_armv7_glibc`. Install with `opkg install ./gullix-v3s_0.5.0_v3s_armv7_glibc.ipk`.
-Create the identity only on first installation, then start `/etc/init.d/S95gullix`.
-The package preserves `/var/lib/gullix` across upgrades and removals.
+`--prefix DIR` 指定程序目录，`--data-dir DIR` 指定身份目录。默认数据目录是 `$XDG_DATA_HOME/gullix`（设置了绝对路径时）或 `$HOME/.local/share/gullix`。重复运行安装脚本会更新程序并沿用已有身份。需要开机后在登录会话结束时持续运行用户服务的节点，由管理员为对应用户设置 systemd lingering。
+
+便携运行可在解压目录执行 `./gullix-tui`，或保留旧用法，在含 `config/core.ini` 的身份目录里运行。V3s Buildroot 使用 armv7 包附带的 `install-v3s.sh` 或 opkg 包，并以 `gullix-tui --data-dir /var/lib/gullix` 附加。现有 V3s 硬件内核需具备 TUN 支持才能启用该功能。
+
+## 终端操作
+
+| 按键 | 操作 |
+| --- | --- |
+| 1–7 | 总览、设备、服务、拓扑、审批、活动、设置 |
+| Tab / Shift+Tab | 切换设备或服务子页 |
+| 方向键 / PgUp / PgDn | 移动、翻页和滚动 |
+| Enter | 打开当前项目的详情或操作 |
+| a / f / r | 新建、筛选、刷新 |
+| : 或 / | 打开命令面板。支持补全、表单和包含空格的带引号参数 |
+| ? / F1 | 快捷键帮助 |
+| q / Ctrl+C | 退出 |
+
+`:connect [::1]:5502` 按地址连接，`:connect ADDRESS PUBLIC_KEY` 固定对端身份后尝试地址连接与发现回退。`:pubkey` 与 `:connect` 均可接收设备公钥。服务页可发布 TCP/UDP 服务、浏览对端服务、开启本机回环映射和停止映射。通过设备页管理信任、黑名单、近期开过的连接和收藏。收到接入请求时按 `5`，可接受一次、接受并信任、拒绝、屏蔽五分钟或永久拉黑。
+
+设置页提供设备名、账号、TUN、IPv6 优先、灯塔、终端自动启动核心、明暗配色及总览卡片显示、排序及单卡宽高。官网激活 Key 使用隐藏输入框。已绑定身份在终端启动核心时会先验证账号。独立节点可以在本机运行和配置。已绑定且由 TUI 启动的核心默认探测官网灯塔候选池，其他本机核心可以在设置中显式启用；自定义灯塔使用固定公钥。
+
+TUI 使用此身份目录中的控制证书和本地控制密钥连接回环 gRPC。用 `gullix-tui --data-dir DIR --status` 可检查连接状态并输出 JSON。终端退出时会停止它启动的核心；systemd 或其他程序启动的核心由相应的服务继续管理。升级和迁移需要保存有效数据目录。
+
+## 从源码打包
+
+在核心目录使用 Go 1.27、Python 3 和 PowerShell。构建 Windows EXE 安装程序还需要 Inno Setup 6，可用 `-InstallerCompiler` 指定可执行路径。打包脚本会校验 Wintun 官方归档，可传入 `-WintunArchive` 指向已下载的归档。
+
+```powershell
+.\deploy\node\build-release.ps1 -Targets linux-amd64,linux-arm64,linux-armv7
+.\deploy\node\build-release.ps1 -Targets windows-amd64,windows-arm64
+```
+
+构建包与校验文件默认输出到 `dist/node`。

@@ -1,0 +1,125 @@
+name: Build and verify Gullix TUI
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'gullix-source/Gullix-core-main/**'
+      - '.github/workflows/tui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.0'
+          cache-dependency-path: gullix-source/Gullix-core-main/go.sum
+      - name: Build packages
+        shell: pwsh
+        run: ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1
+      - name: Test core and terminal with actual core processes
+        working-directory: gullix-source/Gullix-core-main
+        run: |
+          export GULLIX_TEST_BINARY="$PWD/dist/node/Gullix-node-0.7.3-linux-amd64/gullix-core"
+          go test ./... -count=1
+      - name: Install, check terminal and verify an upgrade preserves identity
+        working-directory: gullix-source/Gullix-core-main
+        run: |
+          set -euo pipefail
+          archive=Gullix-node-0.7.3-linux-amd64.tar.gz
+          (cd dist/node && sha256sum -c "$archive.sha256")
+          tar -xzf "dist/node/$archive" -C "$RUNNER_TEMP"
+          pkg="$RUNNER_TEMP/Gullix-node-0.7.3-linux-amd64"
+          prefix="$RUNNER_TEMP/Gullix Programs"
+          data="$RUNNER_TEMP/Gullix Identity"
+          sh "$pkg/install.sh" --prefix "$prefix" --data-dir "$data" --name Linux-Smoke
+          before=$(sha256sum "$data/config/core.ini")
+          sh "$pkg/install.sh" --prefix "$prefix" --data-dir "$data" --name Test-Upgrade
+          test "$before" = "$(sha256sum "$data/config/core.ini")"
+          "$prefix/bin/gullix-core" --data-dir "$data" --no-pause &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 12); do
+            if "$prefix/bin/gullix-tui" --data-dir "$data" --status >"$RUNNER_TEMP/tui-status.json"; then break; fi
+            sleep 1
+          done
+          python -c 'import json, sys; assert json.load(open(sys.argv[1]))["state"] == "online"' "$RUNNER_TEMP/tui-status.json"
+          python - "$prefix/bin/gullix-tui" "$data" <<'PY'
+          import fcntl, os, pty, select, struct, subprocess, sys, termios, time
+          master, slave = pty.openpty()
+          fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 28, 110, 0, 0))
+          env = dict(os.environ, TERM='xterm-256color')
+          def attach_terminal():
+              os.setsid()
+              fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+          p = subprocess.Popen([sys.argv[1], '--data-dir', sys.argv[2]], stdin=slave, stdout=slave, stderr=slave, env=env, preexec_fn=attach_terminal)
+          os.close(slave)
+          try:
+              output = bytearray()
+              deadline = time.monotonic() + 8
+              while time.monotonic() < deadline:
+                  if select.select([master], [], [], 0.25)[0]:
+                      output.extend(os.read(master, 65535))
+                  if b'GULLIX' in output and '核心在线'.encode() in output:
+                      break
+              assert b'GULLIX' in output and '核心在线'.encode() in output, output[-512:]
+              os.write(master, b'q')
+              assert p.wait(timeout=8) == 0
+          finally:
+              if p.poll() is None:
+                  p.kill()
+                  p.wait()
+              os.close(master)
+          PY
+          kill "$pid"
+          wait "$pid"
+          trap - EXIT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gullix-tui-linux
+          path: |
+            gullix-source/Gullix-core-main/dist/node/Gullix-node-0.7.3-linux-*.tar.gz*
+            gullix-source/Gullix-core-main/dist/node/gullix-v3s_0.7.3_*.ipk
+          if-no-files-found: error
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.0'
+          cache-dependency-path: gullix-source/Gullix-core-main/go.sum
+      - name: Build and package both Windows architectures
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and
+              -not (Test-Path "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe")) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Targets windows-amd64,windows-arm64
+      - name: Test and install the x64 package into a temporary location
+        shell: pwsh
+        working-directory: gullix-source/Gullix-core-main
+        run: |
+          $env:GULLIX_TEST_BINARY = (Resolve-Path 'dist/node/Gullix-TUI-0.7.3-windows-amd64/gullix-core.exe').Path
+          go test ./... -count=1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $package = (Resolve-Path 'dist/node/Gullix-TUI-0.7.3-windows-amd64-Setup.exe').Path
+          $installed = Join-Path $env:RUNNER_TEMP 'Gullix TUI Smoke'
+          $p = Start-Process -FilePath $package -WindowStyle Hidden -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$installed`" /NOICONS"
+          if ($p.ExitCode -ne 0) { throw "Installer failed with $($p.ExitCode)" }
+          $tui = Join-Path $installed 'gullix-tui.exe'
+          if ((& $tui --version) -ne '0.7.3' -or $LASTEXITCODE -ne 0) { throw 'Installed terminal did not run' }
+          & $tui --data-dir (Join-Path $env:RUNNER_TEMP 'Gullix TUI Identity') --init 'Windows-Smoke'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gullix-tui-windows
+          path: gullix-source/Gullix-core-main/dist/node/Gullix-TUI-0.7.3-windows-*-Setup.exe*
+          if-no-files-found: error

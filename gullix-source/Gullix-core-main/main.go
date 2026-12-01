@@ -24,6 +24,7 @@ import (
 	"core/logger"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"syscall"
@@ -32,6 +33,7 @@ import (
 func main() {
 	dataDir := flag.String("data-dir", "", "absolute application data directory")
 	noPause := flag.Bool("no-pause", false, "disable interactive failure prompt")
+	managed := flag.Bool("managed", false, "signal readiness on stdout and stop when the parent closes stdin")
 	flag.Parse()
 	if *dataDir != "" {
 		if err := os.Chdir(*dataDir); err != nil {
@@ -39,8 +41,8 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	logger.InitLogger("logs/core.log", true)
-	err := run()
+	logger.InitLogger("logs/core.log", !*managed)
+	err := run(*managed)
 	if err != nil {
 		logger.Sugar.Errorf("核心启动或运行失败: %v", err)
 		_, _ = fmt.Fprintf(os.Stderr, "Gullix 核心启动或运行失败：%v\n", err)
@@ -53,7 +55,7 @@ func main() {
 	logger.Sync()
 }
 
-func run() (err error) {
+func run(managed bool) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("核心引擎发生致命崩溃 (Panic): %v", r)
@@ -78,6 +80,18 @@ func run() (err error) {
 		return err
 	}
 
+	if managed {
+		// The terminal owns the write end of stdin. EOF also covers abrupt parent exit.
+		go func() {
+			_, _ = io.Copy(io.Discard, os.Stdin)
+			cancel()
+		}()
+		if _, err := fmt.Fprintln(os.Stdout, "GULLIX_CORE_READY"); err != nil {
+			cancel()
+			wg.Wait()
+			return err
+		}
+	}
 	select {
 	case <-sigCh:
 	case <-ctx.Done():

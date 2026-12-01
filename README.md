@@ -214,6 +214,10 @@ flutter run -d windows
 
 首次使用时创建身份或选择已有数据目录，然后按照客户端提示导入官网 Key。账号服务、灯塔候选池和激活约定见各模块文档。
 
+### Windows / Linux 终端工作台
+
+Gullix TUI 0.7.3 提供总览、设备、服务、拓扑、审批、活动和设置。Linux 可一键安装并配置 systemd 用户服务，Windows 提供独立 EXE 安装程序。构建、安装和键盘说明见 [终端工作台部署指南](gullix-source/Gullix-core-main/deploy/node/README.md)。
+
 ### 独立构建 Go 核心与初始化器
 
 ~~~powershell

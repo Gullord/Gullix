@@ -2,546 +2,616 @@ package tui
 
 import (
 	"context"
-	pb "core/core_grpc"
-	JettyNat "core/jetty_nat"
-	"core/logger"
-	"crypto/tls"
+	"errors"
 	"fmt"
-	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
-	"github.com/paularlott/cli/tui"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/metadata"
-	"google.golang.org/protobuf/proto"
+	"core/account"
+	pb "core/core_grpc"
+	"github.com/gdamore/tcell/v2"
 )
 
-type connections struct {
-	infos []*pb.InfoDTO
-	mu    sync.Mutex
+const (
+	overviewPage = iota
+	devicesPage
+	servicesPage
+	topologyPage
+	approvalsPage
+	activityPage
+	settingsPage
+)
+
+var pageNames = []string{"总览", "设备", "服务", "拓扑", "审批", "活动", "设置"}
+
+type terminal struct {
+	version                string
+	host                   *localCore
+	id                     localIdentity
+	prefs                  preferences
+	ctx                    context.Context
+	workers                sync.WaitGroup
+	updates                chan update
+	refresh                chan struct{}
+	client                 *control
+	snapshot               *snapshot
+	problem                string
+	approvalPipe           *approvalPipe
+	pending                map[string]*pb.ConnEvent
+	topology               *pb.LocalTopology
+	topologyNext           time.Time
+	topologyLoading        bool
+	topologyProblem        string
+	discovery              discoveryRound
+	discoveryNext          time.Time
+	discoveryLoading       bool
+	beaconHistory          map[string][]time.Duration
+	account                *account.Status
+	inventory              *inventory
+	recent                 []activityRow
+	rate                   rateSample
+	samples                []rateSample
+	jobs                   map[string]bool
+	page                   int
+	tabs                   [7]int
+	filters                [7]string
+	selected               string
+	index, offset, visible int
+	notice                 string
+	overlay                *overlay
+	pasting, quit          bool
 }
 
-func (c *connections) refreshConnection(peers []*pb.InfoDTO) {
-	c.mu.Lock()
-	c.infos = cloneInfos(peers)
-	c.mu.Unlock()
+type activityRow struct {
+	stamp       time.Time
+	level, text string
+}
+type actionDone struct {
+	group, title, approvalID string
+	result                   actionResult
+	err                      error
+}
+type topologyDone struct {
+	value *pb.LocalTopology
+	err   error
 }
 
-func (c *connections) infosNameToStrings() []string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	s := make([]string, 0, len(c.infos))
-	for _, v := range c.infos {
-		if v == nil {
-			continue
-		}
-		s = append(s, v.Name)
+func Run(ctx context.Context, dir, binary, version string) error {
+	s, err := tcell.NewScreen()
+	if err != nil {
+		return fmt.Errorf("无法打开交互终端: %w", err)
 	}
-
-	return s
+	return runScreen(ctx, s, dir, binary, version)
 }
 
-func (c *connections) snapshot() []*pb.InfoDTO {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return cloneInfos(c.infos)
-}
-
-func cloneInfos(infos []*pb.InfoDTO) []*pb.InfoDTO {
-	cloned := make([]*pb.InfoDTO, 0, len(infos))
-	for _, info := range infos {
-		if info == nil {
-			continue
-		}
-		cloned = append(cloned, proto.Clone(info).(*pb.InfoDTO))
+func runScreen(ctx context.Context, s tcell.Screen, dir, binary, version string) error {
+	if err := s.Init(); err != nil {
+		return fmt.Errorf("无法初始化交互终端: %w", err)
 	}
-	return cloned
-}
-
-// newStatusUpdater coalesces high-frequency speed events into at most one
-// panel redraw per interval, avoiding visible flicker on busy connections.
-func newStatusUpdater(ctx context.Context, panel *tui.Panel, gate *uiGate) (func(string), func()) {
-	updates := make(chan string, 1)
-	stop := make(chan struct{})
-	done := make(chan struct{})
-	var stopOnce sync.Once
-
-	go func() {
-		defer close(done)
-		ticker := time.NewTicker(250 * time.Millisecond)
-		defer ticker.Stop()
-		latest := ""
-		dirty := false
-		for {
-			select {
-			case value := <-updates:
-				latest = value
-				dirty = true
-			case <-ticker.C:
-				if dirty {
-					if gate != nil {
-						gate.do(ctx, func() {
-							panel.SetContent(latest)
-						})
-					} else {
-						panel.SetContent(latest)
-					}
-					dirty = false
-				}
-			case <-ctx.Done():
-				return
-			case <-stop:
-				return
-			}
-		}
+	ctx, cancel := context.WithCancel(ctx)
+	m := &terminal{version: version, host: &localCore{dir: dir, binary: binary}, ctx: ctx,
+		updates: make(chan update, 128), refresh: make(chan struct{}, 1), pending: make(map[string]*pb.ConnEvent),
+		jobs: make(map[string]bool), beaconHistory: make(map[string][]time.Duration), problem: "正在查找本机核心"}
+	defer func() {
+		m.workers.Wait()
+		shutdown, stop := context.WithTimeout(context.Background(), 5*time.Second)
+		defer stop()
+		_ = m.host.stop(shutdown)
 	}()
-
-	update := func(value string) {
-		select {
-		case updates <- value:
-		default:
-			select {
-			case <-updates:
-			default:
-			}
-			select {
-			case updates <- value:
-			default:
-			}
-		}
-	}
-	stopUpdate := func() {
-		stopOnce.Do(func() { close(stop) })
-		<-done
-	}
-	return update, stopUpdate
-}
-
-// newRefreshUpdater coalesces refresh requests so event bursts do not issue a
-// blocking RPC and full panel redraw for every individual event.
-func newRefreshUpdater(ctx context.Context, refresh func()) (func(), func()) {
-	requests := make(chan struct{}, 1)
-	stop := make(chan struct{})
-	done := make(chan struct{})
-	var stopOnce sync.Once
-
-	go func() {
-		defer close(done)
-		ticker := time.NewTicker(200 * time.Millisecond)
-		defer ticker.Stop()
-		dirty := false
-		for {
-			select {
-			case <-requests:
-				dirty = true
-			case <-ticker.C:
-				if dirty {
-					refresh()
-					dirty = false
-				}
-			case <-ctx.Done():
-				return
-			case <-stop:
-				return
-			}
-		}
-	}()
-
-	request := func() {
-		select {
-		case requests <- struct{}{}:
-		default:
-		}
-	}
-	stopUpdater := func() {
-		stopOnce.Do(func() { close(stop) })
-		<-done
-	}
-	return request, stopUpdater
-}
-
-func StartBash(ctx context.Context, wg *sync.WaitGroup, cancel context.CancelFunc) error {
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	runCtx, runCancel := context.WithCancel(ctx)
-	defer runCancel()
-	stop := func() {
-		runCancel()
-		if cancel != nil {
-			cancel()
-		}
-	}
-	appCfg, err := JettyNat.LoadConfig(JettyNat.ConfigPath)
+	defer s.Fini()
+	defer cancel()
+	var err error
+	m.prefs, err = loadPreferences(dir)
 	if err != nil {
-		logger.Sugar.Error("Failed to load config:", err)
-		return err
+		m.record("WARN", err.Error())
 	}
-	tlsConfig := &tls.Config{
-		InsecureSkipVerify: true, // 生产环境建议导出证书并正确验证
+	m.id, _ = readIdentity(dir)
+
+	events := make(chan tcell.Event, 32)
+	go s.ChannelEvents(events, ctx.Done())
+	s.EnablePaste()
+	m.workers.Go(func() { watchCore(ctx, dir, m.refresh, m.updates) })
+	if m.prefs.AutoStart && m.id.key != "" {
+		m.invoke("start", nil, false)
 	}
-	creds := credentials.NewTLS(tlsConfig)
-
-	dialCtx, dialCancel := context.WithTimeout(runCtx, 5*time.Second)
-	defer dialCancel()
-	conn, err := grpc.DialContext(dialCtx,
-		appCfg.Common.CoreGRPCAddr,
-		grpc.WithTransportCredentials(creds),
-		grpc.WithBlock(),
-	)
-	if err != nil {
-		return fmt.Errorf("Failed to connect to core service %q: %w", appCfg.Common.CoreGRPCAddr, err)
-	}
-	defer conn.Close()
-	client := pb.NewCoreEngineClient(conn)
-
-	ctxGrpc := metadata.AppendToOutgoingContext(
-		runCtx,
-		"x-gullix-key", appCfg.Key.PassKey, // 与服务器 CorePassKey 完全一致
-	)
-
-	err = startTui(runCtx, ctxGrpc, wg, stop, client)
-	if err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func startTui(ctx context.Context, grpcCtx context.Context, wg *sync.WaitGroup, cancel context.CancelFunc, client pb.CoreEngineClient) error {
-	var t *tui.TUI
-	var refreshPanel func()
-	var refeshStatusPanel func(s string)
-	var statusUpdate func(string)
-	var connection connections
-	var refreshMu sync.Mutex
-	var commandWG sync.WaitGroup
-
-	var listPanel *tui.Panel
-	var statusPanel *tui.Panel
-	var stopRefreshUpdater = func() {}
-	var stopStatusUpdater = func() {}
-	var sub *subscriber
-	var eventDone <-chan struct{}
-	gate := newUIGate()
-	uiCtx, uiCancel := context.WithCancel(ctx)
-	runCtx, runCancel := context.WithCancel(ctx)
-	var shutdownOnce sync.Once
-	shutdown := func() {
-		shutdownOnce.Do(func() {
-			uiCancel()
-			gate.stop()
-			if cancel != nil {
-				cancel()
-			}
-			stopStatusUpdater()
-			stopRefreshUpdater()
-			if sub != nil {
-				sub.Stop()
-				sub.Wait()
-			}
-			commandWG.Wait()
-			if eventDone != nil {
-				<-eventDone
-			}
-			runCancel()
-			// Exit only after every asynchronous writer has stopped. The TUI
-			// library can then restore the alternate screen without late redraws.
-			t.Exit()
-		})
-	}
-	defer uiCancel()
-	manager := &bashMrg{
-		ctx:    grpcCtx,
-		cancel: cancel,
-		client: client,
-	}
-	uiMessage := func(role tui.MessageRole, content string) {
-		gate.do(uiCtx, func() {
-			t.AddMessage(role, content)
-		})
-	}
-
-	t = tui.New(tui.Config{
-		StatusLeft:  "Gullix Console",
-		StatusRight: "Ctrl+C Quit",
-		OnInterrupt: func() {
-			shutdown()
-		},
-		OnSubmit: func(text string) {
-
-		},
-		Commands: []*tui.Command{
-			{
-				Name:        "connect",
-				Description: "Connect to a node, e.g. /connect 192.168.1.2:9000",
-				Handler: func(input string) {
-					err := manager.DirectConnect(input)
-					if err != nil {
-						uiMessage(tui.RoleSystem, fmt.Sprintf("Connection failed: %s", err))
-						return
-					}
-				},
-			},
-
-			{
-				Name:        "disconnect",
-				Description: "Disconnect a node, e.g. /disconnect <name>",
-				Handler: func(args string) {
-					err := manager.DisConnect(args)
-					if err != nil {
-						uiMessage(tui.RoleSystem, fmt.Sprintf("Disconnect failed: %s", err))
-						return
-					}
-					uiMessage(tui.RoleSystem, fmt.Sprintf("Disconnect requested: %s", args))
-				},
-			},
-
-			{
-				Name:        "link",
-				Description: "Connect two nodes, e.g. /link <source> <target>",
-				Handler: func(args string) {
-					s := strings.Fields(args)
-					if len(s) < 2 {
-						uiMessage(tui.RoleSystem, "Usage: /link <source> <target>")
-						return
-					}
-					commandWG.Add(1)
-					go func(from, target string) {
-						defer commandWG.Done()
-						err := manager.JettyConnect(from, target)
-						if err != nil {
-							uiMessage(tui.RoleSystem, fmt.Sprintf("Link failed: %s", err))
-							return
-						}
-						uiMessage(tui.RoleSystem, fmt.Sprintf("Link requested: %s -> %s", from, target))
-					}(s[0], s[1])
-				},
-			},
-
-			{
-				Name:        "remove",
-				Description: "Disconnect and remove a node, e.g. /remove <name>",
-				Handler: func(args string) {
-					err := manager.RemoveConnect(args)
-					if err != nil {
-						uiMessage(tui.RoleSystem, fmt.Sprintf("%s", err))
-						return
-					}
-					uiMessage(tui.RoleSystem, fmt.Sprintf("Removal requested: %s", args))
-					refreshPanel()
-				},
-			},
-
-			{
-				Name:        "peers",
-				Description: "List a node's peers, e.g. /peers <name>",
-				Handler: func(args string) {
-					s, err := manager.GetInfoConnections(args)
-					if err != nil {
-						uiMessage(tui.RoleSystem, fmt.Sprintf("Request failed: %v", err))
-						return
-					}
-
-					if len(s) == 0 {
-						uiMessage(tui.RoleSystem, "This node has no peers")
-						return
-					}
-					uiMessage(tui.RoleSystem, fmt.Sprintf("Peers (%d): %s", len(s), strings.Join(s, ", ")))
-				},
-			},
-
-			{
-				Name:        "forward",
-				Description: "Add a forward: /forward <tcp|udp> <IP> <label> <port|port>",
-				Args:        []string{"udp", "tcp"},
-				Handler: func(args string) {
-					a := strings.Fields(args)
-					if len(a) < 4 {
-						uiMessage(tui.RoleSystem, "Usage: /forward <tcp|udp> <IP> <label> <port|port>")
-						return
-					}
-					err := manager.SetNewForwardServer(a[1], a[0], a[2], strings.Split(a[3], "|"))
-					if err != nil {
-						uiMessage(tui.RoleSystem, fmt.Sprintf("%s", err))
-						return
-					}
-					uiMessage(tui.RoleSystem, "Forward added")
-				},
-			},
-
-			{
-				Name:        "tun",
-				Description: "Start a tunnel with a node, e.g. /tun <name>",
-				Handler: func(args string) {
-					err := manager.StartTun(args)
-					if err != nil {
-						uiMessage(tui.RoleSystem, fmt.Sprintf("Tunnel failed: %s", err))
-						return
-					}
-					uiMessage(tui.RoleSystem, fmt.Sprintf("Tunnel requested: %s", args))
-				},
-			},
-
-			{
-				Name:        "pubkey",
-				Description: "Find a peer by public key, e.g. /pubkey <public-key>",
-				Args:        []string{},
-				Handler: func(args string) {
-					err := manager.ToPubKeyConnect(args)
-					if err != nil {
-						uiMessage(tui.RoleSystem, fmt.Sprintf("Connection failed: %s", err))
-						return
-					}
-					uiMessage(tui.RoleSystem, "Public-key connection requested")
-				},
-			},
-
-			{
-				Name: "exit", Description: "Quit", Handler: func(_ string) {
-					shutdown()
-				},
-			},
-		},
-	})
-	listPanel = t.CreatePanel(tui.PanelConfig{
-		Name:       "conn-list",
-		Title:      "Connections",
-		Width:      -28,
-		MinWidth:   22,
-		Scrollable: true,
-	})
-	statusPanel = t.CreatePanel(tui.PanelConfig{
-		Name:       "status",
-		Title:      "Status",
-		Width:      -30,
-		MinWidth:   15,
-		Scrollable: false,
-	})
-
-	refreshPanel = func() {
-		refreshMu.Lock()
-		defer refreshMu.Unlock()
-		if p := listPanel; p != nil {
-			refreshCtx, refreshCancel := context.WithTimeout(grpcCtx, 5*time.Second)
-			defer refreshCancel()
-			peers, err := client.GetAllConnections(refreshCtx, nil)
-			if err != nil {
-				logger.Sugar.Warnf("GetAllConnections ERROR:%s", err)
-				uiMessage(tui.RoleSystem, fmt.Sprintf("Failed to refresh connections: %s", err))
-				return
-			}
-			if peers == nil {
-				logger.Sugar.Warn("GetAllConnections returned nil response")
-				uiMessage(tui.RoleSystem, "Failed to refresh connections: core returned an empty response")
-				return
-			}
-			connection.refreshConnection(peers.List)
-			gate.do(uiCtx, func() {
-				p.SetContent(formatConnectionList(connection.snapshot()))
-			})
-		}
-	}
-	refeshStatusPanel = func(s string) {
-		p := t.Panel("status")
-		if p == nil {
-			return
-		}
-		gate.do(uiCtx, func() {
-			p.SetContent(s)
-		})
-	}
-	// Panel attachment can draw before Run enters the alternate screen. Clear
-	// the viewport on every return, after shutdown and library restoration.
-	defer clearTerminalScreen(os.Stdout)
-	defer shutdown()
-	t.AddLeft(listPanel)
-	t.AddRight(statusPanel)
-	uiMessage(tui.RoleSystem, "Type / for commands · ↑↓ navigate · Tab complete · Enter run · Ctrl+C quit")
-	refreshConnections := refreshPanel
-	refreshPanel, stopRefreshUpdater = newRefreshUpdater(ctx, refreshConnections)
-	refreshPanel()
-	statusUpdate, stopStatusUpdater = newStatusUpdater(uiCtx, statusPanel, gate)
-	refeshStatusPanel = statusUpdate
-	statusUpdate(MashStatusPanel(coreStatus{
-		alive:      false,
-		connectNum: 0,
-		forwardNum: 0,
-		speed:      currentSpeed{Up: 0, Down: 0},
-	}))
-
-	sub = subscriberBroker(manager.client, grpcCtx, wg)
-	eventDone = StartEventForwarder(uiCtx, wg, t, sub, refreshPanel, refeshStatusPanel, gate)
-	if ctx.Err() != nil {
-		shutdown()
-		return ctx.Err()
-	}
-	watchDone := make(chan struct{})
-	watchStop := make(chan struct{})
-	go func() {
-		defer close(watchDone)
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	for !m.quit {
+		m.draw(s)
 		select {
 		case <-ctx.Done():
-			shutdown()
-		case <-watchStop:
+			return nil
+		case event, ok := <-events:
+			if !ok {
+				return nil
+			}
+			switch e := event.(type) {
+			case *tcell.EventKey:
+				m.handleKey(e)
+			case *tcell.EventPaste:
+				m.pasting = e.Start()
+			case *tcell.EventResize:
+				s.Sync()
+			case *tcell.EventError:
+				return errors.New(e.Error())
+			}
+		case change := <-m.updates:
+			m.receive(change)
+			// Drain this frame's backlog once so bursts of log and speed events draw together.
+			for i := 0; i < 64 && len(m.updates) > 0; i++ {
+				m.receive(<-m.updates)
+			}
+		case now := <-tick.C:
+			m.tick(now)
 		}
-	}()
-	err := t.Run(runCtx)
-	close(watchStop)
-	<-watchDone
-	shutdown()
-	if sub != nil {
-		sub.Wait()
-	}
-	if err != nil {
-		logger.Sugar.Errorf("Failed to start console: %s", err)
-		return err
 	}
 	return nil
 }
 
-func MashStatusPanel(s coreStatus) string {
-	marker := "○"
-	if s.alive {
-		marker = "●"
+func (m *terminal) tick(now time.Time) {
+	for id, req := range m.pending {
+		if expired(now, req) {
+			delete(m.pending, id)
+		}
 	}
-	return fmt.Sprintf(
-		"Core Status\n"+
-			"%s State: %s\n\n"+
-			"Connections  %v\n"+
-			"Port Forwards  %v\n"+
-			"\nLive Traffic\n"+
-			"↑ Upload  %s\n"+
-			"↓ Download  %s\n",
-		marker,
-		formatStatusValue(s.alive),
-		s.connectNum,
-		s.forwardNum,
-		FormatBytesPerSec(s.speed.Up),
-		FormatBytesPerSec(s.speed.Down),
-	)
+	if m.client == nil {
+		return
+	}
+	if len(m.samples) == 40 {
+		m.samples = m.samples[1:]
+	}
+	m.samples = append(m.samples, m.rate)
+	if m.page == topologyPage && !now.Before(m.topologyNext) {
+		m.queryTopology()
+	}
+	m.probeDiscovery(now)
 }
 
-// FormatBytesPerSec formats bytes per second as a human-readable string.
-func FormatBytesPerSec(bps uint64) string {
-	const (
-		KB = 1024.0
-		MB = KB * 1024
-		GB = MB * 1024
-	)
-	b := float64(bps)
-	switch {
-	case b >= GB:
-		return fmt.Sprintf("%6.2f GB/s", b/GB)
-	case b >= MB:
-		return fmt.Sprintf("%6.2f MB/s", b/MB)
-	case b >= KB:
-		return fmt.Sprintf("%6.2f KB/s", b/KB)
-	default:
-		return fmt.Sprintf("%6.0f B/s", b)
+func expired(now time.Time, req *pb.ConnEvent) bool {
+	return req == nil || req.GetExpiresAtUnixMs() <= now.UnixMilli()
+}
+
+func (m *terminal) receive(change update) {
+	if link, ok := change.value.(connectionState); ok {
+		previous := m.client
+		m.client, m.problem = change.client, link.problem
+		if previous != m.client {
+			m.approvalPipe, m.topology, m.discovery = nil, nil, discoveryRound{}
+			clear(m.pending)
+			m.rate, m.samples = rateSample{}, nil
+			m.topologyLoading, m.discoveryLoading = false, false
+			m.topologyProblem, m.topologyNext, m.discoveryNext = "", time.Time{}, time.Time{}
+			m.inventory = nil
+			if m.client != nil {
+				m.snapshot = nil
+				m.id, _ = readIdentity(m.host.dir)
+				m.record("CORE", "已连接本机控制接口")
+				if m.page == topologyPage {
+					m.queryTopology()
+				}
+			} else {
+				m.record("CORE", "本机核心已断开")
+			}
+		}
+		return
 	}
+	if done, ok := change.value.(actionDone); ok {
+		delete(m.jobs, done.group)
+		if change.client != nil && change.client != m.client {
+			return
+		}
+		if done.err != nil {
+			m.inform("ERROR", done.title+" · "+rpcError(done.err))
+			return
+		}
+		if done.approvalID != "" {
+			delete(m.pending, done.approvalID)
+		}
+		if done.result.account != nil {
+			m.account = done.result.account
+			m.id, _ = readIdentity(m.host.dir)
+		}
+		if done.result.remote != nil {
+			m.inventory = done.result.remote
+			m.navigate(servicesPage)
+			m.tabs[servicesPage] = 2
+			m.filters[servicesPage] = ""
+		}
+		if len(done.result.detail) != 0 {
+			if m.overlay == nil {
+				m.showText(done.title, done.result.detail)
+			} else {
+				m.record("INFO", strings.Join(done.result.detail, " · "))
+			}
+		}
+		m.inform("OK", done.title+" · "+done.result.message)
+		if done.result.refresh {
+			m.requestRefresh()
+		}
+		return
+	}
+	if change.client != m.client {
+		return
+	}
+	switch v := change.value.(type) {
+	case *snapshot:
+		m.snapshot = v
+	case rateSample:
+		m.rate = v
+	case activityMessage:
+		m.record(v.level, v.text)
+	case approvalState:
+		if v.event == nil {
+			m.approvalPipe = v.pipe
+			clear(m.pending)
+			return
+		}
+		if v.pipe != m.approvalPipe {
+			return
+		}
+		if v.event.GetClosed() {
+			delete(m.pending, v.event.GetCorrId())
+			return
+		}
+		if key := v.event.GetMeta()["pub_key"]; validKey(key) && !expired(time.Now(), v.event) {
+			m.pending[v.event.GetCorrId()] = v.event
+			m.inform("AUTH", "收到接入请求 · "+peerName(v.event.GetMeta()["name"], key)+" · 按 5 审批")
+		}
+	case topologyDone:
+		m.topologyLoading, m.topologyProblem = false, rpcError(v.err)
+		if v.err == nil {
+			m.topology = v.value
+		} else if m.topology != nil {
+			m.topologyProblem += " · 显示上次结果"
+		}
+	case discoveryRound:
+		m.discoveryLoading, m.discovery = false, v
+		for _, probe := range v.results {
+			m.beaconHistory[probe.PublicKey] = observe(m.beaconHistory[probe.PublicKey], probe.latency)
+		}
+		for key := range m.beaconHistory {
+			if !slices.ContainsFunc(v.pool, func(l account.Lighthouse) bool { return l.PublicKey == key }) {
+				delete(m.beaconHistory, key)
+			}
+		}
+	}
+}
+
+func (m *terminal) probeDiscovery(now time.Time) {
+	if now.Before(m.discoveryNext) || m.discoveryLoading || m.snapshot == nil || m.snapshot.config == nil || m.id.serve {
+		return
+	}
+	if !m.prefs.automaticDiscovery(m.host.dir) || (m.prefs.Discovery == nil && !m.host.owned()) {
+		return
+	}
+	m.discoveryLoading, m.discoveryNext = true, now.Add(discoveryInterval)
+	c, cfg, previous := m.client, m.snapshot.config, m.discovery
+	m.workers.Go(func() { post(c.ctx, m.updates, c, checkDiscovery(c.ctx, c, cfg, previous)) })
+}
+
+func (m *terminal) queryTopology() {
+	if m.client == nil || m.topologyLoading {
+		return
+	}
+	m.topologyLoading, m.topologyNext = true, time.Now().Add(10*time.Second)
+	c := m.client
+	m.workers.Go(func() {
+		ctx, cancel := context.WithTimeout(c.ctx, 6*time.Second)
+		defer cancel()
+		v, err := c.GetLocalTopology(ctx, &pb.NullRequest{})
+		post(c.ctx, m.updates, c, topologyDone{v, err})
+	})
+}
+
+func (m *terminal) record(level, text string) {
+	if len(m.recent) == 200 {
+		copy(m.recent, m.recent[1:])
+		m.recent = m.recent[:199]
+	}
+	m.recent = append(m.recent, activityRow{time.Now(), level, text})
+}
+
+func (m *terminal) inform(level, text string) { m.notice = text; m.record(level, text) }
+func (m *terminal) requestRefresh() {
+	m.id, _ = readIdentity(m.host.dir)
+	select {
+	case m.refresh <- struct{}{}:
+	default:
+	}
+	if m.page == topologyPage {
+		m.queryTopology()
+	}
+}
+
+func (m *terminal) launch(c *control, group, title, approvalID string, work func(context.Context) (actionResult, error)) {
+	if m.jobs[group] {
+		m.notice = "正在处理此操作"
+		return
+	}
+	m.jobs[group], m.notice = true, title+" · 处理中…"
+	m.workers.Go(func() {
+		ctx := m.ctx
+		if c != nil {
+			ctx = c.ctx
+		}
+		r, err := work(ctx)
+		post(m.ctx, m.updates, c, actionDone{group, title, approvalID, r, err})
+	})
+}
+
+func (m *terminal) invoke(name string, values []string, complete bool) {
+	cmd := lookupCommand(name)
+	if cmd == nil {
+		m.notice = "未知命令 · " + name
+		return
+	}
+	if !complete && len(cmd.fields) > 0 {
+		m.form(cmd, values)
+		return
+	}
+	if cmd.confirm {
+		m.confirm(cmd.title, values, func() { m.runCommand(cmd, values) })
+		return
+	}
+	m.runCommand(cmd, values)
+}
+
+func (m *terminal) runCommand(cmd *command, args []string) {
+	next, changed, err := applyPreference(m.prefs, cmd.name, args)
+	if changed {
+		if err == nil {
+			err = next.save(m.host.dir)
+		}
+		if err != nil {
+			m.inform("ERROR", rpcError(err))
+			return
+		}
+		m.prefs = next
+		if cmd.name == "discovery" {
+			m.discoveryNext = time.Time{}
+		}
+		m.inform("OK", cmd.title+" · 已保存")
+		return
+	}
+	c, group := m.client, cmd.name
+	switch cmd.name {
+	case "map":
+		m.navigate(topologyPage)
+		return
+	case "connections":
+		m.navigate(devicesPage)
+		return
+	case "help":
+		m.help()
+		return
+	case "exit":
+		m.quit = true
+		return
+	case "start", "stop", "restart":
+		c, group = nil, "lifecycle"
+	case "init", "activate", "account":
+		c, group = nil, "identity"
+	case "rename", "tun-mode", "trust", "untrust", "lighthouse":
+		group = "config"
+	}
+	m.launch(c, group, cmd.title, "", func(ctx context.Context) (actionResult, error) { return execute(ctx, m.host, c, cmd.name, args) })
+}
+
+func (m *terminal) approve(id, choice string) {
+	req := m.pending[id]
+	if expired(time.Now(), req) || m.client == nil || m.approvalPipe == nil {
+		m.notice = "这条接入请求已关闭或已过期"
+		return
+	}
+	key, label := req.GetMeta()["pub_key"], req.GetMeta()["name"]
+	c, pipe := m.client, m.approvalPipe
+	m.launch(c, "approval:"+id, choice, id, func(ctx context.Context) (actionResult, error) {
+		ctx, cancel := context.WithDeadline(ctx, time.UnixMilli(req.GetExpiresAtUnixMs()))
+		defer cancel()
+		result := actionResult{message: "已提交", refresh: true}
+		if ctx.Err() != nil {
+			return result, errors.New("这条接入请求已过期")
+		}
+		if choice == "屏蔽五分钟" || choice == "永久拉黑" {
+			call, stop := context.WithTimeout(ctx, rpcTimeout)
+			defer stop()
+			_, err := checked(c.SetPeerBlock(call, &pb.SetPeerBlockRequest{PublicKey: key, Label: label, Temporary: choice == "屏蔽五分钟"}))
+			return result, err
+		}
+		return result, pipe.decide(ctx, &pb.Decision{CorrId: id, Allow: choice != "拒绝", Write: choice == "信任并接受"})
+	})
+}
+
+func (m *terminal) navigate(page int) {
+	if page != m.page {
+		m.index, m.offset, m.selected = 0, 0, ""
+	}
+	m.page = page
+	if page == topologyPage && time.Now().After(m.topologyNext) {
+		m.queryTopology()
+	}
+}
+
+func (m *terminal) handleKey(key *tcell.EventKey) {
+	if key.Key() == tcell.KeyCtrlC && !m.pasting {
+		m.quit = true
+		return
+	}
+	if m.overlay != nil {
+		m.handleOverlay(key)
+		return
+	}
+	if m.pasting {
+		return
+	}
+	switch key.Key() {
+	case tcell.KeyF1:
+		m.help()
+	case tcell.KeyEsc:
+		m.setFilter("")
+	case tcell.KeyTab, tcell.KeyBacktab:
+		if n := len(tabs(m.page)); n > 1 {
+			diff := 1
+			if key.Key() == tcell.KeyBacktab {
+				diff = -1
+			}
+			m.tabs[m.page] = (m.tabs[m.page] + diff + n) % n
+			m.index, m.offset, m.selected = 0, 0, ""
+		}
+	case tcell.KeyUp:
+		m.move(-1)
+	case tcell.KeyDown:
+		m.move(1)
+	case tcell.KeyPgUp:
+		m.move(-m.visible)
+	case tcell.KeyPgDn:
+		m.move(m.visible)
+	case tcell.KeyHome:
+		m.move(-m.index)
+	case tcell.KeyEnd:
+		m.move(len(m.rows()))
+	case tcell.KeyEnter:
+		if rows := m.rows(); m.index < len(rows) {
+			m.choose(rows[m.index])
+		}
+	case tcell.KeyCtrlR:
+		m.requestRefresh()
+	case tcell.KeyRune:
+		switch r := key.Rune(); {
+		case r >= '1' && r <= '7':
+			m.navigate(int(r - '1'))
+		case r == '?':
+			m.help()
+		case r == ':' || r == '/':
+			m.commandPalette()
+		case r == 'q':
+			m.quit = true
+		case r == 'r':
+			m.requestRefresh()
+		case r == 'j':
+			m.move(1)
+		case r == 'k':
+			m.move(-1)
+		case r == 'f':
+			m.filterBox()
+		case r == 'a':
+			m.primary()
+		}
+	}
+}
+
+func (m *terminal) primary() {
+	switch m.page {
+	case devicesPage:
+		name := []string{"connect", "connect", "trust", "block", "lighthouse"}[m.tabs[devicesPage]]
+		m.invoke(name, nil, false)
+	case servicesPage:
+		name := "forward"
+		if m.tabs[servicesPage] == 2 {
+			name = "remote"
+		}
+		m.invoke(name, nil, false)
+	case overviewPage, settingsPage:
+		if m.id.key == "" {
+			m.invoke("init", nil, false)
+		} else if m.client == nil {
+			m.invoke("start", nil, true)
+		} else {
+			m.navigate(settingsPage)
+		}
+	case topologyPage:
+		m.queryTopology()
+	case activityPage:
+		m.filterBox()
+	}
+}
+
+func (m *terminal) move(delta int) {
+	if m.page == overviewPage {
+		m.offset = max(0, m.offset+delta)
+		return
+	}
+	rows := m.rows()
+	if len(rows) == 0 {
+		return
+	}
+	m.index = min(max(m.index+delta, 0), len(rows)-1)
+	m.selected = rows[m.index].id
+}
+
+func (m *terminal) setFilter(text string) {
+	m.filters[m.page], m.index, m.offset, m.selected = text, 0, 0, ""
+}
+
+func splitCommand(line string) ([]string, error) {
+	var values []string
+	var word strings.Builder
+	var quote rune
+	started := false
+	for _, r := range line {
+		switch {
+		case quote != 0:
+			if r == quote {
+				quote = 0
+			} else {
+				word.WriteRune(r)
+			}
+		case r == '"' || r == '\'':
+			quote, started = r, true
+		case unicode.IsSpace(r):
+			if started {
+				values = append(values, word.String())
+				word.Reset()
+				started = false
+			}
+		default:
+			word.WriteRune(r)
+			started = true
+		}
+	}
+	if quote != 0 {
+		return nil, errors.New("引号尚未闭合")
+	}
+	if started {
+		values = append(values, word.String())
+	}
+	return values, nil
+}
+
+func (m *terminal) parseCommand(line string) error {
+	words, err := splitCommand(strings.TrimLeft(strings.TrimSpace(line), "/:"))
+	if err != nil {
+		return err
+	}
+	if len(words) == 0 {
+		return errors.New("输入命令或用 ↑↓ 选择")
+	}
+	cmd := lookupCommand(words[0])
+	if cmd == nil {
+		return errors.New("找不到该命令")
+	}
+	args := words[1:]
+	if len(args) == 0 {
+		m.invoke(cmd.name, nil, false)
+		return nil
+	}
+	if cmd.name == "activate" {
+		return errors.New("请通过隐藏输入框填写激活 Key")
+	}
+	if len(args) > len(cmd.fields) {
+		return errors.New("参数太多，可用引号输入空格")
+	}
+	for i, f := range cmd.fields {
+		if !f.optional && arg(args, i) == "" {
+			return fmt.Errorf("缺少参数 · %s", f.label)
+		}
+	}
+	for len(args) < len(cmd.fields) {
+		args = append(args, "")
+	}
+	m.invoke(cmd.name, args, true)
+	return nil
 }
