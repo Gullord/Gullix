@@ -20,22 +20,26 @@ type overlay struct {
 	accept                func()
 }
 
-func (m *terminal) commandPalette() { m.overlay = &overlay{kind: "command", title: "命令面板"} }
+func (m *terminal) commandPalette() {
+	m.overlay = &overlay{kind: "command", title: m.prefs.Language.text("命令面板", "Command palette")}
+}
 func (m *terminal) filterBox() {
 	text := m.filters[m.page]
-	m.overlay = &overlay{kind: "filter", title: "筛选 · " + pageNames[m.page], text: text, cursor: len([]rune(text))}
+	m.overlay = &overlay{kind: "filter", title: m.prefs.Language.text("筛选 · ", "Filter · ") + pageNames[m.page].render(m.prefs.Language), text: text, cursor: len([]rune(text))}
 }
 func (m *terminal) help() {
-	m.showText("Gullix 快捷键", []string{
-		"1–7  切换总览、设备、服务、拓扑、审批、活动与设置",
-		"↑↓ / j k  移动     PgUp / PgDn  翻页     Enter  查看或操作",
-		"Tab / Shift+Tab  切换设备和服务的子页",
-		"a  新建或连接     f  筛选     r / Ctrl+R  刷新",
-		": 或 /  打开命令面板     F1 / ?  帮助     q / Ctrl+C  退出",
-		"表单可用 Tab 切换项目、Ctrl+U 清空、Esc 取消。",
-		"命令可直接执行，例如 :connect [::1]:5502、:map。",
-		"包含空格的参数可用引号包裹。账号激活使用隐藏表单。",
-		"使用 --data-dir DIR 可附加到其他本机 Gullix 身份。",
+	l := m.prefs.Language
+	m.showText(l.text("Gullix 快捷键", "Gullix keyboard shortcuts"), []string{
+		l.text("1–7  切换总览、设备、服务、拓扑、审批、活动与设置", "1–7  Switch between Overview, Devices, Services, Topology, Approvals, Activity and Settings"),
+		l.text("↑↓ / j k  移动     PgUp / PgDn  翻页     Enter  查看或操作", "↑↓ / j k  Move     PgUp / PgDn  Page     Enter  View or act"),
+		l.text("Tab / Shift+Tab  切换设备和服务的子页", "Tab / Shift+Tab  Switch between device or service tabs"),
+		l.text("a  新建或连接     f  筛选     r / Ctrl+R  刷新", "a  Add or connect     f  Filter     r / Ctrl+R  Refresh"),
+		l.text(": 或 /  打开命令面板     F1 / ?  帮助     q / Ctrl+C  退出", ": or /  Open commands     F1 / ?  Help     q / Ctrl+C  Quit"),
+		l.text("表单可用 Tab 切换项目、Ctrl+U 清空、Esc 取消。", "In forms, use Tab to move, Ctrl+U to clear and Esc to cancel."),
+		l.text("命令可直接执行，例如 :connect [::1]:5502、:map。", "Run commands directly, such as :connect [::1]:5502 or :map."),
+		l.text("包含空格的参数可用引号包裹。账号激活使用隐藏表单。", "Quote arguments containing spaces. Use the hidden form for account activation."),
+		l.text("使用 --data-dir DIR 可附加到其他本机 Gullix 身份。", "Use --data-dir DIR to select a different local Gullix identity."),
+		l.text("按 7 打开设置并选择界面语言，也可以运行 :language en 或 :language zh-CN。", "Open Settings with 7 and choose Interface language, or run :language en or :language zh-CN."),
 	})
 }
 func (m *terminal) showText(title string, lines []string) {
@@ -48,15 +52,15 @@ func (m *terminal) choose(r row) {
 	}
 	items := slices.Clone(r.choices)
 	if len(r.detail) > 0 {
-		items = append(items, choice{"查看详情", func() { m.showText(r.name, r.detail) }})
+		items = append(items, choice{m.prefs.Language.text("查看详情", "View details"), func() { m.showText(r.name, r.detail) }})
 	}
 	m.overlay = &overlay{kind: "menu", title: r.name, choices: items}
 }
 func (m *terminal) confirm(title string, values []string, run func()) {
-	m.overlay = &overlay{kind: "confirm", title: title, lines: append([]string{"确认执行以下操作？"}, values...), accept: run}
+	m.overlay = &overlay{kind: "confirm", title: title, lines: append([]string{m.prefs.Language.text("确认执行以下操作？", "Confirm this operation?")}, values...), accept: run}
 }
 func (m *terminal) form(cmd *command, values []string) {
-	o := &overlay{kind: "form", title: cmd.title, cmd: cmd, values: make([]string, len(cmd.fields))}
+	o := &overlay{kind: "form", title: cmd.title.render(m.prefs.Language), cmd: cmd, values: make([]string, len(cmd.fields))}
 	for i, f := range cmd.fields {
 		o.values[i] = f.initial
 	}
@@ -65,7 +69,7 @@ func (m *terminal) form(cmd *command, values []string) {
 	o.cursor = len([]rune(o.values[o.index]))
 	m.overlay = o
 }
-func (o *overlay) matches() []command {
+func (o *overlay) matches(l language) []command {
 	parts := strings.Fields(strings.TrimLeft(strings.TrimSpace(o.text), "/:"))
 	if len(parts) == 0 {
 		return commands
@@ -73,9 +77,10 @@ func (o *overlay) matches() []command {
 	if len(parts) > 1 {
 		return nil
 	}
+	query := strings.ToLower(parts[0])
 	var out []command
 	for _, c := range commands {
-		if strings.Contains(c.name, parts[0]) || strings.Contains(c.title, parts[0]) {
+		if strings.Contains(c.name, query) || strings.Contains(strings.ToLower(c.title.render(l)), query) {
 			out = append(out, c)
 		}
 	}
@@ -150,7 +155,7 @@ func (m *terminal) handleForm(o *overlay, key *tcell.EventKey) {
 			return
 		case tcell.KeyEnter:
 			if !o.cmd.fields[o.index].optional && strings.TrimSpace(o.values[o.index]) == "" {
-				o.problem = "请填写此项"
+				o.problem = m.prefs.Language.text("请填写此项", "This field is required")
 				return
 			}
 			if o.index < len(o.values)-1 {
@@ -161,7 +166,7 @@ func (m *terminal) handleForm(o *overlay, key *tcell.EventKey) {
 				o.values[i] = strings.TrimSpace(o.values[i])
 				if !f.optional && o.values[i] == "" {
 					step(i)
-					o.problem = "请填写此项"
+					o.problem = m.prefs.Language.text("请填写此项", "This field is required")
 					return
 				}
 			}
@@ -176,7 +181,7 @@ func (m *terminal) handleForm(o *overlay, key *tcell.EventKey) {
 
 func (m *terminal) handleCommand(o *overlay, key *tcell.EventKey) {
 	if !m.pasting {
-		matches := o.matches()
+		matches := o.matches(m.prefs.Language)
 		switch key.Key() {
 		case tcell.KeyUp:
 			o.index = max(0, o.index-1)
@@ -198,7 +203,7 @@ func (m *terminal) handleCommand(o *overlay, key *tcell.EventKey) {
 				return
 			}
 			if err := m.parseCommand(o.text); err != nil {
-				o.problem = err.Error()
+				o.problem = rpcMessage(err).render(m.prefs.Language)
 				m.overlay = o
 			}
 			return
@@ -256,7 +261,7 @@ func maskCommand(text string) string {
 	return text
 }
 
-func (o *overlay) draw(c canvas) {
+func (o *overlay) draw(c canvas, l language) {
 	w := min(c.w-4, 86)
 	h := min(c.h-6, 20)
 	if o.kind == "filter" || o.kind == "confirm" || o.kind == "form" {
@@ -270,24 +275,24 @@ func (o *overlay) draw(c canvas) {
 	if o.problem != "" {
 		c.text(x+2, y+h-3, w-4, c.p.warning, o.problem)
 	}
-	footer := "Enter  确认    Esc  返回"
+	footer := l.text("Enter  确认    Esc  返回", "Enter Confirm    Esc Back")
 	switch o.kind {
 	case "form":
 		f := o.cmd.fields[o.index]
-		c.text(x+2, y+3, w-4, c.p.popup, fmt.Sprintf("%d/%d  %s", o.index+1, len(o.cmd.fields), f.label))
+		c.paragraphs(rect{x + 2, y + 3, w - 4, 2}, []string{fmt.Sprintf("%d/%d  %s", o.index+1, len(o.cmd.fields), f.label.render(l))}, c.p.popup, 0)
 		text := o.values[o.index]
 		if f.secret {
 			text = strings.Repeat("•", len([]rune(text)))
 		}
 		c.input(x+2, y+5, w-4, text, o.cursor)
-		footer = "Enter  下一项或执行   Tab  切换   Ctrl+U 清空   Esc  返回"
+		footer = l.text("Enter  下一项或执行   Tab  切换   Ctrl+U 清空   Esc  返回", "Enter Next or run   Tab Switch   Ctrl+U Clear   Esc Back")
 	case "filter":
 		c.input(x+2, y+4, w-4, o.text, o.cursor)
 	case "command":
 		c.input(x+2, y+3, w-4, maskCommand(o.text), o.cursor)
-		matches := o.matches()
-		o.drawChoices(c, rect{x + 2, y + 5, w - 4, h - 8}, len(matches), func(i int) string { return fmt.Sprintf("%-17s %s", matches[i].name, matches[i].title) })
-		footer = "↑↓  选择   Tab  补全   Enter  打开或执行   Esc  返回"
+		matches := o.matches(l)
+		o.drawChoices(c, rect{x + 2, y + 5, w - 4, h - 8}, len(matches), func(i int) string { return fmt.Sprintf("%-17s %s", matches[i].name, matches[i].title.render(l)) })
+		footer = l.text("↑↓  选择   Tab  补全   Enter  打开或执行   Esc  返回", "↑↓ Select   Tab Complete   Enter Open or run   Esc Back")
 	case "menu":
 		o.drawChoices(c, rect{x + 2, y + 3, w - 4, h - 5}, len(o.choices), func(i int) string { return o.choices[i].label })
 	case "confirm":
@@ -298,7 +303,7 @@ func (o *overlay) draw(c canvas) {
 			o.offset = 0
 		}
 		o.offset = min(o.offset, max(0, count-(h-5)))
-		footer = "↑↓ / PgUp PgDn  滚动   Enter / Esc  返回"
+		footer = l.text("↑↓ / PgUp PgDn  滚动   Enter / Esc  返回", "↑↓ / PgUp PgDn Scroll   Enter / Esc Back")
 	}
 	c.text(x+2, y+h-2, w-4, c.p.muted, footer)
 }

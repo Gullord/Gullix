@@ -27,18 +27,20 @@ func simulatedTerminal(t *testing.T, w, h int) (tcell.SimulationScreen, *termina
 	t.Cleanup(s.Fini)
 	s.SetSize(w, h)
 	m := &terminal{host: &localCore{dir: t.TempDir()}, version: "0.7.3", pending: make(map[string]*pb.ConnEvent), jobs: make(map[string]bool)}
-	m.prefs, _ = loadPreferences(m.host.dir)
+	m.prefs, _ = loadPreferences(m.host.dir, chinese)
 	return s, m
 }
 
 func screenText(s tcell.SimulationScreen) string {
 	var b strings.Builder
-	cells, w, _ := s.GetContents()
-	for i, c := range cells {
-		if i%w == 0 {
-			b.WriteByte('\n')
+	w, h := s.Size()
+	for y := 0; y < h; y++ {
+		b.WriteByte('\n')
+		for x := 0; x < w; {
+			text, _, width := s.Get(x, y)
+			b.WriteString(text)
+			x += max(1, width)
 		}
-		b.WriteString(string(c.Runes))
 	}
 	return b.String()
 }
@@ -82,6 +84,174 @@ func TestWorkbenchNavigationAndSecretInput(t *testing.T) {
 	}
 }
 
+func TestLanguageSwitchBeforeIdentity(t *testing.T) {
+	s, m := simulatedTerminal(t, 46, 26)
+	m.record("INFO", tr("已连接本机控制接口", "Connected to the local control interface"))
+	press(m, tcell.KeyRune, '7')
+	m.draw(s)
+	if !strings.Contains(screenText(s), "界面语言") {
+		t.Fatal("Chinese settings did not show the language row")
+	}
+	press(m, tcell.KeyEnter, 0)
+	m.draw(s)
+	if screen := screenText(s); !strings.Contains(screen, "简体中文") || !strings.Contains(screen, "English") {
+		t.Fatalf("language menu did not show both choices:\n%s", screen)
+	}
+	press(m, tcell.KeyDown, 0)
+	press(m, tcell.KeyEnter, 0)
+	m.draw(s)
+	if screen := screenText(s); !strings.Contains(screen, "[7 Settings]") || !strings.Contains(screen, "Interface language · Saved") {
+		t.Fatalf("English did not appear immediately:\n%s", screen)
+	}
+	prefs, err := loadPreferences(m.host.dir, chinese)
+	if err != nil || prefs.Language != english {
+		t.Fatalf("reopening preferences loaded %q, %v", prefs.Language, err)
+	}
+	if _, err := os.Stat(filepath.Join(m.host.dir, "config", "core.ini")); !os.IsNotExist(err) {
+		t.Fatalf("switching language unexpectedly touched the identity: %v", err)
+	}
+	press(m, tcell.KeyRune, '6')
+	if rows := m.rows(); len(rows) < 2 || rows[1].info != "Connected to the local control interface" {
+		t.Fatalf("activity from before the language change: %+v", rows)
+	}
+	press(m, tcell.KeyF1, 0)
+	m.draw(s)
+	if !strings.Contains(screenText(s), "Gullix keyboard shortcuts") {
+		t.Fatal("help did not switch to English")
+	}
+	press(m, tcell.KeyEsc, 0)
+	press(m, tcell.KeyRune, ':')
+	for _, r := range "Language" {
+		press(m, tcell.KeyRune, r)
+	}
+	m.draw(s)
+	if !strings.Contains(screenText(s), "Interface language") {
+		t.Fatal("English command search did not find the language action")
+	}
+	press(m, tcell.KeyEsc, 0)
+	if err := m.parseCommand(":language de"); err != nil {
+		t.Fatal(err)
+	}
+	if m.prefs.Language != english || m.notice.render(english) != "Enter zh-CN or en" {
+		t.Fatalf("unsupported language was accepted: %q, %s", m.prefs.Language, m.notice.render(english))
+	}
+	if err := m.parseCommand(":language zh-CN"); err != nil {
+		t.Fatal(err)
+	}
+	prefs, err = loadPreferences(m.host.dir, english)
+	if err != nil || prefs.Language != chinese || m.prefs.Language != chinese {
+		t.Fatalf("Chinese preference did not override the installer default: %q, %v", prefs.Language, err)
+	}
+}
+
+func TestLanguagePreferenceFallback(t *testing.T) {
+	for _, tc := range []struct {
+		name, config   string
+		fallback, want language
+	}{
+		{"new portable profile", "", "", chinese},
+		{"English installer default", "", english, english},
+		{"legacy preferences", "{\"layout\":\"stack\"}", chinese, chinese},
+		{"unsupported saved language", "{\"language\":\"de\"}", chinese, chinese},
+		{"saved choice takes precedence", "{\"language\":\"en\"}", chinese, english},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if tc.config != "" {
+				config := filepath.Join(dir, "config")
+				if err := os.Mkdir(config, 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(config, "tui.json"), []byte(tc.config), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			prefs, err := loadPreferences(dir, tc.fallback)
+			if err != nil || prefs.Language != tc.want {
+				t.Fatalf("loaded language %q, want %q: %v", prefs.Language, tc.want, err)
+			}
+			if tc.name == "legacy preferences" && prefs.Layout != "stack" {
+				t.Fatalf("legacy layout was lost: %q", prefs.Layout)
+			}
+		})
+	}
+}
+
+type approvalRecorder struct {
+	pb.CoreEngineClient
+	blocks chan *pb.SetPeerBlockRequest
+}
+
+func (r approvalRecorder) SetPeerBlock(_ context.Context, req *pb.SetPeerBlockRequest, _ ...grpc.CallOption) (*pb.BaseResponse, error) {
+	r.blocks <- req
+	return &pb.BaseResponse{Success: true}, nil
+}
+
+func TestEnglishApprovalChoicesPreserveDecisions(t *testing.T) {
+	for _, tc := range []struct {
+		label          string
+		confirm        bool
+		allow, trust   bool
+		block, timeout bool
+	}{
+		{label: "Accept once", allow: true},
+		{label: "Trust and accept", confirm: true, allow: true, trust: true},
+		{label: "Deny"},
+		{label: "Block for five minutes", block: true, timeout: true},
+		{label: "Block permanently", confirm: true, block: true},
+	} {
+		t.Run(tc.label, func(t *testing.T) {
+			_, m := simulatedTerminal(t, 100, 26)
+			if err := m.parseCommand(":language en"); err != nil || m.prefs.Language != english {
+				t.Fatalf("switch to English: %v, language %q", err, m.prefs.Language)
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 4*time.Second)
+			t.Cleanup(func() { cancel(); m.workers.Wait() })
+			stub := approvalRecorder{blocks: make(chan *pb.SetPeerBlockRequest, 1)}
+			m.ctx, m.updates = ctx, make(chan update, 1)
+			m.client = &control{CoreEngineClient: stub, ctx: ctx}
+			m.approvalPipe = &approvalPipe{ctx: ctx, requests: make(chan approvalRequest, 1)}
+			const id, name = "request-1", "Example device"
+			key := strings.Repeat("a", 64)
+			m.pending[id] = &pb.ConnEvent{CorrId: id, ExpiresAtUnixMs: time.Now().Add(time.Minute).UnixMilli(), Meta: map[string]string{"pub_key": key, "name": name}}
+			choices := m.approvalRows()[0].choices
+			pos := slices.IndexFunc(choices, func(c choice) bool { return c.label == tc.label })
+			if pos < 0 {
+				t.Fatalf("missing English choice %q", tc.label)
+			}
+			choices[pos].run()
+			if (m.overlay != nil) != tc.confirm {
+				t.Fatal("confirmation requirement changed")
+			}
+			if tc.confirm {
+				press(m, tcell.KeyEnter, 0)
+			}
+			select {
+			case req := <-m.approvalPipe.requests:
+				req.sent <- nil
+				if tc.block || req.decision.GetCorrId() != id || req.decision.GetAllow() != tc.allow || req.decision.GetWrite() != tc.trust {
+					t.Fatalf("unexpected decision: %+v", req.decision)
+				}
+			case req := <-stub.blocks:
+				if !tc.block || req.GetPublicKey() != key || req.GetLabel() != name || req.GetTemporary() != tc.timeout || req.GetRemove() {
+					t.Fatalf("unexpected block: %+v", req)
+				}
+			case <-ctx.Done():
+				t.Fatal("the approval produced no decision or block")
+			}
+			select {
+			case change := <-m.updates:
+				m.receive(change)
+				if m.pending[id] != nil || !strings.Contains(m.notice.render(english), "Submitted") {
+					t.Fatalf("approval did not complete: %s", m.notice.render(english))
+				}
+			case <-ctx.Done():
+				t.Fatal("the approval did not complete")
+			}
+		})
+	}
+}
+
 func TestApprovalUpdatesAreScopedToTheirStream(t *testing.T) {
 	_, m := simulatedTerminal(t, 100, 26)
 	c, old := &control{}, &control{}
@@ -115,7 +285,7 @@ func TestPreferencesAndQuotedCommands(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "config"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	p, err := loadPreferences(dir)
+	p, err := loadPreferences(dir, chinese)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +304,7 @@ func TestPreferencesAndQuotedCommands(t *testing.T) {
 	if err = p.save(dir); err != nil {
 		t.Fatal(err)
 	}
-	p, err = loadPreferences(dir)
+	p, err = loadPreferences(dir, chinese)
 	if err != nil || p.Cards[0] != "network" || !p.HiddenCards["activity"] || p.Layout != "stack" {
 		t.Fatalf("reopen: %+v, %v", p, err)
 	}

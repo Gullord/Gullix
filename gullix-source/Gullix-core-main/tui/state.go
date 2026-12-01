@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -33,7 +32,7 @@ type snapshot struct {
 	blocked   map[string]string
 	ipv6      bool
 	history   []historyRow
-	issues    []string
+	issues    []message
 }
 
 func (c *control) snapshot(ctx context.Context, dir string) (*snapshot, error) {
@@ -44,31 +43,31 @@ func (c *control) snapshot(ctx context.Context, dir string) (*snapshot, error) {
 		return nil, err
 	}
 	s := &snapshot{at: time.Now(), view: view}
-	note := func(label string, err error) {
+	note := func(label message, err error) {
 		if err != nil {
-			s.issues = append(s.issues, label+" · "+rpcError(err))
+			s.issues = append(s.issues, tr("%s · %s", "%s · %s", label, rpcMessage(err)))
 		}
 	}
 	peers, err := c.GetAllConnections(ctx, &pb.GetAllConnectionsRequest{})
-	note("设备", err)
+	note(tr("设备", "Devices"), err)
 	s.peers = peers.GetList()
 	cfg, err := c.GetCoreConfig(ctx, &pb.GetCoreConfigRequest{})
-	note("核心配置", err)
+	note(tr("核心配置", "Core configuration"), err)
 	s.config = cfg.GetData()
 	published, err := c.GetMyForwardServers(ctx, &pb.NullRequest{})
-	note("本机服务", err)
+	note(tr("本机服务", "Local services"), err)
 	s.published = published.GetList()
 	forwards, err := c.GetOnForwardServers(ctx, &pb.GetOnForwardServersRequest{})
-	note("映射", err)
+	note(tr("映射", "Mappings"), err)
 	s.forwards = forwards.GetList()
 	blacklist, err := c.GetPeerBlacklist(ctx, &pb.NullRequest{})
-	note("黑名单", err)
+	note(tr("黑名单", "Blocklist"), err)
 	s.blocked = blacklist.GetPeers()
 	preferences, err := c.GetDiscoveryPreferences(ctx, &pb.NullRequest{})
-	note("IPv6 偏好", err)
+	note(tr("IPv6 偏好", "IPv6 preference"), err)
 	s.ipv6 = preferences.GetPreferIPv6()
 	s.history, err = readHistory(dir, s.config.GetPublicKey(), s.config.GetWhitelist())
-	note("连接历史", err)
+	note(tr("连接历史", "Connection history"), err)
 	return s, nil
 }
 
@@ -140,17 +139,24 @@ type preferences struct {
 	HiddenHistory map[string]bool     `json:"hiddenHistory"`
 	Layout        string              `json:"layout"`
 	Theme         string              `json:"theme"`
+	Language      language            `json:"language"`
 	AutoStart     bool                `json:"autoStart"`
 	Discovery     *bool               `json:"discovery,omitempty"`
 }
 
-func loadPreferences(dir string) (preferences, error) {
-	p := preferences{Layout: "auto", Theme: "dark"}
+func loadPreferences(dir string, fallback language) (preferences, error) {
+	if !fallback.supported() {
+		fallback = chinese
+	}
+	p := preferences{Layout: "auto", Theme: "dark", Language: fallback}
 	data, err := os.ReadFile(filepath.Join(dir, "config", "tui.json"))
 	if err == nil {
 		err = json.Unmarshal(data, &p)
 	} else if os.IsNotExist(err) {
 		err = nil
+	}
+	if !p.Language.supported() {
+		p.Language = fallback
 	}
 	var cards []string
 	for _, card := range append(p.Cards, overviewCards...) {
@@ -172,7 +178,7 @@ func loadPreferences(dir string) (preferences, error) {
 		p.HiddenHistory = make(map[string]bool)
 	}
 	if err != nil {
-		err = fmt.Errorf("读取终端偏好失败: %w", err)
+		err = wrapMessage(err, "读取终端偏好失败: %s", "Could not read terminal preferences: %s")
 	}
 	return p, err
 }
@@ -182,7 +188,11 @@ func (p preferences) save(dir string) error {
 	if err != nil {
 		return err
 	}
-	temp, err := os.CreateTemp(filepath.Join(dir, "config"), ".tui-*")
+	config := filepath.Join(dir, "config")
+	if err := os.MkdirAll(config, 0700); err != nil {
+		return err
+	}
+	temp, err := os.CreateTemp(config, ".tui-*")
 	if err != nil {
 		return err
 	}
@@ -198,7 +208,7 @@ func (p preferences) save(dir string) error {
 	if closeErr != nil {
 		return closeErr
 	}
-	return os.Rename(temp.Name(), filepath.Join(dir, "config", "tui.json"))
+	return os.Rename(temp.Name(), filepath.Join(config, "tui.json"))
 }
 
 func (p preferences) automaticDiscovery(dir string) bool {

@@ -53,32 +53,41 @@ jobs:
           "$RUNNER_TEMP/gullix-pty/bin/python" - "$prefix/bin/gullix-tui" "$data" <<'PY'
           import fcntl, os, pty, select, struct, subprocess, sys, termios, time
           import pyte
-          master, slave = pty.openpty()
-          fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 28, 110, 0, 0))
-          env = dict(os.environ, TERM='xterm-256color')
-          def attach_terminal():
-              os.setsid()
-              fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
-          p = subprocess.Popen([sys.argv[1], '--data-dir', sys.argv[2]], stdin=slave, stdout=slave, stderr=slave, env=env, preexec_fn=attach_terminal)
-          os.close(slave)
-          try:
-              screen = pyte.Screen(110, 28)
-              stream = pyte.ByteStream(screen)
-              deadline = time.monotonic() + 8
-              while time.monotonic() < deadline:
-                  if select.select([master], [], [], 0.25)[0]:
-                      stream.feed(os.read(master, 65535))
-                  if any('GULLIX' in line and '核心在线' in line for line in screen.display):
-                      break
-              else:
-                  raise AssertionError('\n'.join(screen.display))
-              os.write(master, b'q')
-              assert p.wait(timeout=8) == 0
-          finally:
-              if p.poll() is None:
-                  p.kill()
-                  p.wait()
-              os.close(master)
+
+          def run(expected, switch_to_english=False):
+              master, slave = pty.openpty()
+              fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 28, 110, 0, 0))
+              env = dict(os.environ, TERM='xterm-256color')
+              def attach_terminal():
+                  os.setsid()
+                  fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+              p = subprocess.Popen([sys.argv[1], '--data-dir', sys.argv[2]], stdin=slave, stdout=slave, stderr=slave, env=env, preexec_fn=attach_terminal)
+              os.close(slave)
+              try:
+                  screen = pyte.Screen(110, 28)
+                  stream = pyte.ByteStream(screen)
+                  def wait_for_status(status):
+                      deadline = time.monotonic() + 8
+                      while time.monotonic() < deadline:
+                          if select.select([master], [], [], 0.25)[0]:
+                              stream.feed(os.read(master, 65535))
+                          if any('GULLIX' in line and status in line for line in screen.display):
+                              return
+                      raise AssertionError('Expected ' + status + '\n' + '\n'.join(screen.display))
+                  wait_for_status(expected)
+                  if switch_to_english:
+                      os.write(master, b':language en\r')
+                      wait_for_status('Core online')
+                  os.write(master, b'q')
+                  assert p.wait(timeout=8) == 0
+              finally:
+                  if p.poll() is None:
+                      p.kill()
+                      p.wait()
+                  os.close(master)
+
+          run('核心在线', switch_to_english=True)
+          run('Core online')
           PY
           kill "$pid"
           wait "$pid"
@@ -117,11 +126,24 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $package = (Resolve-Path 'dist/node/Gullix-TUI-0.7.3-windows-amd64-Setup.exe').Path
           $installed = Join-Path $env:RUNNER_TEMP 'Gullix TUI Smoke'
-          $p = Start-Process -FilePath $package -WindowStyle Hidden -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$installed`" /NOICONS"
-          if ($p.ExitCode -ne 0) { throw "Installer failed with $($p.ExitCode)" }
+          $identity = Join-Path $env:RUNNER_TEMP 'Gullix TUI Identity'
           $tui = Join-Path $installed 'gullix-tui.exe'
+          [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
+          $PSNativeCommandUseErrorActionPreference = $false
+          foreach ($language in @(
+            @{ Setup = 'en'; Tui = 'en'; FirstRun = 'No identity has been created in' },
+            @{ Setup = 'zh_CN'; Tui = 'zh-CN'; FirstRun = '尚未初始化数据目录' }
+          )) {
+            $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="{0}" /NOICONS /LANG={1}' -f $installed, $language.Setup
+            $p = Start-Process -FilePath $package -WindowStyle Hidden -Wait -PassThru -ArgumentList $arguments
+            if ($p.ExitCode -ne 0) { throw "Installer failed with $($p.ExitCode)" }
+            $ini = Get-Content -LiteralPath (Join-Path $installed 'gullix-tui.ini')
+            if ($ini -notcontains "Language=$($language.Tui)") { throw 'Installer did not set the selected language' }
+            $status = (& $tui --data-dir $identity --status 2>&1) -join ' '
+            if ($LASTEXITCODE -ne 1 -or -not $status.Contains($language.FirstRun)) { throw "Unexpected first-run message: $status" }
+          }
           if ((& $tui --version) -ne '0.7.3' -or $LASTEXITCODE -ne 0) { throw 'Installed terminal did not run' }
-          & $tui --data-dir (Join-Path $env:RUNNER_TEMP 'Gullix TUI Identity') --init 'Windows-Smoke'
+          & $tui --data-dir $identity --init 'Windows-Smoke'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:

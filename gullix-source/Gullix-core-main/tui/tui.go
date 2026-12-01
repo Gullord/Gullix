@@ -25,7 +25,10 @@ const (
 	settingsPage
 )
 
-var pageNames = []string{"总览", "设备", "服务", "拓扑", "审批", "活动", "设置"}
+var pageNames = [...]message{
+	tr("总览", "Overview"), tr("设备", "Devices"), tr("服务", "Services"), tr("拓扑", "Topology"),
+	tr("审批", "Approvals"), tr("活动", "Activity"), tr("设置", "Settings"),
+}
 
 type terminal struct {
 	version                string
@@ -38,13 +41,13 @@ type terminal struct {
 	refresh                chan struct{}
 	client                 *control
 	snapshot               *snapshot
-	problem                string
+	problem                message
 	approvalPipe           *approvalPipe
 	pending                map[string]*pb.ConnEvent
 	topology               *pb.LocalTopology
 	topologyNext           time.Time
 	topologyLoading        bool
-	topologyProblem        string
+	topologyProblem        message
 	discovery              discoveryRound
 	discoveryNext          time.Time
 	discoveryLoading       bool
@@ -60,19 +63,21 @@ type terminal struct {
 	filters                [7]string
 	selected               string
 	index, offset, visible int
-	notice                 string
+	notice                 message
 	overlay                *overlay
 	pasting, quit          bool
 }
 
 type activityRow struct {
-	stamp       time.Time
-	level, text string
+	stamp time.Time
+	level string
+	text  message
 }
 type actionDone struct {
-	group, title, approvalID string
-	result                   actionResult
-	err                      error
+	group, approvalID string
+	title             message
+	result            actionResult
+	err               error
 }
 type topologyDone struct {
 	value *pb.LocalTopology
@@ -80,21 +85,22 @@ type topologyDone struct {
 }
 
 func Run(ctx context.Context, dir, binary, version string) error {
+	prefs, prefErr := loadPreferences(dir, installerLanguage())
 	s, err := tcell.NewScreen()
 	if err != nil {
-		return fmt.Errorf("无法打开交互终端: %w", err)
+		return fmt.Errorf("%s: %w", prefs.Language.text("无法打开交互终端", "Could not open the interactive terminal"), err)
 	}
-	return runScreen(ctx, s, dir, binary, version)
+	return runScreen(ctx, s, dir, binary, version, prefs, prefErr)
 }
 
-func runScreen(ctx context.Context, s tcell.Screen, dir, binary, version string) error {
+func runScreen(ctx context.Context, s tcell.Screen, dir, binary, version string, prefs preferences, prefErr error) error {
 	if err := s.Init(); err != nil {
-		return fmt.Errorf("无法初始化交互终端: %w", err)
+		return fmt.Errorf("%s: %w", prefs.Language.text("无法初始化交互终端", "Could not initialize the interactive terminal"), err)
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	m := &terminal{version: version, host: &localCore{dir: dir, binary: binary}, ctx: ctx,
+	m := &terminal{version: version, host: &localCore{dir: dir, binary: binary}, ctx: ctx, prefs: prefs,
 		updates: make(chan update, 128), refresh: make(chan struct{}, 1), pending: make(map[string]*pb.ConnEvent),
-		jobs: make(map[string]bool), beaconHistory: make(map[string][]time.Duration), problem: "正在查找本机核心"}
+		jobs: make(map[string]bool), beaconHistory: make(map[string][]time.Duration), problem: tr("正在查找本机核心", "Looking for the local core")}
 	defer func() {
 		m.workers.Wait()
 		shutdown, stop := context.WithTimeout(context.Background(), 5*time.Second)
@@ -103,10 +109,8 @@ func runScreen(ctx context.Context, s tcell.Screen, dir, binary, version string)
 	}()
 	defer s.Fini()
 	defer cancel()
-	var err error
-	m.prefs, err = loadPreferences(dir)
-	if err != nil {
-		m.record("WARN", err.Error())
+	if prefErr != nil {
+		m.record("WARN", rpcMessage(prefErr))
 	}
 	m.id, _ = readIdentity(dir)
 
@@ -183,17 +187,17 @@ func (m *terminal) receive(change update) {
 			clear(m.pending)
 			m.rate, m.samples = rateSample{}, nil
 			m.topologyLoading, m.discoveryLoading = false, false
-			m.topologyProblem, m.topologyNext, m.discoveryNext = "", time.Time{}, time.Time{}
+			m.topologyProblem, m.topologyNext, m.discoveryNext = message{}, time.Time{}, time.Time{}
 			m.inventory = nil
 			if m.client != nil {
 				m.snapshot = nil
 				m.id, _ = readIdentity(m.host.dir)
-				m.record("CORE", "已连接本机控制接口")
+				m.record("CORE", tr("已连接本机控制接口", "Connected to the local control interface"))
 				if m.page == topologyPage {
 					m.queryTopology()
 				}
 			} else {
-				m.record("CORE", "本机核心已断开")
+				m.record("CORE", tr("本机核心已断开", "Disconnected from the local core"))
 			}
 		}
 		return
@@ -204,7 +208,7 @@ func (m *terminal) receive(change update) {
 			return
 		}
 		if done.err != nil {
-			m.inform("ERROR", done.title+" · "+rpcError(done.err))
+			m.inform("ERROR", tr("%s · %s", "%s · %s", done.title, rpcMessage(done.err)))
 			return
 		}
 		if done.approvalID != "" {
@@ -222,12 +226,15 @@ func (m *terminal) receive(change update) {
 		}
 		if len(done.result.detail) != 0 {
 			if m.overlay == nil {
-				m.showText(done.title, done.result.detail)
+				m.showText(done.title.render(m.prefs.Language), renderLines(done.result.detail, m.prefs.Language))
 			} else {
-				m.record("INFO", strings.Join(done.result.detail, " · "))
+				m.record("INFO", tr(
+					strings.Join(renderLines(done.result.detail, chinese), " · "),
+					strings.Join(renderLines(done.result.detail, english), " · "),
+				))
 			}
 		}
-		m.inform("OK", done.title+" · "+done.result.message)
+		m.inform("OK", tr("%s · %s", "%s · %s", done.title, done.result.message))
 		if done.result.refresh {
 			m.requestRefresh()
 		}
@@ -258,14 +265,14 @@ func (m *terminal) receive(change update) {
 		}
 		if key := v.event.GetMeta()["pub_key"]; validKey(key) && !expired(time.Now(), v.event) {
 			m.pending[v.event.GetCorrId()] = v.event
-			m.inform("AUTH", "收到接入请求 · "+peerName(v.event.GetMeta()["name"], key)+" · 按 5 审批")
+			m.inform("AUTH", tr("收到接入请求 · %s · 按 5 审批", "Access request from %s · Press 5 to review", peerName(v.event.GetMeta()["name"], key)))
 		}
 	case topologyDone:
-		m.topologyLoading, m.topologyProblem = false, rpcError(v.err)
+		m.topologyLoading, m.topologyProblem = false, rpcMessage(v.err)
 		if v.err == nil {
 			m.topology = v.value
 		} else if m.topology != nil {
-			m.topologyProblem += " · 显示上次结果"
+			m.topologyProblem = tr("%s · 显示上次结果", "%s · Showing previous results", m.topologyProblem)
 		}
 	case discoveryRound:
 		m.discoveryLoading, m.discovery = false, v
@@ -306,7 +313,7 @@ func (m *terminal) queryTopology() {
 	})
 }
 
-func (m *terminal) record(level, text string) {
+func (m *terminal) record(level string, text message) {
 	if len(m.recent) == 200 {
 		copy(m.recent, m.recent[1:])
 		m.recent = m.recent[:199]
@@ -314,7 +321,7 @@ func (m *terminal) record(level, text string) {
 	m.recent = append(m.recent, activityRow{time.Now(), level, text})
 }
 
-func (m *terminal) inform(level, text string) { m.notice = text; m.record(level, text) }
+func (m *terminal) inform(level string, text message) { m.notice = text; m.record(level, text) }
 func (m *terminal) requestRefresh() {
 	m.id, _ = readIdentity(m.host.dir)
 	select {
@@ -326,26 +333,30 @@ func (m *terminal) requestRefresh() {
 	}
 }
 
-func (m *terminal) launch(c *control, group, title, approvalID string, work func(context.Context) (actionResult, error)) {
+func (m *terminal) launch(c *control, group string, title message, approvalID string, work func(context.Context) (actionResult, error)) {
 	if m.jobs[group] {
-		m.notice = "正在处理此操作"
+		m.notice = tr("正在处理此操作", "This operation is already running")
 		return
 	}
-	m.jobs[group], m.notice = true, title+" · 处理中…"
+	m.jobs[group], m.notice = true, tr("%s · 处理中…", "%s · In progress…", title)
 	m.workers.Go(func() {
 		ctx := m.ctx
 		if c != nil {
 			ctx = c.ctx
 		}
 		r, err := work(ctx)
-		post(m.ctx, m.updates, c, actionDone{group, title, approvalID, r, err})
+		post(m.ctx, m.updates, c, actionDone{group, approvalID, title, r, err})
 	})
 }
 
 func (m *terminal) invoke(name string, values []string, complete bool) {
 	cmd := lookupCommand(name)
 	if cmd == nil {
-		m.notice = "未知命令 · " + name
+		m.notice = tr("未知命令 · %s", "Unknown command · %s", name)
+		return
+	}
+	if !complete && cmd.name == "language" {
+		m.choose(m.languageRow())
 		return
 	}
 	if !complete && len(cmd.fields) > 0 {
@@ -353,7 +364,7 @@ func (m *terminal) invoke(name string, values []string, complete bool) {
 		return
 	}
 	if cmd.confirm {
-		m.confirm(cmd.title, values, func() { m.runCommand(cmd, values) })
+		m.confirm(cmd.title.render(m.prefs.Language), values, func() { m.runCommand(cmd, values) })
 		return
 	}
 	m.runCommand(cmd, values)
@@ -362,18 +373,19 @@ func (m *terminal) invoke(name string, values []string, complete bool) {
 func (m *terminal) runCommand(cmd *command, args []string) {
 	next, changed, err := applyPreference(m.prefs, cmd.name, args)
 	if changed {
-		if err == nil {
-			err = next.save(m.host.dir)
-		}
 		if err != nil {
-			m.inform("ERROR", rpcError(err))
+			m.inform("ERROR", rpcMessage(err))
+			return
+		}
+		if err := next.save(m.host.dir); err != nil {
+			m.inform("ERROR", tr("无法保存终端偏好 · %s", "Could not save terminal preferences · %s", rpcMessage(err)))
 			return
 		}
 		m.prefs = next
 		if cmd.name == "discovery" {
 			m.discoveryNext = time.Time{}
 		}
-		m.inform("OK", cmd.title+" · 已保存")
+		m.inform("OK", tr("%s · 已保存", "%s · Saved", cmd.title))
 		return
 	}
 	c, group := m.client, cmd.name
@@ -400,28 +412,42 @@ func (m *terminal) runCommand(cmd *command, args []string) {
 	m.launch(c, group, cmd.title, "", func(ctx context.Context) (actionResult, error) { return execute(ctx, m.host, c, cmd.name, args) })
 }
 
-func (m *terminal) approve(id, choice string) {
+type approvalAction uint8
+
+const (
+	approveOnce approvalAction = iota
+	approveAndTrust
+	denyApproval
+	blockTemporarily
+	blockPermanently
+)
+
+func (m *terminal) approve(id string, action approvalAction, title message) {
 	req := m.pending[id]
 	if expired(time.Now(), req) || m.client == nil || m.approvalPipe == nil {
-		m.notice = "这条接入请求已关闭或已过期"
+		m.notice = tr("这条接入请求已关闭或已过期", "This access request is closed or has expired")
 		return
 	}
 	key, label := req.GetMeta()["pub_key"], req.GetMeta()["name"]
 	c, pipe := m.client, m.approvalPipe
-	m.launch(c, "approval:"+id, choice, id, func(ctx context.Context) (actionResult, error) {
+	m.launch(c, "approval:"+id, title, id, func(ctx context.Context) (actionResult, error) {
 		ctx, cancel := context.WithDeadline(ctx, time.UnixMilli(req.GetExpiresAtUnixMs()))
 		defer cancel()
-		result := actionResult{message: "已提交", refresh: true}
+		result := actionResult{message: tr("已提交", "Submitted"), refresh: true}
 		if ctx.Err() != nil {
-			return result, errors.New("这条接入请求已过期")
+			return result, tr("这条接入请求已过期", "This access request has expired")
 		}
-		if choice == "屏蔽五分钟" || choice == "永久拉黑" {
+		switch action {
+		case blockTemporarily, blockPermanently:
 			call, stop := context.WithTimeout(ctx, rpcTimeout)
 			defer stop()
-			_, err := checked(c.SetPeerBlock(call, &pb.SetPeerBlockRequest{PublicKey: key, Label: label, Temporary: choice == "屏蔽五分钟"}))
+			_, err := checked(c.SetPeerBlock(call, &pb.SetPeerBlockRequest{PublicKey: key, Label: label, Temporary: action == blockTemporarily}))
 			return result, err
+		case approveOnce, approveAndTrust, denyApproval:
+			return result, pipe.decide(ctx, &pb.Decision{CorrId: id, Allow: action != denyApproval, Write: action == approveAndTrust})
+		default:
+			return result, tr("未知审批操作", "Unknown approval action")
 		}
-		return result, pipe.decide(ctx, &pb.Decision{CorrId: id, Allow: choice != "拒绝", Write: choice == "信任并接受"})
 	})
 }
 
@@ -573,7 +599,7 @@ func splitCommand(line string) ([]string, error) {
 		}
 	}
 	if quote != 0 {
-		return nil, errors.New("引号尚未闭合")
+		return nil, tr("引号尚未闭合", "Close the quoted argument")
 	}
 	if started {
 		values = append(values, word.String())
@@ -587,11 +613,11 @@ func (m *terminal) parseCommand(line string) error {
 		return err
 	}
 	if len(words) == 0 {
-		return errors.New("输入命令或用 ↑↓ 选择")
+		return tr("输入命令或用 ↑↓ 选择", "Enter a command or select one with ↑↓")
 	}
 	cmd := lookupCommand(words[0])
 	if cmd == nil {
-		return errors.New("找不到该命令")
+		return tr("找不到该命令", "Command not found")
 	}
 	args := words[1:]
 	if len(args) == 0 {
@@ -599,14 +625,14 @@ func (m *terminal) parseCommand(line string) error {
 		return nil
 	}
 	if cmd.name == "activate" {
-		return errors.New("请通过隐藏输入框填写激活 Key")
+		return tr("请通过隐藏输入框填写激活 Key", "Enter the activation key in the hidden input form")
 	}
 	if len(args) > len(cmd.fields) {
-		return errors.New("参数太多，可用引号输入空格")
+		return tr("参数太多，可用引号输入空格", "Too many arguments. Quote values containing spaces")
 	}
 	for i, f := range cmd.fields {
 		if !f.optional && arg(args, i) == "" {
-			return fmt.Errorf("缺少参数 · %s", f.label)
+			return tr("缺少参数 · %s", "Missing argument · %s", f.label)
 		}
 	}
 	for len(args) < len(cmd.fields) {

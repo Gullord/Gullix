@@ -4,7 +4,7 @@ Gullix TUI 与配套核心可在 Linux amd64、arm64、armv7 和 Windows 10/11 x
 
 ## Windows 安装
 
-双击匹配架构的 `Gullix-TUI-0.7.3-windows-*-Setup.exe`，然后从开始菜单打开 **Gullix TUI**。默认按当前用户安装。需要无人值守安装时可传入 `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`。
+双击匹配架构的 `Gullix-TUI-0.7.3-windows-*-Setup.exe`，然后从开始菜单打开 **Gullix TUI**。默认按当前用户安装。安装向导可选简体中文或 English。向导的选择会作为 TUI 的初始语言，TUI 内已保存的语言优先。无人值守安装可传入 `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`，并用 `/LANG=zh_CN` 或 `/LANG=en` 指定安装语言。
 
 默认身份目录是 `%LOCALAPPDATA%\Gullix\Terminal`。首次进入按 `a` 创建身份，再按 `a` 启动核心。已有 Windows 图形版或其他 Gullix 身份时，可从终端使用 `gullix-tui.exe --data-dir "C:\path\to\Gullix"`。选择正确架构的安装包可获得相应的 Wintun DLL。启用 TUN 时以管理员身份运行核心，并让双方互信、都开启 TUN。
 
@@ -28,6 +28,12 @@ systemctl --user status gullix-core.service
 `--prefix DIR` 指定程序目录，`--data-dir DIR` 指定身份目录。默认数据目录是 `$XDG_DATA_HOME/gullix`（设置了绝对路径时）或 `$HOME/.local/share/gullix`。重复运行安装脚本会更新程序并沿用已有身份。需要开机后在登录会话结束时持续运行用户服务的节点，由管理员为对应用户设置 systemd lingering。
 
 便携运行可在解压目录执行 `./gullix-tui`，或保留旧用法，在含 `config/core.ini` 的身份目录里运行。V3s Buildroot 使用 armv7 包附带的 `install-v3s.sh` 或 opkg 包，并以 `gullix-tui --data-dir /var/lib/gullix` 附加。现有 V3s 硬件内核需具备 TUN 支持才能启用该功能。
+
+## 界面语言 / Interface language
+
+在 Windows 或 Linux 中按 `7` 打开设置，选中 **界面语言** 后按 Enter，选择 **简体中文** 或 **English**。切换即时生效，并保存在当前数据目录的 `config/tui.json` 中。也可以直接运行 `:language zh-CN` 或 `:language en`。
+
+On Windows or Linux, press 7 to open **Settings**. Select **Interface language**, press Enter, then choose **简体中文** or **English**. Your choice takes effect immediately and is saved in the current data directory.
 
 ## 终端操作
 
@@ -57,4 +63,4 @@ TUI 使用此身份目录中的控制证书和本地控制密钥连接回环 gRP
 .\deploy\node\build-release.ps1 -Targets windows-amd64,windows-arm64
 ```
 
-构建包与校验文件默认输出到 `dist/node`。
+构建包与校验文件默认输出到 `dist/node`。Windows 安装向导的简体中文文案来自 Inno Setup 的 [ChineseSimplified.isl](https://github.com/jrsoftware/issrc/blob/dfb8c9d5c9926413190ab68923bcd9eecbe448b4/Files/Languages/ChineseSimplified.isl)，其许可随安装程序分发。

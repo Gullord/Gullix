@@ -3,7 +3,6 @@ package tui
 import (
 	"context"
 	"errors"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -12,68 +11,101 @@ import (
 	"core/account"
 	pb "core/core_grpc"
 	"core/desktopinit"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type field struct {
-	label, initial   string
+	label            message
+	initial          string
 	optional, secret bool
 }
 
-func input(label string) field         { return field{label: label} }
-func preset(label, value string) field { return field{label: label, initial: value} }
-func optional(label string) field      { return field{label: label, optional: true} }
+func input(label message) field                { return field{label: label} }
+func preset(label message, value string) field { return field{label: label, initial: value} }
+func optional(label message) field             { return field{label: label, optional: true} }
 
 type command struct {
-	name, title string
-	confirm     bool
-	fields      []field
+	name    string
+	title   message
+	confirm bool
+	fields  []field
 }
 
+var (
+	deviceInput    = input(tr("设备名称或公钥", "Device name or public key"))
+	publicKeyInput = input(tr("64 位设备公钥", "64-character device public key"))
+	peerInput      = input(tr("对端设备名称或公钥", "Peer device name or public key"))
+	noteInput      = optional(tr("备注", "Note"))
+	toggleInput    = preset(literal("on / off"), "on")
+	cardInput      = input(literal("core / network / traffic / peers / services / history / activity"))
+)
+
 var commands = []command{
-	{"connect", "连接设备", false, []field{input("地址 host:port / [IPv6]:port 或 64 位设备公钥"), optional("指定对端公钥以校验身份并允许发现回退")}},
-	{"peer", "查询设备流量、丢包和详情", false, []field{input("设备名称或公钥")}},
-	{"reconnect", "重新连接设备", false, []field{input("设备名称或公钥")}},
-	{"disconnect", "断开设备", true, []field{input("设备名称或公钥")}},
-	{"remove", "断开并移除设备", true, []field{input("设备名称或公钥")}},
-	{"trust", "永久信任设备", true, []field{input("64 位设备公钥"), optional("备注")}},
-	{"untrust", "移除设备信任", true, []field{input("64 位设备公钥")}},
-	{"block", "加入永久黑名单", true, []field{input("64 位设备公钥"), optional("备注")}},
-	{"pause", "屏蔽设备五分钟", true, []field{input("64 位设备公钥"), optional("备注")}},
-	{"unblock", "解除屏蔽", true, []field{input("64 位设备公钥")}},
-	{"favorite", "切换收藏", false, []field{input("64 位设备公钥")}},
-	{"hide-history", "从终端隐藏一条设备历史", true, []field{input("64 位设备公钥")}},
-	{"restore-history", "恢复全部隐藏的历史", false, nil},
-	{"peers", "查询对端相邻节点", false, []field{input("设备名称或公钥")}},
-	{"link", "请求两个已知节点建立连接", false, []field{input("源设备名称或公钥"), input("目标设备公钥或地址")}},
-	{"tun", "与指定设备建立 TUN 隧道", false, []field{input("设备名称或公钥")}},
-	{"remote", "浏览设备发布的服务", false, []field{input("设备名称或公钥")}},
-	{"forward", "发布本机 TCP / UDP 服务", false, []field{preset("协议 tcp / udp", "tcp"), preset("目标 IP", "127.0.0.1"), optional("备注"), input("端口，多个端口用 | 分隔")}},
-	{"unpublish", "停止发布服务", true, []field{input("服务名称")}},
-	{"open", "把远端服务映射到本机", false, []field{input("对端设备名称或公钥"), input("远端服务名称"), preset("本机回环地址和端口", "127.0.0.1:8080")}},
-	{"close-forward", "停止服务映射", true, []field{input("对端设备名称或公钥"), input("映射名称")}},
-	{"lighthouse", "连接自定义灯塔并校验公钥", true, []field{input("灯塔地址 host:port"), input("64 位灯塔公钥"), input("灯塔名称")}},
-	{"discovery", "设定自动灯塔发现", false, []field{preset("on / off", "on")}},
-	{"ipv6", "设定 IPv6 发现优先", false, []field{preset("on / off", "on")}},
-	{"tun-mode", "设定本机 TUN 开关", false, []field{preset("on / off", "on")}},
-	{"rename", "修改设备名称（重启核心后生效）", false, []field{input("新的设备名称")}},
-	{"init", "创建本机设备身份", false, []field{input("设备名称")}},
-	{"activate", "导入官网激活 Key", false, []field{{label: "GX1- 激活 Key（隐藏输入）", secret: true}}},
-	{"account", "验证官网账号和设备绑定", false, nil},
-	{"start", "启动核心", false, nil},
-	{"stop", "停止此终端启动的核心", true, nil},
-	{"restart", "重启此终端管理的核心", true, nil},
-	{"autostart", "设定打开终端时启动核心", false, []field{preset("on / off", "on")}},
-	{"overview", "调整总览卡片和显示顺序", false, []field{input("core / network / traffic / peers / services / history / activity"), input("up / down / toggle")}},
-	{"card-size", "调整总览卡片宽度和高度", false, []field{input("core / network / traffic / peers / services / history / activity"), preset("宽度 half / wide / full", "half"), preset("高度 auto / compact / normal / tall", "auto")}},
-	{"overview-reset", "恢复总览默认设置", false, nil},
-	{"layout", "设定总览布局", false, []field{preset("auto / stack / grid", "auto")}},
-	{"theme", "设定终端配色", false, []field{preset("dark / light", "dark")}},
-	{"map", "打开连接拓扑", false, nil},
-	{"connections", "打开设备表", false, nil},
-	{"help", "显示键盘快捷键", false, nil},
-	{"exit", "退出 Gullix TUI", false, nil},
+	{"connect", tr("连接设备", "Connect to a device"), false, []field{
+		input(tr("地址 host:port / [IPv6]:port 或 64 位设备公钥", "Address (host:port or [IPv6]:port) or 64-character device key")),
+		optional(tr("指定对端公钥以校验身份并允许发现回退", "Expected peer key for identity verification and discovery fallback")),
+	}},
+	{"peer", tr("查询设备流量、丢包和详情", "Inspect device traffic, loss and details"), false, []field{deviceInput}},
+	{"reconnect", tr("重新连接设备", "Reconnect to device"), false, []field{deviceInput}},
+	{"disconnect", tr("断开设备", "Disconnect device"), true, []field{deviceInput}},
+	{"remove", tr("断开并移除设备", "Disconnect and remove device"), true, []field{deviceInput}},
+	{"trust", tr("永久信任设备", "Trust device permanently"), true, []field{publicKeyInput, noteInput}},
+	{"untrust", tr("移除设备信任", "Remove device trust"), true, []field{publicKeyInput}},
+	{"block", tr("加入永久黑名单", "Block device permanently"), true, []field{publicKeyInput, noteInput}},
+	{"pause", tr("屏蔽设备五分钟", "Block device for five minutes"), true, []field{publicKeyInput, noteInput}},
+	{"unblock", tr("解除屏蔽", "Unblock device"), true, []field{publicKeyInput}},
+	{"favorite", tr("切换收藏", "Toggle favorite"), false, []field{publicKeyInput}},
+	{"hide-history", tr("从终端隐藏一条设备历史", "Hide device from terminal history"), true, []field{publicKeyInput}},
+	{"restore-history", tr("恢复全部隐藏的历史", "Restore hidden connection history"), false, nil},
+	{"peers", tr("查询对端相邻节点", "List neighboring nodes"), false, []field{deviceInput}},
+	{"link", tr("请求两个已知节点建立连接", "Request a link between known nodes"), false, []field{
+		input(tr("源设备名称或公钥", "Source device name or public key")),
+		input(tr("目标设备公钥或地址", "Destination device key or address")),
+	}},
+	{"tun", tr("与指定设备建立 TUN 隧道", "Open a TUN tunnel to a device"), false, []field{deviceInput}},
+	{"remote", tr("浏览设备发布的服务", "Browse services published by a device"), false, []field{deviceInput}},
+	{"forward", tr("发布本机 TCP / UDP 服务", "Publish a local TCP / UDP service"), false, []field{
+		preset(tr("协议 tcp / udp", "Protocol (tcp / udp)"), "tcp"),
+		preset(tr("目标 IP", "Target IP"), "127.0.0.1"),
+		noteInput,
+		input(tr("端口，多个端口用 | 分隔", "Ports (separate multiple ports with |)")),
+	}},
+	{"unpublish", tr("停止发布服务", "Unpublish service"), true, []field{input(tr("服务名称", "Service name"))}},
+	{"open", tr("把远端服务映射到本机", "Map a remote service locally"), false, []field{
+		peerInput,
+		input(tr("远端服务名称", "Remote service name")),
+		preset(tr("本机回环地址和端口", "Local loopback address and port"), "127.0.0.1:8080"),
+	}},
+	{"close-forward", tr("停止服务映射", "Stop service mapping"), true, []field{peerInput, input(tr("映射名称", "Mapping name"))}},
+	{"lighthouse", tr("连接自定义灯塔并校验公钥", "Connect to a custom lighthouse and verify its key"), true, []field{
+		input(tr("灯塔地址 host:port", "Lighthouse address (host:port)")),
+		input(tr("64 位灯塔公钥", "64-character lighthouse public key")),
+		input(tr("灯塔名称", "Lighthouse name")),
+	}},
+	{"discovery", tr("设定自动灯塔发现", "Set automatic lighthouse discovery"), false, []field{toggleInput}},
+	{"ipv6", tr("设定 IPv6 发现优先", "Set IPv6 discovery preference"), false, []field{toggleInput}},
+	{"tun-mode", tr("设定本机 TUN 开关", "Enable or disable local TUN"), false, []field{toggleInput}},
+	{"rename", tr("修改设备名称（重启核心后生效）", "Rename device (effective after core restart)"), false, []field{input(tr("新的设备名称", "New device name"))}},
+	{"init", tr("创建本机设备身份", "Create a local device identity"), false, []field{input(tr("设备名称", "Device name"))}},
+	{"activate", tr("导入官网激活 Key", "Import an activation key"), false, []field{{label: tr("GX1- 激活 Key（隐藏输入）", "GX1- activation key (hidden input)"), secret: true}}},
+	{"account", tr("验证官网账号和设备绑定", "Verify account and device binding"), false, nil},
+	{"start", tr("启动核心", "Start core"), false, nil},
+	{"stop", tr("停止此终端启动的核心", "Stop the core started by this terminal"), true, nil},
+	{"restart", tr("重启此终端管理的核心", "Restart the core managed by this terminal"), true, nil},
+	{"autostart", tr("设定打开终端时启动核心", "Set core startup when opening the terminal"), false, []field{toggleInput}},
+	{"overview", tr("调整总览卡片和显示顺序", "Reorder or toggle overview cards"), false, []field{cardInput, input(literal("up / down / toggle"))}},
+	{"card-size", tr("调整总览卡片宽度和高度", "Resize overview cards"), false, []field{
+		cardInput,
+		preset(tr("宽度 half / wide / full", "Width (half / wide / full)"), "half"),
+		preset(tr("高度 auto / compact / normal / tall", "Height (auto / compact / normal / tall)"), "auto"),
+	}},
+	{"overview-reset", tr("恢复总览默认设置", "Reset overview settings"), false, nil},
+	{"layout", tr("设定总览布局", "Set overview layout"), false, []field{preset(literal("auto / stack / grid"), "auto")}},
+	{"language", tr("界面语言", "Interface language"), false, []field{input(literal("zh-CN / en"))}},
+	{"theme", tr("设定终端配色", "Set terminal theme"), false, []field{preset(literal("dark / light"), "dark")}},
+	{"map", tr("打开连接拓扑", "Open connection topology"), false, nil},
+	{"connections", tr("打开设备表", "Open device list"), false, nil},
+	{"help", tr("显示键盘快捷键", "Show keyboard shortcuts"), false, nil},
+	{"exit", tr("退出 Gullix TUI", "Quit Gullix TUI"), false, nil},
 }
 
 func lookupCommand(name string) *command {
@@ -93,38 +125,20 @@ func lookupCommand(name string) *command {
 	return nil
 }
 
-func rpcError(err error) string {
-	if err == nil {
-		return ""
-	}
-	switch status.Code(err) {
-	case codes.Unimplemented:
-		return "核心版本过旧，请更新到配套的 0.7.3 核心"
-	case codes.DeadlineExceeded:
-		return "操作超时"
-	case codes.Canceled:
-		return "操作已取消"
-	}
-	if s, ok := status.FromError(err); ok {
-		return s.Message()
-	}
-	return err.Error()
-}
-
-func checked(r *pb.BaseResponse, err error) (string, error) {
+func checked(r *pb.BaseResponse, err error) (message, error) {
 	if err != nil {
-		return "", err
+		return message{}, err
 	}
 	if !r.GetSuccess() {
 		if r.GetMessage() == "" {
-			return "", errors.New("核心拒绝操作")
+			return message{}, tr("核心拒绝操作", "The core rejected the operation")
 		}
-		return "", errors.New(r.GetMessage())
+		return message{}, errors.New(r.GetMessage())
 	}
 	if r.GetMessage() == "" {
-		return "操作已完成", nil
+		return tr("操作已完成", "Operation complete"), nil
 	}
-	return r.GetMessage(), nil
+	return literal(r.GetMessage()), nil
 }
 
 func onOff(value string) (bool, error) {
@@ -134,7 +148,7 @@ func onOff(value string) (bool, error) {
 	case "off":
 		return false, nil
 	default:
-		return false, errors.New("请输入 on 或 off")
+		return false, tr("请输入 on 或 off", "Enter on or off")
 	}
 }
 
@@ -143,25 +157,25 @@ type inventory struct {
 	services []*pb.ForwardServerDTO
 }
 type actionResult struct {
-	message string
-	detail  []string
+	message message
+	detail  []message
 	remote  *inventory
 	account *account.Status
 	refresh bool
 }
 
 func execute(ctx context.Context, host *localCore, c *control, name string, args []string) (actionResult, error) {
-	result := actionResult{message: "操作已完成", refresh: true}
+	result := actionResult{message: tr("操作已完成", "Operation complete"), refresh: true}
 	switch name {
 	case "init":
 		_, err := desktopinit.Create(host.dir, args[0])
-		result.message = "设备身份已创建，可启动核心"
+		result.message = tr("设备身份已创建，可以启动核心", "Device identity created. You can start the core now")
 		return result, err
 	case "start", "stop", "restart":
 		var err error
 		if name != "start" {
 			if name == "stop" && !host.owned() {
-				return result, errors.New("此核心的生命周期由启动它的程序管理")
+				return result, tr("此核心的生命周期由启动它的程序管理", "This core is managed by the program that started it")
 			}
 			shutdown, cancel := context.WithTimeout(ctx, 5*time.Second)
 			err = host.stop(shutdown)
@@ -184,11 +198,11 @@ func execute(ctx context.Context, host *localCore, c *control, name string, args
 		} else {
 			result.account, err = client.Check(ctx, host.dir)
 		}
-		result.message = "官网账号和设备绑定已验证"
+		result.message = tr("官网账号和设备绑定已验证", "Account and device binding verified")
 		return result, err
 	}
 	if c == nil {
-		return result, errors.New("请先启动或连接本机核心")
+		return result, tr("请先启动或连接本机核心", "Start or connect to the local core first")
 	}
 	timeout := rpcTimeout
 	switch name {
@@ -210,18 +224,18 @@ func execute(ctx context.Context, host *localCore, c *control, name string, args
 		if validKey(target) {
 			target = strings.ToLower(target)
 		} else if !validEndpoint(target) {
-			return result, errors.New("请输入有效设备公钥或 host:port 地址")
+			return result, tr("请输入有效设备公钥或 host:port 地址", "Enter a valid device public key or host:port address")
 		}
 		if expected != "" {
 			if !validKey(expected) || !validEndpoint(target) {
-				return result, errors.New("固定公钥校验仅用于地址连接")
+				return result, tr("固定公钥校验仅用于地址连接", "Public key pinning requires connecting by address")
 			}
 			view, err := c.GetViewInfo(ctx, &pb.NullRequest{})
 			if err != nil {
 				return result, err
 			}
 			if !view.GetSupportsPinnedAddressFallback() {
-				return result, errors.New("当前核心不支持地址公钥固定校验，请升级核心")
+				return result, tr("当前核心不支持地址公钥固定校验，请升级核心", "Update the core to verify a pinned public key when connecting by address")
 			}
 		}
 		return set(c.Connect(ctx, &pb.ConnectRequest{Target: target, ExpectedPeerKey: expected}))
@@ -253,10 +267,10 @@ func execute(ctx context.Context, host *localCore, c *control, name string, args
 			return result, err
 		}
 		if !r.GetSuccess() {
-			return result, errors.New("无法读取远端服务")
+			return result, tr("无法读取远端服务", "Could not read remote services")
 		}
 		result.remote = &inventory{args[0], r.GetList()}
-		result.message = fmt.Sprintf("发现 %d 个远端服务", len(r.GetList()))
+		result.message = tr("发现 %d 个远端服务", "Found %d remote services", len(r.GetList()))
 		return result, nil
 	case "peer":
 		err := inspectPeer(ctx, c, peer(), &result)
@@ -267,9 +281,12 @@ func execute(ctx context.Context, host *localCore, c *control, name string, args
 			return result, err
 		}
 		if !v.GetSuccess() {
-			return result, errors.New("无法查询相邻节点")
+			return result, tr("无法查询相邻节点", "Could not list neighboring nodes")
 		}
-		result.detail = append([]string{fmt.Sprintf("相邻节点 %d", len(v.GetList()))}, v.GetList()...)
+		result.detail = []message{tr("相邻节点 %d", "Neighboring nodes: %d", len(v.GetList()))}
+		for _, node := range v.GetList() {
+			result.detail = append(result.detail, literal(node))
+		}
 		return result, nil
 	case "ipv6":
 		enabled, err := onOff(args[0])
@@ -284,7 +301,7 @@ func execute(ctx context.Context, host *localCore, c *control, name string, args
 			return result, err
 		}
 		if cfg == nil {
-			return result, errors.New("无法读取核心配置")
+			return result, tr("无法读取核心配置", "Could not read the core configuration")
 		}
 		switch name {
 		case "rename":
@@ -299,7 +316,7 @@ func execute(ctx context.Context, host *localCore, c *control, name string, args
 		}
 		return set(c.UpdateConfig(ctx, &pb.UpdateConfigRequest{Data: cfg}))
 	}
-	return result, errors.New("未知操作")
+	return result, tr("未知操作", "Unknown operation")
 }
 
 func inspectPeer(ctx context.Context, c *control, peer *pb.GetInfoByNameRequest, result *actionResult) error {
@@ -309,17 +326,18 @@ func inspectPeer(ctx context.Context, c *control, peer *pb.GetInfoByNameRequest,
 	}
 	d := r.GetData()
 	if d == nil {
-		return errors.New("设备不存在")
+		return tr("设备不存在", "Device not found")
 	}
 	result.detail = peerDetails(d)
 	traffic, err := c.GetPeerTraffic(ctx, &pb.PeerTrafficRequest{PublicKey: d.GetPublicKey()})
 	if err != nil {
-		result.detail = append(result.detail, "累计流量 · "+rpcError(err))
+		result.detail = append(result.detail, tr("累计流量 · %s", "Total traffic · %s", rpcMessage(err)))
 		return nil
 	}
 	result.detail = append(result.detail,
-		"累计发送  "+formatBytes(traffic.GetBytesSent()), "累计接收  "+formatBytes(traffic.GetBytesReceived()),
-		fmt.Sprintf("丢包估算  %.2f%%", traffic.GetLossRate()*100))
+		tr("累计发送  %s", "Total sent  %s", formatBytes(traffic.GetBytesSent())),
+		tr("累计接收  %s", "Total received  %s", formatBytes(traffic.GetBytesReceived())),
+		tr("丢包估算  %.2f%%", "Estimated packet loss  %.2f%%", traffic.GetLossRate()*100))
 	return nil
 }
 
@@ -329,7 +347,7 @@ func applyPreference(current preferences, name string, args []string) (preferenc
 	case "favorite", "hide-history":
 		key := strings.ToLower(args[0])
 		if !validKey(key) {
-			return current, true, errors.New("需要 64 位设备公钥")
+			return current, true, tr("需要 64 位设备公钥", "A 64-character device public key is required")
 		}
 		if name == "favorite" {
 			next.Favorites = maps.Clone(current.Favorites)
@@ -352,7 +370,7 @@ func applyPreference(current preferences, name string, args []string) (preferenc
 	case "overview":
 		idx := slices.Index(next.Cards, args[0])
 		if idx < 0 {
-			return current, true, errors.New("未知总览卡片")
+			return current, true, tr("未知总览卡片", "Unknown overview card")
 		}
 		if args[1] == "toggle" {
 			next.HiddenCards = maps.Clone(current.HiddenCards)
@@ -362,7 +380,7 @@ func applyPreference(current preferences, name string, args []string) (preferenc
 			if args[1] == "up" {
 				offset = -1
 			} else if args[1] != "down" {
-				return current, true, errors.New("请输入 up、down 或 toggle")
+				return current, true, tr("请输入 up、down 或 toggle", "Enter up, down or toggle")
 			}
 			other := idx + offset
 			if other >= 0 && other < len(next.Cards) {
@@ -372,23 +390,29 @@ func applyPreference(current preferences, name string, args []string) (preferenc
 		}
 	case "card-size":
 		if !slices.Contains(current.Cards, args[0]) {
-			return current, true, errors.New("未知总览卡片")
+			return current, true, tr("未知总览卡片", "Unknown overview card")
 		}
 		if !slices.Contains([]string{"half", "wide", "full"}, args[1]) || !slices.Contains([]string{"auto", "compact", "normal", "tall"}, args[2]) {
-			return current, true, errors.New("请输入有效的卡片宽度和高度")
+			return current, true, tr("请输入有效的卡片宽度和高度", "Enter a valid card width and height")
 		}
 		next.CardSizes = maps.Clone(current.CardSizes)
 		next.CardSizes[args[0]] = cardSize{args[1], args[2]}
 	case "layout":
 		if !slices.Contains([]string{"auto", "stack", "grid"}, args[0]) {
-			return current, true, errors.New("请输入 auto、stack 或 grid")
+			return current, true, tr("请输入 auto、stack 或 grid", "Enter auto, stack or grid")
 		}
 		next.Layout = args[0]
 	case "theme":
 		if args[0] != "dark" && args[0] != "light" {
-			return current, true, errors.New("请输入 dark 或 light")
+			return current, true, tr("请输入 dark 或 light", "Enter dark or light")
 		}
 		next.Theme = args[0]
+	case "language":
+		selected := language(arg(args, 0))
+		if !selected.supported() {
+			return current, true, tr("请输入 zh-CN 或 en", "Enter zh-CN or en")
+		}
+		next.Language = selected
 	case "autostart", "discovery":
 		v, err := onOff(args[0])
 		if err != nil {

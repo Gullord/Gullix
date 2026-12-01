@@ -2,8 +2,6 @@ package tui
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"net"
 	"os"
 	"strconv"
@@ -20,7 +18,7 @@ const discoveryInterval = 15 * time.Second
 type beacon struct {
 	account.Lighthouse
 	latency time.Duration
-	problem string
+	problem message
 }
 
 type discoveryRound struct {
@@ -85,7 +83,7 @@ func checkDiscovery(ctx context.Context, c *control, cfg *pb.AppConfigDTO, previ
 				if queryErr != nil {
 					err = queryErr
 				} else if !peers.GetSuccess() {
-					err = errors.New("灯塔注册探测未通过")
+					err = tr("灯塔注册探测未通过", "Lighthouse registration check failed")
 				} else {
 					for _, key := range peers.GetList() {
 						if key == cfg.GetPublicKey() {
@@ -93,10 +91,10 @@ func checkDiscovery(ctx context.Context, c *control, cfg *pb.AppConfigDTO, previ
 							return
 						}
 					}
-					err = errors.New("灯塔尚未确认本机注册")
+					err = tr("灯塔尚未确认本机注册", "The lighthouse has yet to confirm this device’s registration")
 				}
 			}
-			next.results[i].problem = rpcError(err)
+			next.results[i].problem = rpcMessage(err)
 		})
 	}
 	workers.Wait()
@@ -105,14 +103,14 @@ func checkDiscovery(ctx context.Context, c *control, cfg *pb.AppConfigDTO, previ
 
 func connectLighthouse(ctx context.Context, c *control, cfg *pb.AppConfigDTO, site account.Lighthouse) error {
 	if cfg == nil {
-		return errors.New("无法读取设备身份")
+		return tr("无法读取设备身份", "Could not read the device identity")
 	}
 	if !validEndpoint(site.Address) || !validKey(site.PublicKey) || site.PublicKey == cfg.GetPublicKey() {
-		return errors.New("灯塔需要有效的 host:port 和其他设备的 64 位公钥")
+		return tr("灯塔需要有效的 host:port 和其他设备的 64 位公钥", "Enter a valid lighthouse host:port and the other device’s 64-character key")
 	}
 	if label, exists := cfg.GetWhitelist()[site.PublicKey]; exists {
 		if !discoveryRole(label) {
-			return fmt.Errorf("%s 已作为普通设备信任", site.Name)
+			return tr("%s 已作为普通设备信任", "%s is already trusted as a regular device", site.Name)
 		}
 	} else {
 		if _, err := checked(c.TrustPeer(ctx, &pb.TrustPeerRequest{PublicKey: site.PublicKey, Label: "@lighthouse: " + site.Name})); err != nil {

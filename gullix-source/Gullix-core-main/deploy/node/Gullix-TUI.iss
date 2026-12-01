@@ -1,4 +1,4 @@
-#ifndef AppVersion
+﻿#ifndef AppVersion
   #define AppVersion "0.7.3"
 #endif
 #ifndef AppArchitecture
@@ -35,15 +35,39 @@ UninstallDisplayIcon={app}\gullix-tui.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+ShowLanguageDialog=yes
 CloseApplications=yes
 RestartApplications=no
 
+[Languages]
+Name: "zh_CN"; MessagesFile: "languages\ChineseSimplified.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+zh_CN.TuiLanguage=zh-CN
+en.TuiLanguage=en
+zh_CN.TuiLaunch=启动 Gullix TUI
+en.TuiLaunch=Launch Gullix TUI
+zh_CN.TuiUninstall=卸载 Gullix TUI
+en.TuiUninstall=Uninstall Gullix TUI
+
 [Files]
+Source: "languages\Inno-Setup-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#ReleaseRoot}\*"; DestDir: "{app}"; Flags: ignoreversion
+
+[INI]
+Filename: "{app}\gullix-tui.ini"; Section: "Terminal"; Key: "Language"; String: "{cm:TuiLanguage}"
+
+[UninstallDelete]
+Type: files; Name: "{app}\gullix-tui.ini"
+
+[InstallDelete]
+Type: files; Name: "{group}\Uninstall Gullix TUI.lnk"; Languages: zh_CN
+Type: files; Name: "{group}\卸载 Gullix TUI.lnk"; Languages: en
 
 [Icons]
 Name: "{group}\Gullix TUI"; Filename: "{app}\gullix-tui.exe"; WorkingDir: "{app}"
-Name: "{group}\Uninstall Gullix TUI"; Filename: "{uninstallexe}"
+Name: "{group}\{cm:TuiUninstall}"; Filename: "{uninstallexe}"
 
 [Run]
-Filename: "{app}\gullix-tui.exe"; WorkingDir: "{app}"; Description: "Launch Gullix TUI"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\gullix-tui.exe"; WorkingDir: "{app}"; Description: "{cm:TuiLaunch}"; Flags: nowait postinstall skipifsilent

@@ -7,7 +7,6 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net"
 	"os"
@@ -60,10 +59,10 @@ func readIdentity(dir string) (localIdentity, error) {
 	cfg, err := ini.Load(filepath.Join(dir, "config", "core.ini"))
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return localIdentity{}, fmt.Errorf("尚未初始化数据目录 %s", dir)
+			return localIdentity{}, tr("尚未初始化数据目录 %s", "No identity has been created in %s", dir)
 		}
 		// INI parsing errors can include the original line, which may contain secrets.
-		return localIdentity{}, errors.New("无法读取 config/core.ini，请检查文件和格式")
+		return localIdentity{}, tr("无法读取 config/core.ini，请检查文件和格式", "Could not read config/core.ini. Check the file and its format")
 	}
 	common, keys := cfg.Section("CommonConfig"), cfg.Section("KeyConfig")
 	id := localIdentity{name: common.Key("name").String(), key: keys.Key("PublicKey").String(),
@@ -73,10 +72,10 @@ func readIdentity(dir string) (localIdentity, error) {
 	n, portErr := strconv.Atoi(port)
 	if err != nil || portErr != nil || n < 1 || n > 65535 ||
 		(!strings.EqualFold(host, "localhost") && !net.ParseIP(host).IsLoopback()) {
-		return id, errors.New("控制接口必须使用本机回环地址和有效端口")
+		return id, tr("控制接口必须使用本机回环地址和有效端口", "The control interface requires a loopback address and valid port")
 	}
 	if id.pass == "" || !validKey(id.key) {
-		return id, errors.New("本机公钥或控制密钥无效")
+		return id, tr("本机公钥或控制密钥无效", "Invalid local public key or control secret")
 	}
 	return id, nil
 }
@@ -101,11 +100,11 @@ func openControl(ctx context.Context, dir string) (*control, *pb.GetViewInfoResp
 	}
 	cert, err := os.ReadFile(filepath.Join(dir, "config", "control-cert.pem"))
 	if err != nil {
-		return nil, nil, errors.New("核心未运行或控制证书不可读")
+		return nil, nil, tr("核心未运行或控制证书不可读", "The core is offline or the control certificate is unreadable")
 	}
 	roots := x509.NewCertPool()
 	if !roots.AppendCertsFromPEM(cert) {
-		return nil, nil, errors.New("本机控制证书格式无效")
+		return nil, nil, tr("本机控制证书格式无效", "Invalid local control certificate format")
 	}
 	conn, err := grpc.NewClient("passthrough:///"+id.address, grpc.WithNoProxy(),
 		grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{
@@ -120,12 +119,18 @@ func openControl(ctx context.Context, dir string) (*control, *pb.GetViewInfoResp
 	view, err := client.GetViewInfo(call, &pb.NullRequest{}, grpc.WaitForReady(true))
 	if err != nil {
 		_ = conn.Close()
-		return nil, nil, fmt.Errorf("核心离线或本机证书、控制密钥不匹配: %w", err)
+		return nil, nil, wrapMessage(err, "核心离线或本机证书、控制密钥不匹配: %s", "The core is offline or the local certificate or control key does not match: %s")
 	}
 	return client, view, nil
 }
 
-func WriteStatus(ctx context.Context, dir string, w io.Writer) error {
+func WriteStatus(ctx context.Context, dir string, w io.Writer) (err error) {
+	defer func() {
+		if err != nil {
+			prefs, _ := loadPreferences(dir, installerLanguage())
+			err = wrappedMessage{literal(rpcMessage(err).render(prefs.Language)), err}
+		}
+	}()
 	client, view, err := openControl(ctx, dir)
 	if err != nil {
 		return err
@@ -186,14 +191,14 @@ func (l *localCore) executable() (string, error) {
 	if binary, err := exec.LookPath(name); err == nil {
 		return binary, nil
 	}
-	return "", errors.New("未找到 gullix-core，请使用完整节点包或通过 --core 指定路径")
+	return "", tr("未找到 gullix-core，请使用完整节点包或通过 --core 指定路径", "Could not find gullix-core. Use the full node package or pass its path with --core")
 }
 
 func (l *localCore) start(ctx context.Context) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.child.Load().running() {
-		return errors.New("本终端已启动核心")
+		return tr("本终端已启动核心", "This terminal has already started the core")
 	}
 	id, err := readIdentity(l.dir)
 	if err != nil {
@@ -202,7 +207,7 @@ func (l *localCore) start(ctx context.Context) error {
 	// An existing service (including one still handshaking) belongs to its launcher.
 	if occupied, err := net.DialTimeout("tcp", id.address, 300*time.Millisecond); err == nil {
 		_ = occupied.Close()
-		return errors.New("控制端口已使用；若为 Gullix 核心，终端会自动附加")
+		return tr("控制端口已使用；若为 Gullix 核心，终端会自动附加", "The control port is in use. The terminal will attach if it is a Gullix core")
 	}
 	binary, err := l.executable()
 	if err != nil {
@@ -262,14 +267,14 @@ func (l *localCore) start(ctx context.Context) error {
 	}()
 	select {
 	case <-child.done:
-		return fmt.Errorf("核心在接受控制连接前退出 (%v)，请查看 logs/core.log", child.err)
+		return tr("核心在接受控制连接前退出 (%v)，请查看 logs/core.log", "The core exited before accepting control connections (%v). See logs/core.log", child.err)
 	case <-deadline.Done():
 		_ = owner.Close()
-		return errors.New("核心启动超时，请查看 logs/core.log")
+		return tr("核心启动超时，请查看 logs/core.log", "Core startup timed out. See logs/core.log")
 	case line := <-reported:
 		if line != "GULLIX_CORE_READY" {
 			_ = owner.Close()
-			return errors.New("核心启动失败，请查看 logs/core.log 或使用配套版本")
+			return tr("核心启动失败，请查看 logs/core.log 或使用配套版本", "Core startup failed. See logs/core.log or use the bundled core")
 		}
 	}
 	client, _, err := openControl(deadline, l.dir)
@@ -296,9 +301,9 @@ func (l *localCore) stop(ctx context.Context) error {
 	}
 	select {
 	case <-child.done:
-		return errors.New("核心未能正常退出，已终止进程")
+		return tr("核心未能正常退出，已终止进程", "The core did not exit cleanly. The process was terminated")
 	case <-time.After(2 * time.Second):
-		return errors.New("等待终端启动的核心退出超时")
+		return tr("等待终端启动的核心退出超时", "Timed out waiting for the managed core to exit")
 	}
 }
 

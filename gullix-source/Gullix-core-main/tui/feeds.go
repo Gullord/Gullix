@@ -15,8 +15,11 @@ type update struct {
 	value  any
 }
 
-type connectionState struct{ problem string }
-type activityMessage struct{ level, text string }
+type connectionState struct{ problem message }
+type activityMessage struct {
+	level string
+	text  message
+}
 type rateSample struct{ up, down uint64 }
 type approvalState struct {
 	pipe  *approvalPipe
@@ -34,13 +37,13 @@ type approvalPipe struct {
 
 func (p *approvalPipe) decide(ctx context.Context, d *pb.Decision) error {
 	if p == nil {
-		return errors.New("审批通道尚未就绪")
+		return tr("审批通道尚未就绪", "The approval channel is not ready")
 	}
 	req := approvalRequest{d, make(chan error, 1)}
 	select {
 	case p.requests <- req:
 	case <-p.ctx.Done():
-		return errors.New("审批已关闭")
+		return tr("审批已关闭", "The approval channel was closed")
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -48,7 +51,7 @@ func (p *approvalPipe) decide(ctx context.Context, d *pb.Decision) error {
 	case err := <-req.sent:
 		return err
 	case <-p.ctx.Done():
-		return errors.New("审批已关闭")
+		return tr("审批已关闭", "The approval channel was closed")
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -78,7 +81,7 @@ func watchCore(ctx context.Context, dir string, refresh <-chan struct{}, out cha
 		}
 		if err != nil && err.Error() != lastProblem {
 			lastProblem = err.Error()
-			post(ctx, out, nil, connectionState{lastProblem})
+			post(ctx, out, nil, connectionState{rpcMessage(err)})
 		}
 		timer := time.NewTimer(time.Second)
 		select {
@@ -118,26 +121,26 @@ func watchSession(ctx context.Context, cancel context.CancelFunc, c *control, di
 			if m.GetLevel() < 0 || m.GetLevel() >= 2 {
 				level = "WARN"
 			}
-			post(ctx, out, c, activityMessage{level, m.GetMessage()})
+			post(ctx, out, c, activityMessage{level, literal(m.GetMessage())})
 		})
 	})
 	workers.Go(func() {
 		receive(ctx, func(ctx context.Context) (receiver[pb.InfoConnected], error) { return c.SubscribeConnect(ctx, req) }, func(e *pb.InfoConnected) {
-			verb := "设备已断开 · "
+			verb := tr("设备已断开 · %s", "Device disconnected · %s", e.GetInfo().GetName())
 			if e.GetIsConnect() {
-				verb = "设备已连接 · "
+				verb = tr("设备已连接 · %s", "Device connected · %s", e.GetInfo().GetName())
 			}
-			post(ctx, out, c, activityMessage{"PEER", verb + e.GetInfo().GetName()})
+			post(ctx, out, c, activityMessage{"PEER", verb})
 			notify()
 		})
 	})
 	workers.Go(func() {
 		receive(ctx, func(ctx context.Context) (receiver[pb.NewForwardMsg], error) { return c.SubscribeForward(ctx, req) }, func(e *pb.NewForwardMsg) {
-			verb := "映射已停止 · "
+			verb := tr("映射已停止 · %s", "Mapping stopped · %s", e.GetForward().GetName())
 			if e.GetIsStart() {
-				verb = "映射已开启 · "
+				verb = tr("映射已开启 · %s", "Mapping started · %s", e.GetForward().GetName())
 			}
-			post(ctx, out, c, activityMessage{"FWD", verb + e.GetForward().GetName()})
+			post(ctx, out, c, activityMessage{"FWD", verb})
 			notify()
 		})
 	})
@@ -222,7 +225,7 @@ func (c *control) watchApprovals(ctx context.Context, out chan<- update) {
 			case req := <-pipe.requests:
 				err := stream.Send(req.decision)
 				if errors.Is(err, io.EOF) {
-					err = errors.New("核心已关闭审批通道")
+					err = tr("核心已关闭审批通道", "The core closed the approval channel")
 				}
 				req.sent <- err
 				if err != nil {
