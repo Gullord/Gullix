@@ -112,6 +112,14 @@ func (m *NatInfoManager) GetByName(name string) (*Info, bool) {
 	// The desktop passes immutable public keys. Keep display-name lookup for older clients.
 	m.mu.Lock()
 	if peer, ok := m.jetty[name]; ok {
+		backup := m.ipv6Peers[name]
+		m.mu.Unlock()
+		if !m.currentOnlinePeer(peer) && m.currentOnlinePeer(backup) {
+			return backup, true
+		}
+		return peer, true
+	}
+	if peer := m.ipv6Peers[name]; peer != nil {
 		m.mu.Unlock()
 		return peer, true
 	}

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net"
+	"slices"
+	"sort"
 	"strconv"
 	"time"
 )
@@ -61,6 +63,17 @@ func (m *NatInfoManager) ipv6DiscoveryPeers() []*Info {
 	return peers
 }
 
+func (m *NatInfoManager) DisconnectLighthouse(key string) error {
+	var err error
+	if peer, ok := m.GetInfoByPubKey(key); ok && m.currentOnlinePeer(peer) {
+		err = peer.Close()
+	}
+	if peer := m.ipv6Peer(key); m.currentOnlinePeer(peer) {
+		err = errors.Join(err, peer.Close())
+	}
+	return err
+}
+
 func (m *NatInfoManager) ConnectLighthouse(ctx context.Context, address, key string) error {
 	if !m.Config.IsDiscoveryPeer(key) {
 		return errors.New("灯塔公钥未授权")
@@ -77,15 +90,42 @@ func (m *NatInfoManager) ConnectLighthouse(ctx context.Context, address, key str
 	if err != nil {
 		return err
 	}
-	var primary *Info
-	primary, _ = m.GetInfoByPubKey(key)
-	ipv4 := m.currentOnlinePeer(primary)
+	// Keep IPv4 working when available, while supporting IPv6-only lighthouses.
+	sort.SliceStable(addrs, func(i, j int) bool { return addrs[i].IP.To4() != nil && addrs[j].IP.To4() == nil })
+	primary, _ := m.GetInfoByPubKey(key)
+	secondary := m.ipv6Peer(key)
 	preferV6 := m.Config.PreferIPv6()
-	ipv6 := preferV6 && m.currentOnlinePeer(m.ipv6Peer(key))
+	var ipv4, ipv6 bool
+	for _, peer := range []*Info{primary, secondary} {
+		if !m.currentOnlinePeer(peer) {
+			continue
+		}
+		endpoint, ok := peer.Addr.(*net.UDPAddr)
+		if !ok {
+			continue
+		}
+		v6 := endpoint.IP.To4() == nil
+		if endpoint.Port == port && slices.ContainsFunc(addrs, func(addr net.IPAddr) bool {
+			return addr.IP.Equal(endpoint.IP) && addr.Zone == endpoint.Zone
+		}) {
+			if v6 {
+				ipv6 = true
+			} else {
+				ipv4 = true
+			}
+			continue
+		}
+		// Separate IPv4 and IPv6 registrations can be configured independently.
+		if slices.ContainsFunc(addrs, func(addr net.IPAddr) bool { return (addr.IP.To4() == nil) == v6 }) {
+			if err := peer.Close(); err != nil {
+				return err
+			}
+		}
+	}
 	var last error
 	for _, item := range addrs {
 		v6 := item.IP.To4() == nil
-		if (v6 && (!preferV6 || ipv6)) || (!v6 && ipv4) {
+		if (v6 && (ipv6 || !preferV6 && ipv4)) || (!v6 && ipv4) {
 			continue
 		}
 		deadline := 4 * time.Second

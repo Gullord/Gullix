@@ -1543,16 +1543,18 @@ extension _Pages on _GullixShellState {
             const SizedBox(height: 14),
             settingRow(
               Icons.cell_tower_outlined,
-              c.tr('灯塔', 'Lighthouses'),
+              c.tr('自动寻址', 'Device discovery'),
               c.connected && c.snapshot.bestLighthouse != null
                   ? c.tr(
                       '${c.snapshot.bestLighthouse!.name} · 发现服务可用 · ${c.snapshot.bestLighthouse!.latencyMs} ms',
                       '${c.snapshot.bestLighthouse!.name} · Discovery available · ${c.snapshot.bestLighthouse!.latencyMs} ms',
                     )
-                  : c.lighthouseLabel,
+                  : c.gateway.usesCustomLighthouse
+                  ? '${c.gateway.customLighthouse?.name ?? ''} · ${c.lighthouseLabel}'
+                  : '${c.tr('自动灯塔', 'Automatic')} · ${c.lighthouseLabel}',
               TextButton(
                 onPressed: lighthouseSettings,
-                child: Text(c.tr('查看自动调度', 'View automatic selection')),
+                child: Text(c.tr('选择灯塔', 'Choose lighthouse')),
               ),
             ),
             const Divider(),

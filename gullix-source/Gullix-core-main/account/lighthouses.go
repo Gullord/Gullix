@@ -15,12 +15,16 @@ type Lighthouse struct {
 	Address      string `json:"address"`
 	PublicKey    string `json:"publicKey"`
 	ManagedRelay bool   `json:"managedRelay"`
+	Community    bool   `json:"community"`
 }
 
 func (l Lighthouse) TrustLabel() string {
 	name := l.Name
-	for strings.HasPrefix(name, "[relay] ") {
-		name = strings.TrimPrefix(name, "[relay] ")
+	for strings.HasPrefix(name, "[relay] ") || strings.HasPrefix(name, "[community] ") {
+		name = strings.TrimPrefix(strings.TrimPrefix(name, "[relay] "), "[community] ")
+	}
+	if l.Community && l.ManagedRelay {
+		return relaypolicy.CommunityRelayLabel + name
 	}
 	if l.ManagedRelay {
 		return relaypolicy.ManagedRelayLabel + name
@@ -34,6 +38,7 @@ func (c *Client) Lighthouses(ctx context.Context) ([]Lighthouse, error) {
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set(relaypolicy.CommunityCapabilityHeader, "1")
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return nil, err

@@ -80,6 +80,9 @@ type NetworkConfig struct {
 }
 
 type LighthouseConfig struct {
+	CommunityRelay    bool   `ini:"CommunityRelay"`
+	CommunityAddress  string `ini:"CommunityAddress"`
+	RelayOwnerKeys    string `ini:"RelayOwnerKeys"`
 	RegistryURL       string `ini:"RegistryURL"`
 	RegistryTokenFile string `ini:"RegistryTokenFile"`
 	ManagedRelay      bool   `ini:"ManagedRelay"`

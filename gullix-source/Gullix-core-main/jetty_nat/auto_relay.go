@@ -55,10 +55,16 @@ func (m *NatInfoManager) autoRelayConnect(ctx context.Context, pubKey string,
 	var wg sync.WaitGroup
 	// 限制同时探测的数量，避免节点较多时突发大量 RPC。
 	slots := make(chan struct{}, 8)
-	for _, peer := range m.GetAllConnections() {
-		if !directOnlinePeer(peer) || m.Config.IsDiscoveryPeer(peer.GetPubKey()) && !m.Config.isManagedRelayPeer(peer.GetPubKey()) || peer.GetPubKey() == pubKey || peer.GetPubKey() == m.Config.Key.PublicKey {
+	seen := make(map[string]bool)
+	for _, peer := range append(m.GetAllConnections(), m.ipv6DiscoveryPeers()...) {
+		if !directOnlinePeer(peer) {
 			continue
 		}
+		key := peer.GetPubKey()
+		if seen[key] || m.Config.IsDiscoveryPeer(key) && !m.Config.isManagedRelayPeer(key) || key == pubKey || key == m.Config.Key.PublicKey {
+			continue
+		}
+		seen[key] = true
 		select {
 		case slots <- struct{}{}:
 		case <-ctx.Done():

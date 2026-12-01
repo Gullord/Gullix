@@ -31,6 +31,7 @@ import (
 	"core/auth"
 	"core/jetty_grpc"
 	"core/logger"
+	"core/relaypolicy"
 )
 
 type jettyControlServer struct {
@@ -130,7 +131,8 @@ func (j *jettyControlServer) JettyConnectIncoming(c context.Context, r *jetty_gr
 		if !j.isRegistered() || !isAutoConnPubKey(r.TargetName) || r.TargetName == cfg.Key.PublicKey || cfg.PeerBlocked(r.TargetName) {
 			return nil, errors.New("灯塔报告的连接请求无效或已被屏蔽")
 		}
-		if _, ok := discoveryEndpoint(r.Addr); !ok || !j.info.allowDiscovery() {
+		endpoint, ok := discoveryEndpoint(r.Addr)
+		if !ok || (cfg.isCommunityLighthouse(j.info.GetPubKey()) && !relaypolicy.PublicEndpoint(endpoint.Addr())) || !j.info.allowDiscovery() {
 			return nil, errors.New("灯塔报告的连接端点无效或请求过于频繁")
 		}
 		// An authenticated lighthouse may arrange a UDP punch for an unknown

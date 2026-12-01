@@ -107,3 +107,9 @@ func (a *AppConfig) isManagedRelayPeer(key string) bool {
 	defer a.mu.RUnlock()
 	return strings.HasPrefix(a.Whitelist[key], relaypolicy.ManagedRelayLabel)
 }
+
+func (a *AppConfig) isCommunityLighthouse(key string) bool {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return strings.HasPrefix(a.Whitelist[key], relaypolicy.CommunityRelayLabel)
+}

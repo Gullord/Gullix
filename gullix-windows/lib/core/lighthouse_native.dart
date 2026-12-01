@@ -11,75 +11,117 @@ const _officialLighthouses = [
 
 mixin LighthouseManagement {
   rpc.CoreEngineClient get api;
-  String get dataDirectory;
   List<LighthouseStatus>? get lighthousePoolOverride;
+  static const _settingsKey = 'lighthouseSettings';
+  static CallOptions get _shortCall =>
+      CallOptions(timeout: const Duration(seconds: 4));
   final Map<String, LighthouseHealth> _health = {};
+  final Map<String, String> _addresses = {};
   String? _selectedKey;
-  final List<LighthouseStatus> _lighthouseStatuses = [];
+  List<LighthouseStatus> _lighthouseStatuses = [];
   List<LighthouseStatus> get lighthouseStatuses =>
       List.unmodifiable(_lighthouseStatuses);
   bool _probingLighthouses = false;
-  DateTime _lastLighthouseProbe = DateTime(2000),
-      _lastPoolFetch = DateTime(2000);
+  int _modeRevision = 0;
+  DateTime? _lastLighthouseProbe, _lastPoolFetch;
+  List<LighthouseStatus> _pool = _officialLighthouses;
+  LighthouseStatus? _custom;
+  bool _useCustom = false;
+
+  LighthouseStatus? get customLighthouse => _custom;
+  bool get usesCustomLighthouse => _useCustom;
+
   Future<void> loadLighthouseConfiguration() async {
-    // Previous hand-written lighthouses.txt is intentionally no longer used.
-    _lighthouseStatuses.clear();
+    final prefs = await SharedPreferences.getInstance();
+    _custom = null;
+    _useCustom = false;
+    try {
+      final stored = prefs.getString(_settingsKey);
+      if (stored != null) {
+        final values = jsonDecode(stored) as Map<String, dynamic>;
+        final entry = _readEntry(values, managedRelay: true);
+        _custom = entry;
+        _useCustom = values['useCustom'] == true;
+      }
+    } catch (_) {
+      // A missing or damaged preference starts in automatic mode.
+    }
+    _pool = lighthousePoolOverride ?? _officialLighthouses;
+    _addresses.clear();
+    _lastPoolFetch = null;
+    _resetLighthouseHealth();
+  }
+
+  Future<void> configureLighthouse({
+    required bool useCustom,
+    LighthouseStatus? custom,
+  }) async {
+    final entry = custom ?? _custom;
+    if (useCustom && (entry == null || !_validEntry(entry))) {
+      throw const FormatException('灯塔地址、名称或公钥无效');
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setString(
+      _settingsKey,
+      jsonEncode({
+        'useCustom': useCustom,
+        if (entry != null) ...{
+          'name': entry.name,
+          'address': entry.address,
+          'publicKey': entry.publicKey,
+        },
+      }),
+    );
+    if (!saved) throw StateError('无法保存灯塔设置');
+    _custom = entry == null
+        ? null
+        : LighthouseStatus(
+            name: entry.name,
+            address: entry.address,
+            publicKey: entry.publicKey,
+            managedRelay: true,
+          );
+    _useCustom = useCustom;
+    _resetLighthouseHealth();
+  }
+
+  void _resetLighthouseHealth() {
+    _modeRevision++;
+    _lighthouseStatuses = [];
     _health.clear();
     _selectedKey = null;
-    _pool = List.of(lighthousePoolOverride ?? _officialLighthouses);
-    _lastLighthouseProbe = DateTime(2000);
-    _lastPoolFetch = DateTime(2000);
+    _lastLighthouseProbe = null;
   }
 
-  List<LighthouseStatus> _pool = List.of(_officialLighthouses);
+  bool _validEntry(LighthouseStatus entry) =>
+      entry.validEndpoint && utf8.encode(entry.name).length <= 192;
 
-  List<LighthouseStatus> _parseLighthouses(List<dynamic> entries) {
-    if (entries.length > 8) throw const FormatException('灯塔数量无效');
-    final keys = <String>{};
-    return entries.map((entry) {
-      final name = entry['name'] as String;
-      final address = entry['address'] as String;
-      final key = entry['publicKey'] as String;
-      final relay = entry['managedRelay'] as bool? ?? false;
-      final endpoint = Uri.tryParse('udp://$address');
-      if (name.trim().isEmpty ||
-          utf8.encode(name).length > 192 ||
-          name.contains(RegExp(r'[|=\r\n\x00]')) ||
-          !RegExp(r'^[a-f0-9]{64}$').hasMatch(key) ||
-          !keys.add(key) ||
-          endpoint == null ||
-          endpoint.host.isEmpty ||
-          !endpoint.hasPort ||
-          endpoint.port < 1 ||
-          endpoint.port > 65535 ||
-          endpoint.userInfo.isNotEmpty ||
-          endpoint.path.isNotEmpty ||
-          endpoint.hasQuery ||
-          endpoint.hasFragment ||
-          address.contains(RegExp(r'[\s/\\@]'))) {
-        throw const FormatException('灯塔目录数据无效');
-      }
-      return LighthouseStatus(
-        name: name,
-        address: address,
-        publicKey: key,
-        managedRelay: relay,
-      );
-    }).toList();
+  LighthouseStatus _readEntry(Map<String, dynamic> data, {bool? managedRelay}) {
+    final entry = LighthouseStatus(
+      name: data['name'] as String,
+      address: data['address'] as String,
+      publicKey: data['publicKey'] as String,
+      managedRelay: managedRelay ?? (data['managedRelay'] as bool? ?? false),
+      community: data['community'] as bool? ?? false,
+    );
+    if (!_validEntry(entry)) throw const FormatException('灯塔信息无效');
+    return entry;
   }
 
-  Future<void> _fetchLighthousePool() async {
-    if (DateTime.now().difference(_lastPoolFetch).inMinutes < 10) return;
-    _lastPoolFetch = DateTime.now();
-    if (lighthousePoolOverride != null) {
-      _pool = List.of(lighthousePoolOverride!);
+  Future<void> _fetchLighthousePool(int revision) async {
+    final last = _lastPoolFetch;
+    if (lighthousePoolOverride != null ||
+        (last != null && DateTime.now().difference(last).inSeconds < 60)) {
       return;
     }
+    _lastPoolFetch = DateTime.now();
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 4);
     try {
       final req = await http
           .getUrl(Uri.https('2t2t.top', '/api/lighthouses'))
           .timeout(const Duration(seconds: 5));
+      req.followRedirects = false;
+      req.headers.set('X-Gullix-Community-Lighthouses', '1');
       final res = await req.close().timeout(const Duration(seconds: 5));
       if (res.statusCode != 200) return;
       final body = await res
@@ -88,184 +130,191 @@ mixin LighthouseManagement {
           .timeout(const Duration(seconds: 4));
       if (body.length > 16384) return;
       final json = jsonDecode(body) as Map<String, dynamic>;
-      _pool = _parseLighthouses(json['lighthouses'] as List);
+      final entries = json['lighthouses'] as List;
+      if (entries.length > 8) return;
+      final pool = entries
+          .map((entry) => _readEntry(entry as Map<String, dynamic>))
+          .toList();
+      if (pool.map((entry) => entry.publicKey).toSet().length != pool.length) {
+        return;
+      }
+      if (revision == _modeRevision) _pool = pool;
     } catch (_) {
-      /* Retain verified HTTPS discovery results or bundled public keys. */
+      // Keep the last verified directory while HTTPS is unavailable.
     } finally {
       http.close(force: true);
     }
   }
 
   Future<void> maintainLighthouses(String ownKey) async {
+    final last = _lastLighthouseProbe;
     if (_probingLighthouses ||
-        DateTime.now().difference(_lastLighthouseProbe).inSeconds < 15) {
+        (last != null && DateTime.now().difference(last).inSeconds < 15)) {
       return;
     }
     _probingLighthouses = true;
+    final revision = _modeRevision;
+    final core = api;
+    bool current() => revision == _modeRevision;
     try {
-      await _fetchLighthousePool();
-      // Migrate old custom pools: remove only discovery-role trust entries.
-      final config = await api.getCoreConfig(rpc.GetCoreConfigRequest());
-      final previousPool = config.data.whitelist.entries
-          .where((e) => e.value.startsWith('@lighthouse:'))
-          .map(
-            (e) =>
-                LighthouseStatus(name: e.value, address: '', publicKey: e.key),
-          );
-      for (final old in previousPool.where(
-        (l) => !_pool.any((n) => n.publicKey == l.publicKey),
-      )) {
-        try {
-          await api.disconnectInfoByName(
-            rpc.GetInfoByNameRequest(name: old.publicKey),
-            options: CallOptions(timeout: const Duration(seconds: 4)),
-          );
-          await api.trustPeer(
-            rpc.TrustPeerRequest(publicKey: old.publicKey, remove: true),
-            options: CallOptions(timeout: const Duration(seconds: 4)),
-          );
-        } catch (_) {}
+      if (!_useCustom) await _fetchLighthousePool(revision);
+      if (!current()) return;
+      final targets = _useCustom ? [_custom!] : _pool;
+      final config = await core.getCoreConfig(
+        rpc.GetCoreConfigRequest(),
+        options: _shortCall,
+      );
+      if (!current() || !config.success || config.data.publicKey != ownKey) {
+        return;
       }
-      final targets = List<LighthouseStatus>.of(_pool);
-      _lighthouseStatuses
-        ..clear()
-        ..addAll(
-          targets.map(
-            (l) => LighthouseStatus(
-              name: l.name,
-              address: l.address,
-              publicKey: l.publicKey,
-              state: 'connecting',
-            ),
-          ),
+      for (final old in config.data.whitelist.entries) {
+        if (!current()) return;
+        if (!old.value.startsWith('@lighthouse:') ||
+            targets.any((entry) => entry.publicKey == old.key)) {
+          continue;
+        }
+        final disconnected = await core.disconnectInfoByName(
+          rpc.GetInfoByNameRequest(name: old.key),
+          options: _shortCall,
         );
-      await Future.wait(
+        if (!disconnected.success || !current()) return;
+        final removed = await core.trustPeer(
+          rpc.TrustPeerRequest(publicKey: old.key, remove: true),
+          options: _shortCall,
+        );
+        if (!removed.success) return;
+        _addresses.remove(old.key);
+      }
+      _lighthouseStatuses = [
+        for (final target in targets)
+          _lighthouseStatuses
+                  .where((entry) => entry.publicKey == target.publicKey)
+                  .firstOrNull ??
+              LighthouseStatus(
+                name: target.name,
+                address: target.address,
+                publicKey: target.publicKey,
+                state: 'connecting',
+              ),
+      ];
+      final results = await Future.wait(
         targets.map((target) async {
-          String state = 'unreachable';
+          var state = 'unreachable';
           int? latency;
           try {
-            var peers = await api.getAllConnections(
-              rpc.GetAllConnectionsRequest(),
-              options: CallOptions(timeout: const Duration(seconds: 4)),
-            );
-            final exists = peers.list.any(
-              (p) =>
-                  p.publicKey == target.publicKey &&
-                  p.status.toLowerCase() == 'online',
-            );
-            final previous = config.data.whitelist[target.publicKey];
-            if (previous != null && !previous.startsWith('@lighthouse:')) {
-              throw StateError('灯塔公钥已作为普通设备信任');
+            final key = target.publicKey;
+            final previous = config.data.whitelist[key];
+            if (key == ownKey ||
+                (previous != null && !previous.startsWith('@lighthouse:'))) {
+              throw StateError('灯塔公钥与本机或已信任的设备冲突');
+            }
+            final oldAddress = _addresses[key];
+            if (oldAddress != null && oldAddress != target.address) {
+              final response = await core.disconnectInfoByName(
+                rpc.GetInfoByNameRequest(name: key),
+                options: _shortCall,
+              );
+              if (!response.success) throw StateError('无法切换灯塔地址');
+              if (!current()) return null;
             }
             final prefix = target.managedRelay
-                ? '@lighthouse: [relay] '
+                ? (target.community
+                      ? '@lighthouse: [relay] [community] '
+                      : '@lighthouse: [relay] ')
                 : '@lighthouse: ';
             final label =
                 prefix +
-                target.name.replaceFirst(RegExp(r'^(\[relay\] )+'), '');
+                target.name.replaceFirst(
+                  RegExp(r'^(\[(relay|community)\] )+'),
+                  '',
+                );
             if (previous != label) {
-              final trust = await api.trustPeer(
-                rpc.TrustPeerRequest(publicKey: target.publicKey, label: label),
-                options: CallOptions(timeout: const Duration(seconds: 4)),
+              final trust = await core.trustPeer(
+                rpc.TrustPeerRequest(publicKey: key, label: label),
+                options: _shortCall,
               );
               if (!trust.success) throw StateError('灯塔公钥授权失败');
             }
-            try {
-              final connect = await api.connect(
-                rpc.ConnectRequest(
-                  target: target.address,
-                  discoveryPublicKey: target.publicKey,
-                ),
-                options: CallOptions(timeout: const Duration(seconds: 17)),
-              );
-              if (!connect.success) throw StateError(connect.message);
-            } on GrpcError catch (e) {
-              if (e.code != StatusCode.unimplemented) rethrow;
-              if (!exists) {
-                final connect = await api.directConnect(
-                  rpc.DirectConnectRequest(addr: target.address),
-                  options: CallOptions(timeout: const Duration(seconds: 17)),
-                );
-                if (!connect.success) throw StateError(connect.message);
-              }
-            }
-            if (!exists) {
-              peers = await api.getAllConnections(
-                rpc.GetAllConnectionsRequest(),
-                options: CallOptions(timeout: const Duration(seconds: 4)),
-              );
-            }
-            // Never accept a responding endpoint whose Ed25519 identity differs.
-            if (!peers.list.any((p) => p.publicKey == target.publicKey)) {
-              throw StateError('灯塔身份不匹配');
-            }
+            if (!current()) return null;
+            _addresses[key] = target.address;
+            final connect = await core.connect(
+              rpc.ConnectRequest(
+                target: target.address,
+                discoveryPublicKey: key,
+              ),
+              options: CallOptions(timeout: const Duration(seconds: 17)),
+            );
+            if (!connect.success) throw StateError(connect.message);
+            if (!current()) return null;
             state = 'unresponsive';
             final watch = Stopwatch()..start();
-            final response = await api.getInfoConnections(
-              rpc.GetInfoByNameRequest(name: target.publicKey),
-              options: CallOptions(timeout: const Duration(seconds: 4)),
+            final response = await core.getInfoConnections(
+              rpc.GetInfoByNameRequest(name: key),
+              options: _shortCall,
             );
-            watch.stop();
             if (!response.success || !response.list.contains(ownKey)) {
               throw StateError('灯塔未确认本机注册');
             }
             state = 'available';
             latency = watch.elapsedMilliseconds;
           } catch (_) {
-            /* A lighthouse failure must not disconnect the local core. */
+            // A lighthouse failure leaves the local core running.
           }
+          if (!current()) return null;
           final health = _health.putIfAbsent(
             target.publicKey,
             LighthouseHealth.new,
           );
-          health.record(state == 'available' ? latency : null);
-          final i = _lighthouseStatuses.indexWhere(
-            (l) => l.publicKey == target.publicKey,
+          health.record(latency);
+          return LighthouseStatus(
+            name: target.name,
+            address: target.address,
+            publicKey: target.publicKey,
+            state: state,
+            latencyMs: latency,
+            checkedAt: DateTime.now(),
+            stabilityScore: health.score,
+            successRate: health.successRate,
+            managedRelay: target.managedRelay,
+            community: target.community,
           );
-          if (i >= 0) {
-            _lighthouseStatuses[i] = LighthouseStatus(
-              name: target.name,
-              address: target.address,
-              publicKey: target.publicKey,
-              state: state,
-              latencyMs: latency,
-              checkedAt: DateTime.now(),
-              stabilityScore: health.score,
-              successRate: health.successRate,
-            );
-          }
         }),
       );
-      final available = _lighthouseStatuses.where((l) => l.available).toList()
+      if (!current()) return;
+      final entries = results.nonNulls.toList();
+      final available = entries.where((entry) => entry.available).toList()
         ..sort((a, b) => a.stabilityScore!.compareTo(b.stabilityScore!));
-      final current = available
-          .where((l) => l.publicKey == _selectedKey)
+      final selected = available
+          .where((entry) => entry.publicKey == _selectedKey)
           .firstOrNull;
       if (available.isEmpty) {
         _selectedKey = null;
-      } else if (current == null ||
+      } else if (selected == null ||
           (_health[available.first.publicKey]!.consecutiveSuccesses >= 2 &&
-              available.first.stabilityScore! < current.stabilityScore! * .8)) {
+              available.first.stabilityScore! <
+                  selected.stabilityScore! * .8)) {
         _selectedKey = available.first.publicKey;
       }
-      for (var i = 0; i < _lighthouseStatuses.length; i++) {
-        final l = _lighthouseStatuses[i];
-        _lighthouseStatuses[i] = LighthouseStatus(
-          name: l.name,
-          address: l.address,
-          publicKey: l.publicKey,
-          state: l.state,
-          latencyMs: l.latencyMs,
-          checkedAt: l.checkedAt,
-          stabilityScore: l.stabilityScore,
-          successRate: l.successRate,
-          selected: l.publicKey == _selectedKey,
-        );
-      }
+      _lighthouseStatuses = [
+        for (final entry in entries)
+          LighthouseStatus(
+            name: entry.name,
+            address: entry.address,
+            publicKey: entry.publicKey,
+            state: entry.state,
+            latencyMs: entry.latencyMs,
+            checkedAt: entry.checkedAt,
+            stabilityScore: entry.stabilityScore,
+            successRate: entry.successRate,
+            selected: entry.publicKey == _selectedKey,
+            managedRelay: entry.managedRelay,
+            community: entry.community,
+          ),
+      ];
     } catch (_) {
-      _lighthouseStatuses.clear();
+      if (current()) _lighthouseStatuses = [];
     } finally {
-      _lastLighthouseProbe = DateTime.now();
+      if (current()) _lastLighthouseProbe = DateTime.now();
       _probingLighthouses = false;
     }
   }

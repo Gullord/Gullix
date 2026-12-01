@@ -78,7 +78,26 @@ func (a *AppConfig) Validate() error {
 	if a.Lighthouse.ManagedRelay && a.Lighthouse.RegistryURL == "" {
 		return invalidConfig("LighthouseConfig.ManagedRelay", "受管中继必须接入灯塔集群和流量授权服务")
 	}
-	if a.Lighthouse.RegistryURL != "" && (!a.Lighthouse.Serve || !validRegistryURL(a.Lighthouse.RegistryURL) || a.Lighthouse.RegistryTokenFile == "") {
+	if a.Lighthouse.CommunityRelay && (!a.Lighthouse.Serve || a.Lighthouse.ManagedRelay || a.Lighthouse.RegistryTokenFile != "") {
+		return invalidConfig("LighthouseConfig.CommunityRelay", "自建灯塔中继需要开启 Serve，并独立于官方中继运行")
+	}
+	if address := a.Lighthouse.CommunityAddress; address != "" {
+		if !a.Lighthouse.CommunityRelay || a.Lighthouse.RegistryURL == "" || validateAutoConnAddr(address) != nil {
+			return invalidConfig("LighthouseConfig.CommunityAddress", "加入公共池的自建灯塔需配置控制服务和公网 UDP 地址")
+		}
+	}
+	if keys := a.Lighthouse.RelayOwnerKeys; keys != "" {
+		if !a.Lighthouse.CommunityRelay || len(keys) > 16*65 {
+			return invalidConfig("LighthouseConfig.RelayOwnerKeys", "仅自建灯塔支持最多 16 个设备公钥豁免")
+		}
+		for key := range strings.SplitSeq(keys, ",") {
+			if !isAutoConnPubKey(strings.TrimSpace(key)) {
+				return invalidConfig("LighthouseConfig.RelayOwnerKeys", "豁免名单须为逗号分隔的设备公钥")
+			}
+		}
+	}
+	if a.Lighthouse.RegistryURL != "" && (!a.Lighthouse.Serve || !validRegistryURL(a.Lighthouse.RegistryURL) ||
+		(a.Lighthouse.RegistryTokenFile == "" && a.Lighthouse.CommunityAddress == "")) {
 		return invalidConfig("LighthouseConfig.RegistryURL", "集群灯塔需开启 Serve，配置 HTTPS 地址和凭据文件")
 	}
 	if a.Lighthouse.AutoConnect && a.Lighthouse.Addr != "" {

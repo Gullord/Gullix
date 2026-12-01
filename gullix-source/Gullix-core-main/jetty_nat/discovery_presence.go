@@ -40,7 +40,11 @@ func (m *NatInfoManager) localDiscoveryPresence() *jetty_grpc.DiscoveryPresenceR
 
 func (j *jettyControlServer) FederatedPresence(context.Context, *jetty_grpc.DiscoveryPresenceRequest) (*jetty_grpc.DiscoveryPresenceResponse, error) {
 	m := GetManager()
-	if m == nil || j.info == nil || !m.Config.federationPeer(j.info.GetPubKey()) || !m.currentOnlinePeer(j.info) {
+	if m == nil || m.Config.Lighthouse.CommunityRelay || j.info == nil || !m.currentOnlinePeer(j.info) {
+		return nil, errors.New("unauthorized discovery presence request")
+	}
+	member, known := m.Config.federationMember(j.info.GetPubKey())
+	if !known || member.Community {
 		return nil, errors.New("unauthorized discovery presence request")
 	}
 	return m.localDiscoveryPresence(), nil
@@ -80,6 +84,9 @@ func (m *NatInfoManager) DiscoverySites(ctx context.Context) []*core_grpc.Discov
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 	for i, site := range sites {
+		if site.Community {
+			continue
+		}
 		workers.Go(func() {
 			peer, _ := m.GetInfoByPubKey(site.PublicKey)
 			var remote *jetty_grpc.DiscoveryPresenceResponse
@@ -90,5 +97,10 @@ func (m *NatInfoManager) DiscoverySites(ctx context.Context) []*core_grpc.Discov
 		})
 	}
 	workers.Wait()
-	return append(result, remotes...)
+	for _, remote := range remotes {
+		if remote != nil {
+			result = append(result, remote)
+		}
+	}
+	return result
 }

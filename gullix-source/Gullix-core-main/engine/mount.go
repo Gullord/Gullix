@@ -694,6 +694,10 @@ func (s *CoreGrpcServer) JettyConnect(c context.Context, r *core_grpc.JettyConne
 	return &core_grpc.BaseResponse{Success: true}, nil
 }
 func (s *CoreGrpcServer) DisconnectInfoByName(c context.Context, r *core_grpc.GetInfoByNameRequest) (*core_grpc.BaseResponse, error) {
+	if s.coreMgr.GetConfig().IsDiscoveryPeer(r.Name) {
+		err := s.coreMgr.DisconnectLighthouse(r.Name)
+		return &core_grpc.BaseResponse{Success: err == nil}, err
+	}
 	info, ok := s.coreMgr.GetByName(r.Name)
 	if !ok {
 		return &core_grpc.BaseResponse{Success: false}, errors.New("未知用户")

@@ -3,10 +3,11 @@
 package relaypolicy
 
 const (
-	ManagedRelayLabel = "@lighthouse: [relay] "
-	MaxSites          = 8 // Also the limit understood by existing client discovery pools.
-	BlockSize         = 4 * 1024 * 1024
-	MaxRate           = 1024 * 1024 * 1024
+	ManagedRelayLabel   = "@lighthouse: [relay] "
+	CommunityRelayLabel = ManagedRelayLabel + "[community] "
+	MaxSites            = 8 // Also the limit understood by existing client discovery pools.
+	BlockSize           = 4 * 1024 * 1024
+	MaxRate             = 1024 * 1024 * 1024
 )
 
 type LeaseRequest struct {
@@ -37,4 +38,5 @@ type Site struct {
 	Address      string `json:"address"`
 	Name         string `json:"name"`
 	ManagedRelay bool   `json:"managedRelay,omitempty"`
+	Community    bool   `json:"community,omitempty"`
 }

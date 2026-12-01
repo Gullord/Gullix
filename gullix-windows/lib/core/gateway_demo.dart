@@ -52,6 +52,19 @@ class DemoGateway implements CoreGateway {
   final Map<String, String> _trusted = {};
   final Map<String, String> _blocked = {};
   @override
+  bool usesCustomLighthouse = false;
+  @override
+  LighthouseStatus? customLighthouse;
+  @override
+  Future<void> configureLighthouse({
+    required bool useCustom,
+    LighthouseStatus? custom,
+  }) async {
+    usesCustomLighthouse = useCustom;
+    customLighthouse = custom ?? customLighthouse;
+  }
+
+  @override
   bool get demo => true;
   @override
   bool get initialized => true;

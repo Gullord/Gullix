@@ -19,11 +19,16 @@ package JettyNat
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/tls"
+	"encoding/hex"
 	"errors"
 	"net"
+	"slices"
 	"time"
 
 	"core/logger"
+	"core/relaypolicy"
 
 	"github.com/quic-go/quic-go"
 )
@@ -34,11 +39,27 @@ func (m *NatInfoManager) init() error {
 	if err != nil {
 		return err
 	}
+	if m.Config.Lighthouse.CommunityAddress != "" {
+		privateKey, err := hex.DecodeString(m.Config.Key.PrivateKey)
+		if err != nil || len(privateKey) != ed25519.PrivateKeySize {
+			return errors.New("自建灯塔身份无效")
+		}
+		probe, err := relaypolicy.LighthouseProbeTLS(privateKey)
+		if err != nil {
+			return err
+		}
+		tlsConf.GetConfigForClient = func(hello *tls.ClientHelloInfo) (*tls.Config, error) {
+			if slices.Equal(hello.SupportedProtos, probe.NextProtos) {
+				return probe, nil
+			}
+			return nil, nil
+		}
+	}
 	m.registry, err = newLighthouseRegistry(m.Config)
 	if err != nil {
 		return err
 	}
-	if m.Config.Lighthouse.ManagedRelay {
+	if m.Config.Lighthouse.ManagedRelay || m.Config.Lighthouse.CommunityRelay {
 		m.relayController = newManagedRelayController(m.registry)
 	}
 	m.Config.TlsConfig = tlsConf

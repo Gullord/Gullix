@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"core/relaypolicy"
+	"crypto/ed25519"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,6 +24,9 @@ import (
 type lighthouseRegistry struct {
 	base, key, token string
 	client           *http.Client
+	community        bool
+	name, address    string
+	privateKey       ed25519.PrivateKey
 }
 
 type lighthouseHTTPError struct{ status int }
@@ -47,6 +52,17 @@ func newLighthouseRegistry(config *AppConfig) (*lighthouseRegistry, error) {
 	if cfg.RegistryURL == "" {
 		return nil, nil
 	}
+	client := &http.Client{Timeout: 6 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	registry := &lighthouseRegistry{base: strings.TrimRight(cfg.RegistryURL, "/"), key: strings.ToLower(config.Key.PublicKey), client: client}
+	if cfg.CommunityAddress != "" {
+		key, err := hex.DecodeString(config.Key.PrivateKey)
+		if err != nil || len(key) != ed25519.PrivateKeySize {
+			return nil, errors.New("自建灯塔身份无效")
+		}
+		registry.community, registry.name, registry.address, registry.privateKey = true, config.Common.Name, cfg.CommunityAddress, key
+		return registry, nil
+	}
+	client.Timeout = 2500 * time.Millisecond
 	file, err := os.Open(cfg.RegistryTokenFile)
 	if err != nil {
 		return nil, errors.New("无法读取灯塔集群凭据文件")
@@ -57,10 +73,8 @@ func newLighthouseRegistry(config *AppConfig) (*lighthouseRegistry, error) {
 	if err != nil || len(data) == 128 || !isAutoConnPubKey(token) {
 		return nil, errors.New("灯塔集群凭据格式无效")
 	}
-	return &lighthouseRegistry{
-		base: strings.TrimRight(cfg.RegistryURL, "/"), key: strings.ToLower(config.Key.PublicKey), token: token,
-		client: &http.Client{Timeout: 2500 * time.Millisecond, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
-	}, nil
+	registry.token = token
+	return registry, nil
 }
 
 func (r *lighthouseRegistry) request(ctx context.Context, method, path string, input, result any) error {
@@ -77,8 +91,11 @@ func (r *lighthouseRegistry) request(ctx context.Context, method, path string, i
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+r.token)
-	req.Header.Set("X-Gullix-Lighthouse", r.key)
+	if r.token != "" {
+		req.Header.Set("Authorization", "Bearer "+r.token)
+		req.Header.Set("X-Gullix-Lighthouse", r.key)
+		req.Header.Set(relaypolicy.CommunityCapabilityHeader, "1")
+	}
 	response, err := r.client.Do(req)
 	if err != nil {
 		return err
@@ -102,9 +119,20 @@ func (r *lighthouseRegistry) refresh(ctx context.Context, cfg *AppConfig) error 
 	var reply struct {
 		Sites []relaypolicy.Site `json:"sites"`
 	}
-	if err := r.request(ctx, http.MethodGet, "/api/lighthouse/cluster", nil, &reply); err != nil {
+	var err error
+	if r.community {
+		registration := relaypolicy.CommunityRegistration{PublicKey: r.key, Name: r.name, Address: r.address,
+			Registry: r.base, IssuedAt: time.Now().Unix()}
+		if err = registration.Sign(r.privateKey); err == nil {
+			err = r.request(ctx, http.MethodPost, relaypolicy.CommunityRegistrationPath, registration, &reply)
+		}
+	} else {
+		err = r.request(ctx, http.MethodGet, "/api/lighthouse/cluster", nil, &reply)
+	}
+	if err != nil {
 		var status lighthouseHTTPError
-		if errors.As(err, &status) && (status.status == http.StatusUnauthorized || status.status == http.StatusForbidden) {
+		if errors.As(err, &status) && (status.status == http.StatusUnauthorized || status.status == http.StatusForbidden ||
+			r.community && status.status == http.StatusConflict) {
 			cfg.setFederationRoster(nil)
 		}
 		return err

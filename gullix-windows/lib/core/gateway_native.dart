@@ -348,7 +348,9 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
         lighthouses: lighthouseStatuses,
         devices: devices.list
             .where(
-              (d) => !lighthouseStatuses.any((l) => l.publicKey == d.publicKey),
+              (d) => !(config.data.whitelist[d.publicKey] ?? '').startsWith(
+                '@lighthouse:',
+              ),
             )
             .map(
               (d) => Device(

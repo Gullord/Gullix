@@ -19,8 +19,10 @@ package JettyNat
 
 import (
 	"context"
+	"time"
 
 	"core/logger"
+	"core/relaypolicy"
 
 	"github.com/quic-go/quic-go"
 )
@@ -47,6 +49,11 @@ func HandleQuicListener(ctx context.Context, ls *quic.Listener) {
 			}
 		}
 
+		if conn.ConnectionState().TLS.NegotiatedProtocol == relaypolicy.LighthouseProbeALPN {
+			timer := time.AfterFunc(3*time.Second, func() { _ = conn.CloseWithError(0, "probe ended") })
+			context.AfterFunc(conn.Context(), func() { timer.Stop() })
+			continue
+		}
 		go func(c *quic.Conn) {
 			_, err := NatInfoMgr.Register(c, 0, nil)
 			if err != nil {

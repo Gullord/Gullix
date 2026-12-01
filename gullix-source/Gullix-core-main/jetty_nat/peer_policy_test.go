@@ -9,6 +9,31 @@ import (
 	"time"
 )
 
+func TestCommunityRelaySharesGuestRateAndExemptsOnlyItsOwner(t *testing.T) {
+	controller := newManagedRelayController(nil)
+	lifetime, stop := context.WithCancel(context.Background())
+	defer stop()
+	owner := controller.localLimiter(lifetime, "owner-key", "owner-key")
+	guest := controller.localLimiter(lifetime, "guest-key", "owner-key")
+	parallel := controller.localLimiter(lifetime, "guest-key", "owner-key")
+	if guest != parallel || guest.bytesPerSecond != 10*1024*1024 || owner.bytesPerSecond != 0 {
+		t.Fatalf("unexpected community relay bandwidth: guest %d, owner %d", guest.bytesPerSecond, owner.bytesPerSecond)
+	}
+	if err := guest.WaitN(lifetime, 10*1024*1024); err != nil {
+		t.Fatal(err)
+	}
+	deadline, cancel := context.WithTimeout(lifetime, 100*time.Millisecond)
+	defer cancel()
+	if err := parallel.WaitN(deadline, 1024); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("parallel guest session bypassed the combined limit: %v", err)
+	}
+	for range 2 {
+		if err := owner.WaitN(deadline, 10*1024*1024); err != nil {
+			t.Fatalf("owner traffic was throttled: %v", err)
+		}
+	}
+}
+
 func TestPeerBlocksPersistAndExpire(t *testing.T) {
 	configPath := filepath.Join(t.TempDir(), "core.ini")
 	blocked, paused := strings.Repeat("a", 64), strings.Repeat("b", 64)

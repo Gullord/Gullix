@@ -3,6 +3,7 @@ package JettyNat
 import (
 	"context"
 	"core/jetty_grpc"
+	"core/logger"
 	"core/relaypolicy"
 	"errors"
 	"net/netip"
@@ -50,16 +51,21 @@ func (m *NatInfoManager) SetPreferIPv6(on bool) error {
 }
 
 func (a *AppConfig) federationPeer(key string) bool {
+	_, known := a.federationMember(key)
+	return known
+}
+
+func (a *AppConfig) federationMember(key string) (relaypolicy.Site, bool) {
 	if !a.Lighthouse.Serve || !isAutoConnPubKey(key) || key == a.Key.PublicKey {
-		return false
+		return relaypolicy.Site{}, false
 	}
 	if a.Lighthouse.RegistryURL == "" {
-		return key == a.Lighthouse.FederationKey
+		return relaypolicy.Site{PublicKey: key, Address: a.Lighthouse.FederationAddr}, key == a.Lighthouse.FederationKey
 	}
 	a.mu.RLock()
 	defer a.mu.RUnlock()
-	_, known := a.federationRoster[key]
-	return known && time.Now().Before(a.federationUntil)
+	site, known := a.federationRoster[key]
+	return site, known && time.Now().Before(a.federationUntil)
 }
 
 func (a *AppConfig) federationSites() []relaypolicy.Site {
@@ -92,9 +98,20 @@ func (m *NatInfoManager) startFederation() {
 		timer := time.NewTicker(12 * time.Second)
 		defer timer.Stop()
 		known := make(map[string]bool)
+		lastEnrollment := ""
 		for {
 			if m.registry != nil {
-				_ = m.registry.refresh(m.Ctx, m.Config)
+				err := m.registry.refresh(m.Ctx, m.Config)
+				if m.registry.community && m.Ctx.Err() == nil {
+					message := "自建灯塔已接入公共灯塔池"
+					if err != nil {
+						message = "自建灯塔登记未成功，将自动重试: " + err.Error()
+					}
+					if message != lastEnrollment {
+						logger.Sugar.Info(message)
+						lastEnrollment = message
+					}
+				}
 			}
 			m.maintainFederatedPeers(known)
 			select {
@@ -147,8 +164,15 @@ func (m *NatInfoManager) forwardDiscovery(ctx context.Context, source, target, e
 
 func (j *jettyControlServer) FederatedDiscover(ctx context.Context, request *jetty_grpc.FederatedDiscoveryRequest) (*jetty_grpc.JettyPubConnectRespown, error) {
 	m := GetManager()
-	if m == nil || j.info == nil || !m.Config.federationPeer(j.info.GetPubKey()) || !m.currentOnlinePeer(j.info) || request == nil || !isAutoConnPubKey(request.SourceKey) || !isAutoConnPubKey(request.TargetKey) || request.SourceKey == request.TargetKey {
+	if m == nil || j.info == nil || !m.currentOnlinePeer(j.info) || request == nil || !isAutoConnPubKey(request.SourceKey) || !isAutoConnPubKey(request.TargetKey) || request.SourceKey == request.TargetKey {
 		return nil, errors.New("仅接受已认证发现层成员转发的发现请求")
+	}
+	member, ok := m.Config.federationMember(j.info.GetPubKey())
+	if !ok {
+		return nil, errors.New("仅接受已认证发现层成员转发的发现请求")
+	}
+	if member.Community && !j.info.allowDiscovery() {
+		return nil, errors.New("发现请求过于频繁")
 	}
 	// The other lighthouse supplies the observed QUIC endpoint of its authenticated client.
 	ep, ok := discoveryEndpoint(request.SourceEndpoint)

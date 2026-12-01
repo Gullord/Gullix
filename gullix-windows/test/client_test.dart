@@ -276,7 +276,7 @@ void main() {
     },
   );
   testWidgets(
-    'authorize-only saves trust without needing an address; lighthouse panel is read only',
+    'authorize-only saves trust and discovery settings support custom lighthouses',
     (tester) async {
       tester.view.physicalSize = const Size(960, 700);
       tester.view.devicePixelRatio = 1;
@@ -313,12 +313,39 @@ void main() {
       expect(c.activities.any((a) => a.message.contains('已授权对方')), isTrue);
       await tester.tap(find.byTooltip('设置').first);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('查看自动调度'));
-      await tester.tap(find.text('查看自动调度'));
+      await tester.ensureVisible(find.text('选择灯塔'));
+      await tester.tap(find.text('选择灯塔'));
       await tester.pumpAndSettle();
-      expect(find.text('灯塔自动调度'), findsOneWidget);
+      expect(find.byType(SegmentedButton<bool>), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('保存'), findsNothing);
+      expect(c.gateway.usesCustomLighthouse, isFalse);
+      await tester.tap(find.text('自定义灯塔'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('lighthouse-address')),
+        'my-lighthouse.example:5504',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('lighthouse-key')),
+        'a' * 64,
+      );
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      expect(c.gateway.usesCustomLighthouse, isTrue);
+      expect(c.gateway.customLighthouse?.address, 'my-lighthouse.example:5504');
+      await tester.tap(find.text('选择灯塔'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SegmentedButton<bool>),
+          matching: find.text('自动灯塔'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      expect(c.gateway.usesCustomLighthouse, isFalse);
+      expect(c.gateway.customLighthouse?.address, 'my-lighthouse.example:5504');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(c.shutdown);

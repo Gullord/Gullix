@@ -52,13 +52,28 @@ class LighthouseStatus {
     this.successRate,
     this.selected = false,
     this.managedRelay = false,
+    this.community = false,
   });
   final String name, address, publicKey, state;
   final int? latencyMs;
   final DateTime? checkedAt;
   final double? stabilityScore, successRate;
-  final bool selected, managedRelay;
+  final bool selected, managedRelay, community;
   bool get available => state == 'available';
+  bool get validEndpoint {
+    final endpoint = Uri.tryParse('udp://$address');
+    return name.trim().isNotEmpty &&
+        !name.contains(RegExp(r'[|=\r\n\x00]')) &&
+        RegExp(r'^[a-f0-9]{64}$').hasMatch(publicKey) &&
+        address.length <= 260 &&
+        !address.contains(RegExp(r'[\s/\\@?#\x00-\x1f]')) &&
+        endpoint != null &&
+        endpoint.host.isNotEmpty &&
+        endpoint.hasPort &&
+        endpoint.port >= 1 &&
+        endpoint.port <= 65535;
+  }
+
   String get label => switch (state) {
     'available' => '发现服务可用',
     'connecting' => '正在连接',
@@ -180,6 +195,12 @@ abstract class CoreGateway {
   Future<void> activate(String key);
   bool get ownsProcess;
   String get dataDirectory;
+  bool get usesCustomLighthouse;
+  LighthouseStatus? get customLighthouse;
+  Future<void> configureLighthouse({
+    required bool useCustom,
+    LighthouseStatus? custom,
+  });
   Stream<CoreEvent> get events;
   Future<void> discover();
   Future<CoreSnapshot> refresh();

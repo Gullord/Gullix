@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -22,6 +23,7 @@ type managedRelayController struct {
 	slots    chan struct{}
 	mu       sync.Mutex
 	rates    map[string]managedRate
+	local    map[string]*localRelayRate
 }
 
 type managedRate struct {
@@ -29,8 +31,41 @@ type managedRate struct {
 	lastUsed time.Time
 }
 
+type localRelayRate struct {
+	limiter *relayBandwidthLimiter
+	users   int
+}
+
 func newManagedRelayController(registry *lighthouseRegistry) *managedRelayController {
-	return &managedRelayController{registry: registry, slots: make(chan struct{}, maxManagedRelaySessions), rates: make(map[string]managedRate)}
+	return &managedRelayController{registry: registry, slots: make(chan struct{}, maxManagedRelaySessions),
+		rates: make(map[string]managedRate), local: make(map[string]*localRelayRate)}
+}
+
+func (c *managedRelayController) localLimiter(lifetime context.Context, source, ownerKeys string) *relayBandwidthLimiter {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	rate := c.local[source]
+	if rate == nil {
+		limiter := newRelayBandwidthLimiter(defaultRelayBytesPerSecond)
+		for key := range strings.SplitSeq(ownerKeys, ",") {
+			if strings.EqualFold(strings.TrimSpace(key), source) {
+				limiter.setRate(0)
+				break
+			}
+		}
+		rate = &localRelayRate{limiter: limiter}
+		c.local[source] = rate
+	}
+	rate.users++
+	context.AfterFunc(lifetime, func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		rate.users--
+		if rate.users == 0 {
+			delete(c.local, source)
+		}
+	})
+	return rate.limiter
 }
 
 func (c *managedRelayController) acquire(ctx context.Context) bool {

@@ -2,55 +2,155 @@ part of 'app.dart';
 
 extension _Dialogs on _GullixShellState {
   Future<void> lighthouseSettings() async {
-    await showDialog<void>(
+    var useCustom = c.gateway.usesCustomLighthouse;
+    var name = c.gateway.customLighthouse?.name ?? '';
+    var address = c.gateway.customLighthouse?.address ?? '';
+    var key = c.gateway.customLighthouse?.publicKey ?? '';
+    String? error;
+    final selection = await showDialog<({bool useCustom, LighthouseStatus? entry})>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(c.tr('灯塔自动调度', 'Automatic lighthouse selection')),
-        content: SizedBox(
-          width: 580,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  c.tr(
-                    '系统自动获取灯塔池，持续验证身份与发现服务，根据近期成功率、连续失败、延迟和延迟波动选择稳定的连接。当前灯塔失效时自动切换；短暂的延迟变化不会频繁切换。',
-                    'Gullix verifies discovery service identity and selects a stable lighthouse using success rates, latency, and failures. It switches automatically if the current lighthouse fails.',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => AlertDialog(
+          title: Text(c.tr('自动寻址', 'Device discovery')),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        icon: const Icon(Icons.auto_awesome_outlined),
+                        label: Text(c.tr('自动灯塔', 'Automatic')),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        icon: const Icon(Icons.cell_tower_outlined),
+                        label: Text(c.tr('自定义灯塔', 'Custom lighthouse')),
+                      ),
+                    ],
+                    selected: {useCustom},
+                    onSelectionChanged: (mode) => update(() {
+                      useCustom = mode.single;
+                      error = null;
+                    }),
                   ),
-                  style: TextStyle(fontSize: 12, height: 1.7),
-                ),
-                const SizedBox(height: 16),
-                ...c.snapshot.lighthouses.map(
-                  (l) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Text(
-                      '${l.selected ? "自动选用 · " : "候选 · "}${l.name} · ${c.connected ? l.label : "等待核心启动"}'
-                      '${c.connected && l.available ? " · ${l.latencyMs} ms" : ""}'
-                      '${l.successRate == null ? "" : " · 近期成功率 ${(l.successRate! * 100).round()}%"}',
-                      style: const TextStyle(fontSize: 12, height: 1.7),
+                  const SizedBox(height: 16),
+                  Text(
+                    useCustom
+                        ? c.tr(
+                            'Gullix 将连接你指定的灯塔，并验证它的公钥。请输入部署时显示的地址和灯塔公钥。',
+                            'Gullix connects to your chosen lighthouse and verifies its public key. Use the address and key printed by the installer.',
+                          )
+                        : c.tr(
+                            'Gullix 会从公共灯塔池选择稳定的灯塔，并在连接失效时自动切换。',
+                            'Gullix selects a stable lighthouse from the public pool and switches when the connection fails.',
+                          ),
+                  ),
+                  if (useCustom) ...[
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const ValueKey('lighthouse-name'),
+                      initialValue: name,
+                      maxLength: 64,
+                      decoration: InputDecoration(
+                        labelText: c.tr('灯塔名称', 'Name'),
+                      ),
+                      onChanged: (value) => name = value,
                     ),
-                  ),
-                ),
-                Text(
-                  c.tr(
-                    '用户无需指定灯塔。自建灯塔由运营方验证并接入候选池后参与自动调度。',
-                    'Gullix automatically selects a lighthouse from the approved pool.',
-                  ),
-                  style: TextStyle(fontSize: 12, height: 1.7),
-                ),
-              ],
+                    TextFormField(
+                      key: const ValueKey('lighthouse-address'),
+                      initialValue: address,
+                      decoration: InputDecoration(
+                        labelText: c.tr('UDP 地址', 'UDP address'),
+                        hintText: 'lighthouse.example.com:5504',
+                      ),
+                      onChanged: (value) => address = value,
+                    ),
+                    const SizedBox(height: 10),
+                    TextFormField(
+                      key: const ValueKey('lighthouse-key'),
+                      initialValue: key,
+                      maxLength: 64,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: InputDecoration(
+                        labelText: c.tr('灯塔公钥', 'Public key'),
+                      ),
+                      onChanged: (value) => key = value,
+                    ),
+                  ],
+                  if (error case final message?)
+                    Text(
+                      message,
+                      style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                    ),
+                  if (useCustom == c.gateway.usesCustomLighthouse)
+                    ...c.snapshot.lighthouses.map(
+                      (entry) => Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(
+                          '${!useCustom && entry.selected ? c.tr('自动选用 · ', 'Selected · ') : ''}${entry.name} · ${switch (entry.state) {
+                            'available' => c.tr('发现服务可用', 'Discovery available'),
+                            'connecting' => c.tr('正在连接', 'Connecting'),
+                            'unresponsive' => c.tr('发现服务未响应', 'Discovery unavailable'),
+                            _ => c.tr('连接失败，将自动重试', 'Connection failed, retrying'),
+                          }}${entry.available ? ' · ${entry.latencyMs} ms' : ''}'
+                          '${entry.successRate == null ? '' : ' · ${c.tr('成功率', 'Success rate')} ${(entry.successRate! * 100).round()}%'}',
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(c.tr('取消', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: () {
+                LighthouseStatus? entry;
+                if (useCustom) {
+                  entry = LighthouseStatus(
+                    name: name.trim().isEmpty
+                        ? c.tr('自定义灯塔', 'Custom lighthouse')
+                        : name.trim(),
+                    address: address.trim(),
+                    publicKey: key.trim().toLowerCase(),
+                  );
+                  if (!entry.validEndpoint ||
+                      entry.publicKey == c.snapshot.publicKey ||
+                      c.snapshot.trustedDevices.containsKey(entry.publicKey)) {
+                    update(
+                      () => error = c.tr(
+                        '请输入有效的主机名或 IP、UDP 端口和 64 位灯塔公钥。公钥须与本机及已信任的普通设备不同。',
+                        'Enter a valid host, UDP port, and 64-character lighthouse public key. Use a key distinct from yours and trusted devices.',
+                      ),
+                    );
+                    return;
+                  }
+                }
+                Navigator.pop(ctx, (useCustom: useCustom, entry: entry));
+              },
+              child: Text(c.tr('保存', 'Save')),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(c.tr('关闭', 'Close')),
-          ),
-        ],
       ),
     );
+    if (!mounted || selection == null) return;
+    final failure = await c.run(
+      () => c.gateway.configureLighthouse(
+        useCustom: selection.useCustom,
+        custom: selection.entry,
+      ),
+    );
+    if (mounted && failure != null) toast(failure, error: true);
   }
 
   Future<void> copy(String value, String name) async {

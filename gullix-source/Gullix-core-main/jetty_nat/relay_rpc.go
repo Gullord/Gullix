@@ -22,7 +22,8 @@ func (m *NatInfoManager) relayProtocolAllowed(info *Info) bool {
 	}
 	key := info.GetPubKey()
 	if m.Config.Lighthouse.Serve {
-		return m.relayController != nil && m.Config.managedRelayEnabled() && !m.Config.federationPeer(key)
+		return m.relayController != nil && !m.Config.federationPeer(key) &&
+			(m.Config.Lighthouse.CommunityRelay || m.Config.managedRelayEnabled())
 	}
 	return !m.Config.IsDiscoveryPeer(key) || m.Config.isManagedRelayPeer(key)
 }
@@ -262,13 +263,17 @@ func (j *jettyControlServer) ToRelayRequest(c context.Context, r *jetty_grpc.Rel
 				f.Stop()
 			}
 		}()
-		meter, err := m.relayController.open(setupCtx, f.context(), source, r.ToPubKey)
-		if err != nil {
-			return nil, err
+		if m.Config.Lighthouse.CommunityRelay {
+			f.setRelayBandwidth(m.relayController.localLimiter(f.context(), source, m.Config.Lighthouse.RelayOwnerKeys))
+		} else {
+			meter, err := m.relayController.open(setupCtx, f.context(), source, r.ToPubKey)
+			if err != nil {
+				return nil, err
+			}
+			f.bandwidthMu.Lock()
+			f.meter = meter
+			f.bandwidthMu.Unlock()
 		}
-		f.bandwidthMu.Lock()
-		f.meter = meter
-		f.bandwidthMu.Unlock()
 	} else {
 		f.setRelayBandwidth(j.info.relayBandwidthForPeer())
 	}

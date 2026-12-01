@@ -86,15 +86,18 @@ func (f *relayForward) expirePending() {
 func (f *relayForward) writeRelayDatagram(size int, write func(time.Time) error) error {
 	f.bandwidthMu.RLock()
 	meter := f.meter
+	limiter := f.bandwidth
 	f.bandwidthMu.RUnlock()
 	if meter != nil {
 		return meter.send(f.context(), size, write)
 	}
-	if f.managedSource {
+	if f.managedSource && limiter == nil {
 		return errors.New("中继尚未获得流量授权")
 	}
-	if err := f.waitRelayBandwidth(f.context(), size); err != nil {
-		return err
+	if limiter != nil {
+		if err := limiter.WaitN(f.context(), int64(size)); err != nil {
+			return err
+		}
 	}
 	return write(time.Now().Add(UDPIdleTimeout))
 }
