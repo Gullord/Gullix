@@ -2,16 +2,30 @@ package account
 
 import (
 	"context"
+	"core/relaypolicy"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 )
 
 type Lighthouse struct {
-	Name      string `json:"name"`
-	Address   string `json:"address"`
-	PublicKey string `json:"publicKey"`
+	Name         string `json:"name"`
+	Address      string `json:"address"`
+	PublicKey    string `json:"publicKey"`
+	ManagedRelay bool   `json:"managedRelay"`
+}
+
+func (l Lighthouse) TrustLabel() string {
+	name := l.Name
+	for strings.HasPrefix(name, "[relay] ") {
+		name = strings.TrimPrefix(name, "[relay] ")
+	}
+	if l.ManagedRelay {
+		return relaypolicy.ManagedRelayLabel + name
+	}
+	return "@lighthouse: " + name
 }
 
 // Lighthouses reads the public discovery candidate registry for this account service.

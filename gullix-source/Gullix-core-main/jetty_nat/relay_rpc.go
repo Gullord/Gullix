@@ -16,9 +16,28 @@ import (
 	"uuid"
 )
 
+func (m *NatInfoManager) relayProtocolAllowed(info *Info) bool {
+	if info == nil {
+		return false
+	}
+	key := info.GetPubKey()
+	if m.Config.Lighthouse.Serve {
+		return m.relayController != nil && m.Config.managedRelayEnabled() && !m.Config.federationPeer(key)
+	}
+	return !m.Config.IsDiscoveryPeer(key) || m.Config.isManagedRelayPeer(key)
+}
+
 func mRelayPeer(j *jettyControlServer) bool {
 	m := GetManager()
-	return m != nil && j.info != nil && !j.discoveryOnly() && m.currentOnlinePeer(j.info)
+	return m != nil && m.relayProtocolAllowed(j.info) && m.currentOnlinePeer(j.info)
+}
+
+func (m *NatInfoManager) relayTarget(key string) *Info {
+	peer, _ := m.GetInfoByPubKey(key)
+	if m.currentOnlinePeer(peer) {
+		return peer
+	}
+	return m.ipv6Peer(key)
 }
 
 func relayLoopback(s string) bool {
@@ -52,10 +71,21 @@ func (j *jettyControlServer) StartForward(c context.Context, r *jetty_grpc.Forwa
 	if err := info.ctx.Err(); err != nil {
 		return nil, err
 	}
-	if !mRelayPeer(j) || r.Forward.Proto != "udp" || r.Forward.RAddr != "127.0.0.1:0" || !relayLoopback(r.Forward.LAddr) {
+	if !mRelayPeer(j) || len(r.ForwardId) > 128 || len(r.Forward.Name) > 256 || r.Forward.Proto != "udp" || r.Forward.RAddr != "127.0.0.1:0" || !relayLoopback(r.Forward.LAddr) {
 		return nil, errors.New("仅允许受信节点建立本机回环 UDP 中继")
 	}
 	ctx, cancel := context.WithCancel(j.info.ctx)
+	m := GetManager()
+	managed := m.Config.Lighthouse.Serve
+	if managed {
+		info.mu.Lock()
+		current := len(info.relayForwards)
+		info.mu.Unlock()
+		if current >= 8 || !m.relayController.acquire(ctx) {
+			cancel()
+			return nil, status.Error(codes.ResourceExhausted, "中继服务会话已达上限")
+		}
+	}
 	committed := false
 	defer func() {
 		if !committed {
@@ -68,12 +98,13 @@ func (j *jettyControlServer) StartForward(c context.Context, r *jetty_grpc.Forwa
 		Proto: r.Forward.Proto,
 	}
 	f := &relayForward{
-		Target: j.info,
-		Name:   r.Forward.Name,
-		Master: true,
-		Info:   fInfo,
-		cancel: cancel,
-		ctx:    ctx,
+		Target:        j.info,
+		Name:          r.Forward.Name,
+		Master:        true,
+		Info:          fInfo,
+		cancel:        cancel,
+		ctx:           ctx,
+		managedSource: managed,
 	}
 	logger.Sugar.Debug(f.forwardLog("收到启用请求"))
 	id := r.ForwardId
@@ -120,6 +151,10 @@ func (j *jettyControlServer) StartForward(c context.Context, r *jetty_grpc.Forwa
 	}
 	info.setRelayForward(id, f)
 	committed = true
+	if managed {
+		timer := time.AfterFunc(15*time.Second, f.expirePending)
+		context.AfterFunc(ctx, func() { timer.Stop() })
+	}
 	info.forwardWorkers.Add(2)
 	go func() {
 		defer info.forwardWorkers.Done()
@@ -145,8 +180,8 @@ func (j *jettyControlServer) ForwardStream(c context.Context, r *jetty_grpc.Forw
 	info := j.info
 
 	f, ok := info.getRelayForward(r.ForwardId)
-	if !ok {
-		return nil, errors.New("转发已取消或不存在")
+	if !ok || f.Master {
+		return nil, errors.New("数据流只能使用已建立的目标侧转发")
 	}
 
 	setupCtx, cancel := context.WithCancel(c)
@@ -182,8 +217,12 @@ func (j *jettyControlServer) ToRelayRequest(c context.Context, r *jetty_grpc.Rel
 	if r.FromPubKey != "" && r.FromPubKey != source {
 		return nil, errors.New("中继请求的源节点身份不匹配")
 	}
-	info, ok := m.GetInfoByPubKey(r.ToPubKey)
-	if r.RequireDirect && (!directOnlinePeer(j.info) || !ok || !directOnlinePeer(info) || info == j.info) {
+	managed := m.Config.Lighthouse.Serve
+	if m.Config.IsDiscoveryPeer(source) || !isAutoConnPubKey(r.ToPubKey) || m.Config.federationPeer(r.ToPubKey) || m.Config.IsDiscoveryPeer(r.ToPubKey) {
+		return nil, errors.New("中继源或目标身份无效")
+	}
+	info := m.relayTarget(r.ToPubKey)
+	if (r.RequireDirect || managed) && (!directOnlinePeer(j.info) || !directOnlinePeer(info) || info == j.info) {
 		return nil, errors.New("自动中继只允许两端均为在线直连节点")
 	}
 	if !m.currentOnlinePeer(info) {
@@ -191,8 +230,8 @@ func (j *jettyControlServer) ToRelayRequest(c context.Context, r *jetty_grpc.Rel
 		if err != nil {
 			return &jetty_grpc.BaseRespown{Success: false}, fmt.Errorf("中继未成功连接请求目标: %s", err)
 		}
-		info, ok = m.GetInfoByPubKey(r.ToPubKey)
-		if !ok || !m.currentOnlinePeer(info) {
+		info = m.relayTarget(r.ToPubKey)
+		if !m.currentOnlinePeer(info) {
 			return nil, errors.New("中继无效目标")
 		}
 	}
@@ -200,7 +239,7 @@ func (j *jettyControlServer) ToRelayRequest(c context.Context, r *jetty_grpc.Rel
 		return nil, errors.New("中继源节点和目标节点不能相同")
 	}
 	f, ok := j.info.getRelayForward(r.ForwardId)
-	if !ok {
+	if !ok || !f.Master {
 		return nil, fmt.Errorf("未找到转发: %s", r.ForwardId)
 	}
 	setupCtx, cancel := context.WithCancel(c)
@@ -213,7 +252,26 @@ func (j *jettyControlServer) ToRelayRequest(c context.Context, r *jetty_grpc.Rel
 	}
 	// Charge both directions on the source leg once. All relays opened by
 	// this authenticated device share its budget on this server.
-	f.setRelayBandwidth(j.info.relayBandwidthForPeer())
+	completed := false
+	if managed {
+		if !f.claimManagedSource() {
+			return nil, errors.New("中继入口已使用或已关闭")
+		}
+		defer func() {
+			if !completed {
+				f.Stop()
+			}
+		}()
+		meter, err := m.relayController.open(setupCtx, f.context(), source, r.ToPubKey)
+		if err != nil {
+			return nil, err
+		}
+		f.bandwidthMu.Lock()
+		f.meter = meter
+		f.bandwidthMu.Unlock()
+	} else {
+		f.setRelayBandwidth(j.info.relayBandwidthForPeer())
+	}
 	forward := &relayForward{
 		Name: fmt.Sprintf("%s-relay->%s", m.Config.Key.PublicKey, r.ToPubKey),
 		Info: ForwardInfo{
@@ -256,6 +314,7 @@ func (j *jettyControlServer) ToRelayRequest(c context.Context, r *jetty_grpc.Rel
 		return nil, errors.New("中继转发已关闭")
 	}
 
+	completed = true
 	return &jetty_grpc.BaseRespown{Success: true}, nil
 }
 
@@ -265,11 +324,11 @@ func (j *jettyControlServer) RelayConnectIncoming(c context.Context, r *jetty_gr
 	}
 	m := GetManager()
 	via := j.info.GetPubKey()
-	if m == nil || !m.currentOnlinePeer(j.info) || via == "" {
+	if m == nil || m.Config.Lighthouse.Serve || !m.currentOnlinePeer(j.info) || via == "" || !isAutoConnPubKey(r.SourcePubKey) {
 		return nil, errors.New("中继请求必须来自在线节点")
 	}
 	f, ok := j.info.getRelayForward(r.ForwardId)
-	if !ok {
+	if !ok || !f.Master {
 		return nil, fmt.Errorf("未找到对应转发: %s", r.ForwardId)
 	}
 

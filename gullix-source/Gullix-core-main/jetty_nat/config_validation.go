@@ -75,6 +75,12 @@ func (a *AppConfig) Validate() error {
 	if strings.TrimSpace(a.Key.PassKey) == "" || strings.TrimSpace(a.Key.PassKey) != a.Key.PassKey {
 		return invalidConfig("KeyConfig.PassKey", "本地通信密钥不能为空或带首尾空白，请先初始化")
 	}
+	if a.Lighthouse.ManagedRelay && a.Lighthouse.RegistryURL == "" {
+		return invalidConfig("LighthouseConfig.ManagedRelay", "受管中继必须接入灯塔集群和流量授权服务")
+	}
+	if a.Lighthouse.RegistryURL != "" && (!a.Lighthouse.Serve || !validRegistryURL(a.Lighthouse.RegistryURL) || a.Lighthouse.RegistryTokenFile == "") {
+		return invalidConfig("LighthouseConfig.RegistryURL", "集群灯塔需开启 Serve，配置 HTTPS 地址和凭据文件")
+	}
 	if a.Lighthouse.AutoConnect && a.Lighthouse.Addr != "" {
 		if err := validateAutoConnAddr(a.Lighthouse.Addr); err != nil {
 			return invalidConfig("LighthouseConfig.Addr", "自动连接地址格式无效")

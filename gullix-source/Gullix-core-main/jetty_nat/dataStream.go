@@ -56,7 +56,7 @@ func (info *Info) AcceptDataStream(ch1 chan error) {
 				return
 			}
 
-			if (NatInfoMgr.Config.Lighthouse.Serve || NatInfoMgr.Config.IsDiscoveryPeer(info.GetPubKey())) && header[0] != 0x01 {
+			if header[0] != 0x01 && !NatInfoMgr.relayProtocolAllowed(info) {
 				s.CancelRead(403)
 				s.CancelWrite(403)
 				return

@@ -122,8 +122,8 @@ func (j *jettyControlServer) ToJettyConnect(c context.Context, r *jetty_grpc.ToJ
 }
 
 func (j *jettyControlServer) JettyConnectIncoming(c context.Context, r *jetty_grpc.JettyConnectIncomingRequest) (*jetty_grpc.JettyConnectIncomingRespown, error) {
-	if r == nil {
-		return nil, errors.New("缺少连接通知")
+	if NatInfoMgr.Config.Lighthouse.Serve || r == nil {
+		return nil, errors.New("灯塔不接收入站打洞通知或请求无效")
 	}
 	if j.discoveryOnly() && !NatInfoMgr.Config.Lighthouse.Serve {
 		cfg := NatInfoMgr.Config

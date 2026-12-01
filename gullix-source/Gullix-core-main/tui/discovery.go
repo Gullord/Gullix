@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -45,7 +46,7 @@ func loadDiscoveryPool(ctx context.Context, previous []account.Lighthouse) []acc
 		return previous
 	}
 	pool, err := portal.Lighthouses(ctx)
-	if err != nil || len(pool) == 0 {
+	if err != nil {
 		return previous
 	}
 	seen := make(map[string]bool)
@@ -65,6 +66,16 @@ func checkDiscovery(ctx context.Context, c *control, cfg *pb.AppConfigDTO, previ
 	next := discoveryRound{pool: previous.pool, fetched: previous.fetched}
 	if time.Since(next.fetched) >= 10*time.Minute {
 		next.pool = loadDiscoveryPool(ctx, next.pool)
+		// Remove only entries previously installed by the directory. Manual
+		// discovery peers remain available.
+		for _, prior := range previous.pool {
+			if label := cfg.GetWhitelist()[prior.PublicKey]; discoveryRole(label) && !slices.ContainsFunc(next.pool, func(l account.Lighthouse) bool { return l.PublicKey == prior.PublicKey }) {
+				call, cancel := context.WithTimeout(ctx, rpcTimeout)
+				_, _ = c.TrustPeer(call, &pb.TrustPeerRequest{PublicKey: prior.PublicKey, Remove: true})
+				_, _ = c.DisconnectInfoByName(call, &pb.GetInfoByNameRequest{Name: prior.PublicKey})
+				cancel()
+			}
+		}
 		next.fetched = time.Now()
 	}
 	next.results = make([]beacon, len(next.pool))
@@ -108,12 +119,12 @@ func connectLighthouse(ctx context.Context, c *control, cfg *pb.AppConfigDTO, si
 	if !validEndpoint(site.Address) || !validKey(site.PublicKey) || site.PublicKey == cfg.GetPublicKey() {
 		return tr("灯塔需要有效的 host:port 和其他设备的 64 位公钥", "Enter a valid lighthouse host:port and the other device’s 64-character key")
 	}
-	if label, exists := cfg.GetWhitelist()[site.PublicKey]; exists {
-		if !discoveryRole(label) {
-			return tr("%s 已作为普通设备信任", "%s is already trusted as a regular device", site.Name)
-		}
-	} else {
-		if _, err := checked(c.TrustPeer(ctx, &pb.TrustPeerRequest{PublicKey: site.PublicKey, Label: "@lighthouse: " + site.Name})); err != nil {
+	label, exists := cfg.GetWhitelist()[site.PublicKey]
+	if exists && !discoveryRole(label) {
+		return tr("%s 已作为普通设备信任", "%s is already trusted as a regular device", site.Name)
+	}
+	if desired := site.TrustLabel(); label != desired {
+		if _, err := checked(c.TrustPeer(ctx, &pb.TrustPeerRequest{PublicKey: site.PublicKey, Label: desired})); err != nil {
 			return err
 		}
 	}

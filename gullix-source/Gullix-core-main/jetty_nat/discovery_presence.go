@@ -5,6 +5,7 @@ import (
 	"core/core_grpc"
 	"core/jetty_grpc"
 	"errors"
+	"sync"
 	"time"
 )
 
@@ -73,16 +74,21 @@ func (m *NatInfoManager) DiscoverySites(ctx context.Context) []*core_grpc.Discov
 		return site
 	}
 	result := []*core_grpc.DiscoverySite{makeSite(m.Config.Key.PublicKey, m.localDiscoveryPresence())}
-	key := m.Config.Lighthouse.FederationKey
-	if !m.Config.federationPeer(key) {
-		return result
+	sites := m.Config.federationSites()
+	remotes := make([]*core_grpc.DiscoverySite, len(sites))
+	var workers sync.WaitGroup
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	for i, site := range sites {
+		workers.Go(func() {
+			peer, _ := m.GetInfoByPubKey(site.PublicKey)
+			var remote *jetty_grpc.DiscoveryPresenceResponse
+			if m.currentOnlinePeer(peer) {
+				remote, _ = peer.grpcClient.FederatedPresence(ctx, &jetty_grpc.DiscoveryPresenceRequest{})
+			}
+			remotes[i] = makeSite(site.PublicKey, remote)
+		})
 	}
-	var remote *jetty_grpc.DiscoveryPresenceResponse
-	peer, _ := m.GetInfoByPubKey(key)
-	if m.currentOnlinePeer(peer) {
-		ctx, cancel := context.WithTimeout(ctx, time.Second)
-		defer cancel()
-		remote, _ = peer.grpcClient.FederatedPresence(ctx, &jetty_grpc.DiscoveryPresenceRequest{})
-	}
-	return append(result, makeSite(key, remote))
+	workers.Wait()
+	return append(result, remotes...)
 }

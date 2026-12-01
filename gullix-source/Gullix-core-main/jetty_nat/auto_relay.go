@@ -56,7 +56,7 @@ func (m *NatInfoManager) autoRelayConnect(ctx context.Context, pubKey string,
 	// 限制同时探测的数量，避免节点较多时突发大量 RPC。
 	slots := make(chan struct{}, 8)
 	for _, peer := range m.GetAllConnections() {
-		if !directOnlinePeer(peer) || m.Config.IsDiscoveryPeer(peer.GetPubKey()) || peer.GetPubKey() == pubKey || peer.GetPubKey() == m.Config.Key.PublicKey {
+		if !directOnlinePeer(peer) || m.Config.IsDiscoveryPeer(peer.GetPubKey()) && !m.Config.isManagedRelayPeer(peer.GetPubKey()) || peer.GetPubKey() == pubKey || peer.GetPubKey() == m.Config.Key.PublicKey {
 			continue
 		}
 		select {
@@ -144,8 +144,8 @@ func (j *jettyControlServer) AutoRelayConnect(ctx context.Context, request *jett
 	if m == nil {
 		return nil, errors.New("自动中继：管理器未初始化")
 	}
-	target, ok := m.GetInfoByPubKey(request.ToPubKey)
-	if !ok || !directOnlinePeer(target) || target == j.info {
+	target := m.relayTarget(request.ToPubKey)
+	if !directOnlinePeer(target) || target == j.info || m.Config.federationPeer(request.ToPubKey) || m.Config.IsDiscoveryPeer(request.ToPubKey) {
 		return nil, errors.New("自动中继：未直连在线目标")
 	}
 	rtt, err := target.MeasureLatency(ctx, relayProbeTimeout)
@@ -223,7 +223,7 @@ func (info *Info) requestStopForward(id string) error {
 }
 
 func (j *jettyControlServer) StopForward(_ context.Context, request *jetty_grpc.ForwardRespown) (*jetty_grpc.BaseRespown, error) {
-	if !mRelayPeer(j) || request == nil || len(request.ForwardId) == 0 {
+	if !mRelayPeer(j) || request == nil || len(request.ForwardId) == 0 || len(request.ForwardId) > 128 {
 		return nil, errors.New("无效的转发取消请求")
 	}
 	j.info.forwardSetupMu.Lock()

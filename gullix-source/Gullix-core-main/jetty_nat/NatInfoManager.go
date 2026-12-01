@@ -81,6 +81,8 @@ func CreatManager(config *AppConfig) (*NatInfoManager, error) {
 }
 
 type NatInfoManager struct {
+	registry          *lighthouseRegistry
+	relayController   *managedRelayController
 	peerPolicyMu      sync.Mutex
 	relayMu           sync.Mutex
 	relaySessions     map[*relayForward]relaySession
@@ -418,6 +420,17 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 				path.forward.Target.stopRemoteForward(path.forward.UUID)
 			}
 		})
+	}
+	if key := info.GetPubKey(); m.Config.federationPeer(key) {
+		prior, _ := m.GetInfoByPubKey(key)
+		preferred := 0
+		if m.Config.Key.PublicKey < key {
+			preferred = 1
+		}
+		if m.currentOnlinePeer(prior) && (prior.Mod == preferred || info.Mod != preferred) {
+			m.peerPolicyMu.Unlock()
+			return info, errors.New("灯塔成员已有连接")
+		}
 	}
 	info.SetStatus("Online")
 	if m.isIPv6Discovery(info) {

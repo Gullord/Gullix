@@ -34,16 +34,19 @@ import (
 )
 
 type relayForward struct {
-	UUID         string
-	Target       *Info
-	Name         string
-	Master       bool
-	Info         ForwardInfo
-	cancel       context.CancelFunc
-	ctx          context.Context
-	relayIngress *relayIngress
-	bandwidthMu  sync.RWMutex
-	bandwidth    *relayBandwidthLimiter
+	UUID          string
+	Target        *Info
+	Name          string
+	Master        bool
+	Info          ForwardInfo
+	cancel        context.CancelFunc
+	ctx           context.Context
+	relayIngress  *relayIngress
+	bandwidthMu   sync.RWMutex
+	bandwidth     *relayBandwidthLimiter
+	managedSource bool
+	claimed       bool
+	meter         *managedRelayMeter
 }
 
 func (f *relayForward) setRelayBandwidth(limiter *relayBandwidthLimiter) {
@@ -60,6 +63,40 @@ func (f *relayForward) waitRelayBandwidth(ctx context.Context, size int) error {
 		return nil
 	}
 	return limiter.WaitN(ctx, int64(size))
+}
+
+func (f *relayForward) claimManagedSource() bool {
+	f.bandwidthMu.Lock()
+	defer f.bandwidthMu.Unlock()
+	if !f.managedSource || f.claimed || f.context().Err() != nil {
+		return false
+	}
+	f.claimed = true
+	return true
+}
+
+func (f *relayForward) expirePending() {
+	f.bandwidthMu.Lock()
+	defer f.bandwidthMu.Unlock()
+	if !f.claimed {
+		f.cancel()
+	}
+}
+
+func (f *relayForward) writeRelayDatagram(size int, write func(time.Time) error) error {
+	f.bandwidthMu.RLock()
+	meter := f.meter
+	f.bandwidthMu.RUnlock()
+	if meter != nil {
+		return meter.send(f.context(), size, write)
+	}
+	if f.managedSource {
+		return errors.New("中继尚未获得流量授权")
+	}
+	if err := f.waitRelayBandwidth(f.context(), size); err != nil {
+		return err
+	}
+	return write(time.Now().Add(UDPIdleTimeout))
 }
 
 // forwardLog 标明地址所在节点：RAddr 是监听端入口，LAddr 是目标端服务。
@@ -324,10 +361,17 @@ func (f *relayForward) runUDPMaster(info *Info, udpLn *net.UDPConn) {
 					if err != nil {
 						return // Stream 关闭或超时
 					}
-					if err := f.waitRelayBandwidth(f.context(), len(data)); err != nil {
-						return
-					}
-					if _, err := udpLn.WriteToUDP(data, addr); err != nil {
+					err = f.writeRelayDatagram(len(data), func(deadline time.Time) error {
+						if f.managedSource {
+							_ = udpLn.SetWriteDeadline(deadline)
+						}
+						_, err := udpLn.WriteToUDP(data, addr)
+						return err
+					})
+					if err != nil {
+						if f.managedSource {
+							f.Stop()
+						}
 						return
 					}
 				}
@@ -337,11 +381,13 @@ func (f *relayForward) runUDPMaster(info *Info, udpLn *net.UDPConn) {
 			stream = val.(*quic.Stream)
 		}
 
-		if err := f.waitRelayBandwidth(f.context(), len(payload)); err != nil {
-			return
-		}
-		stream.SetWriteDeadline(time.Now().Add(UDPIdleTimeout))
-		if err := writeUdpFrame(stream, payload); err != nil {
+		if err := f.writeRelayDatagram(len(payload), func(deadline time.Time) error {
+			_ = stream.SetWriteDeadline(deadline)
+			return writeUdpFrame(stream, payload)
+		}); err != nil {
+			if f.managedSource {
+				return
+			}
 			udpSessions.Delete(clientAddr.String())
 			stream.CancelRead(0)
 			stream.CancelWrite(0)

@@ -34,6 +34,13 @@ func (m *NatInfoManager) init() error {
 	if err != nil {
 		return err
 	}
+	m.registry, err = newLighthouseRegistry(m.Config)
+	if err != nil {
+		return err
+	}
+	if m.Config.Lighthouse.ManagedRelay {
+		m.relayController = newManagedRelayController(m.registry)
+	}
 	m.Config.TlsConfig = tlsConf
 	m.Config.QuicConfig = GetQUICConfig()
 	cfg := m.GetConfig()
@@ -98,7 +105,7 @@ func (m *NatInfoManager) init() error {
 	if !cfg.Lighthouse.Serve {
 		m.startNetworkDiagnostics(cfg.Network)
 	} else {
-		m.startFederation(cfg.Lighthouse)
+		m.startFederation()
 	}
 	if cfg.Lighthouse.AutoConnect {
 		go func() {

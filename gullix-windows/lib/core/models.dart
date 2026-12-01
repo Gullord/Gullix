@@ -51,12 +51,13 @@ class LighthouseStatus {
     this.stabilityScore,
     this.successRate,
     this.selected = false,
+    this.managedRelay = false,
   });
   final String name, address, publicKey, state;
   final int? latencyMs;
   final DateTime? checkedAt;
   final double? stabilityScore, successRate;
-  final bool selected;
+  final bool selected, managedRelay;
   bool get available => state == 'available';
   String get label => switch (state) {
     'available' => '发现服务可用',

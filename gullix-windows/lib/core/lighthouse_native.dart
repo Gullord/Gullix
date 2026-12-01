@@ -33,43 +33,39 @@ mixin LighthouseManagement {
 
   List<LighthouseStatus> _pool = List.of(_officialLighthouses);
 
-  List<LighthouseStatus> _parseLighthouses(String text) {
-    final result = <LighthouseStatus>[];
-    for (final line
-        in text.split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty)) {
-      final fields = line.split('|').map((s) => s.trim()).toList();
-      if (fields.length != 3 ||
-          fields[0].isEmpty ||
-          fields[0].length > 64 ||
-          !RegExp(r'^[a-f0-9]{64}$').hasMatch(fields[2])) {
-        throw StateError('每行填写：灯塔名称 | 主机:UDP端口 | 64位小写公钥');
+  List<LighthouseStatus> _parseLighthouses(List<dynamic> entries) {
+    if (entries.length > 8) throw const FormatException('灯塔数量无效');
+    final keys = <String>{};
+    return entries.map((entry) {
+      final name = entry['name'] as String;
+      final address = entry['address'] as String;
+      final key = entry['publicKey'] as String;
+      final relay = entry['managedRelay'] as bool? ?? false;
+      final endpoint = Uri.tryParse('udp://$address');
+      if (name.trim().isEmpty ||
+          utf8.encode(name).length > 192 ||
+          name.contains(RegExp(r'[|=\r\n\x00]')) ||
+          !RegExp(r'^[a-f0-9]{64}$').hasMatch(key) ||
+          !keys.add(key) ||
+          endpoint == null ||
+          endpoint.host.isEmpty ||
+          !endpoint.hasPort ||
+          endpoint.port < 1 ||
+          endpoint.port > 65535 ||
+          endpoint.userInfo.isNotEmpty ||
+          endpoint.path.isNotEmpty ||
+          endpoint.hasQuery ||
+          endpoint.hasFragment ||
+          address.contains(RegExp(r'[\s/\\@]'))) {
+        throw const FormatException('灯塔目录数据无效');
       }
-      final u = Uri.tryParse('udp://${fields[1]}');
-      if (u == null ||
-          u.host.isEmpty ||
-          !u.hasPort ||
-          u.port < 1 ||
-          u.port > 65535 ||
-          u.userInfo.isNotEmpty ||
-          u.path.isNotEmpty ||
-          u.hasQuery ||
-          u.hasFragment ||
-          fields[1].contains(RegExp(r'[\s/\\]'))) {
-        throw StateError('灯塔地址须为 host:port 或 [IPv6]:port，不加协议前缀');
-      }
-      if (result.any((l) => l.publicKey == fields[2])) {
-        throw StateError('灯塔公钥不能重复');
-      }
-      result.add(
-        LighthouseStatus(
-          name: fields[0],
-          address: fields[1],
-          publicKey: fields[2],
-        ),
+      return LighthouseStatus(
+        name: name,
+        address: address,
+        publicKey: key,
+        managedRelay: relay,
       );
-    }
-    if (result.length > 8) throw StateError('最多同时配置 8 座灯塔');
-    return result;
+    }).toList();
   }
 
   Future<void> _fetchLighthousePool() async {
@@ -92,11 +88,7 @@ mixin LighthouseManagement {
           .timeout(const Duration(seconds: 4));
       if (body.length > 16384) return;
       final json = jsonDecode(body) as Map<String, dynamic>;
-      final entries = (json['lighthouses'] as List)
-          .map((v) => '${v['name']} | ${v['address']} | ${v['publicKey']}')
-          .join('\n');
-      final parsed = _parseLighthouses(entries);
-      if (parsed.isNotEmpty) _pool = parsed;
+      _pool = _parseLighthouses(json['lighthouses'] as List);
     } catch (_) {
       /* Retain verified HTTPS discovery results or bundled public keys. */
     } finally {
@@ -161,14 +153,23 @@ mixin LighthouseManagement {
                   p.publicKey == target.publicKey &&
                   p.status.toLowerCase() == 'online',
             );
-            final trust = await api.trustPeer(
-              rpc.TrustPeerRequest(
-                publicKey: target.publicKey,
-                label: '@lighthouse: ${target.name}',
-              ),
-              options: CallOptions(timeout: const Duration(seconds: 4)),
-            );
-            if (!trust.success) throw StateError('灯塔公钥授权失败');
+            final previous = config.data.whitelist[target.publicKey];
+            if (previous != null && !previous.startsWith('@lighthouse:')) {
+              throw StateError('灯塔公钥已作为普通设备信任');
+            }
+            final prefix = target.managedRelay
+                ? '@lighthouse: [relay] '
+                : '@lighthouse: ';
+            final label =
+                prefix +
+                target.name.replaceFirst(RegExp(r'^(\[relay\] )+'), '');
+            if (previous != label) {
+              final trust = await api.trustPeer(
+                rpc.TrustPeerRequest(publicKey: target.publicKey, label: label),
+                options: CallOptions(timeout: const Duration(seconds: 4)),
+              );
+              if (!trust.success) throw StateError('灯塔公钥授权失败');
+            }
             try {
               final connect = await api.connect(
                 rpc.ConnectRequest(

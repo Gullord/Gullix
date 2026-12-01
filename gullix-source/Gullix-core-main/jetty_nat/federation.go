@@ -3,10 +3,11 @@ package JettyNat
 import (
 	"context"
 	"core/jetty_grpc"
+	"core/relaypolicy"
 	"errors"
-	"net"
 	"net/netip"
 	"os"
+	"sort"
 	"strconv"
 	"time"
 
@@ -49,26 +50,53 @@ func (m *NatInfoManager) SetPreferIPv6(on bool) error {
 }
 
 func (a *AppConfig) federationPeer(key string) bool {
-	return a.Lighthouse.Serve && isAutoConnPubKey(key) && key == a.Lighthouse.FederationKey
+	if !a.Lighthouse.Serve || !isAutoConnPubKey(key) || key == a.Key.PublicKey {
+		return false
+	}
+	if a.Lighthouse.RegistryURL == "" {
+		return key == a.Lighthouse.FederationKey
+	}
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	_, known := a.federationRoster[key]
+	return known && time.Now().Before(a.federationUntil)
 }
 
-func (m *NatInfoManager) startFederation(cfg LighthouseConfig) {
-	if cfg.FederationAddr == "" || !m.Config.federationPeer(cfg.FederationKey) {
+func (a *AppConfig) federationSites() []relaypolicy.Site {
+	if a.Lighthouse.RegistryURL == "" {
+		if a.federationPeer(a.Lighthouse.FederationKey) {
+			return []relaypolicy.Site{{PublicKey: a.Lighthouse.FederationKey, Address: a.Lighthouse.FederationAddr}}
+		}
+		return nil
+	}
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	if !time.Now().Before(a.federationUntil) {
+		return nil
+	}
+	sites := make([]relaypolicy.Site, 0, len(a.federationRoster))
+	for key, site := range a.federationRoster {
+		if key != a.Key.PublicKey {
+			sites = append(sites, site)
+		}
+	}
+	sort.Slice(sites, func(i, j int) bool { return sites[i].PublicKey < sites[j].PublicKey })
+	return sites
+}
+
+func (m *NatInfoManager) startFederation() {
+	if m.registry == nil && !m.Config.federationPeer(m.Config.Lighthouse.FederationKey) {
 		return
 	}
 	go func() {
 		timer := time.NewTicker(12 * time.Second)
 		defer timer.Stop()
+		known := make(map[string]bool)
 		for {
-			peer, _ := m.GetInfoByPubKey(cfg.FederationKey)
-			if !m.currentOnlinePeer(peer) {
-				ctx, cancel := context.WithTimeout(m.Ctx, 12*time.Second)
-				addr, err := net.ResolveUDPAddr("udp", cfg.FederationAddr)
-				if err == nil {
-					_, _ = m.dialPeer(ctx, addr, nil, cfg.FederationKey)
-				}
-				cancel()
+			if m.registry != nil {
+				_ = m.registry.refresh(m.Ctx, m.Config)
 			}
+			m.maintainFederatedPeers(known)
 			select {
 			case <-m.Ctx.Done():
 				return
@@ -124,7 +152,7 @@ func (j *jettyControlServer) FederatedDiscover(ctx context.Context, request *jet
 	}
 	// The other lighthouse supplies the observed QUIC endpoint of its authenticated client.
 	ep, ok := discoveryEndpoint(request.SourceEndpoint)
-	if !ok || !ep.Addr().IsGlobalUnicast() || ep.Addr().IsPrivate() {
+	if !ok || !relaypolicy.PublicEndpoint(ep.Addr()) {
 		return nil, errors.New("跨灯塔源端点必须是公网地址")
 	}
 	return m.forwardDiscovery(ctx, request.SourceKey, request.TargetKey, ep.String())

@@ -3,6 +3,7 @@ package JettyNat
 import (
 	"context"
 	"core/jetty_grpc"
+	"core/relaypolicy"
 	"errors"
 	"strings"
 	"time"
@@ -35,14 +36,47 @@ func (j *jettyControlServer) lighthouseDiscover(ctx context.Context, r *jetty_gr
 	if err == nil {
 		return out, nil
 	}
-	other, _ := m.GetInfoByPubKey(m.Config.Lighthouse.FederationKey)
-	if !m.Config.federationPeer(m.Config.Lighthouse.FederationKey) || !m.currentOnlinePeer(other) {
+	ep, ok := discoveryEndpoint(endpoint)
+	if !ok || !relaypolicy.PublicEndpoint(ep.Addr()) {
 		return nil, err
 	}
-	return other.grpcClient.FederatedDiscover(ctx, &jetty_grpc.FederatedDiscoveryRequest{
-		SourceKey: r.FormPubkey, TargetKey: r.ToPubKey, SourceEndpoint: endpoint,
-	})
+	return m.discoverInFederation(ctx, r.FormPubkey, r.ToPubKey, ep.String())
 }
+
+func (m *NatInfoManager) discoverInFederation(ctx context.Context, source, target, endpoint string) (*jetty_grpc.JettyPubConnectRespown, error) {
+	sites := m.Config.federationSites()
+	replies := make(chan *jetty_grpc.JettyPubConnectRespown, len(sites))
+	running := 0
+	for _, site := range sites {
+		peer, _ := m.GetInfoByPubKey(site.PublicKey)
+		if !m.currentOnlinePeer(peer) {
+			continue
+		}
+		running++
+		go func() {
+			reply, err := peer.grpcClient.FederatedDiscover(ctx, &jetty_grpc.FederatedDiscoveryRequest{SourceKey: source, TargetKey: target, SourceEndpoint: endpoint})
+			if err != nil {
+				reply = nil
+			}
+			replies <- reply
+		}()
+	}
+	for range running {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case reply := <-replies:
+			if reply == nil {
+				continue
+			}
+			if addr, ok := discoveryEndpoint(reply.GetAddr()); ok && relaypolicy.PublicEndpoint(addr.Addr()) {
+				return reply, nil
+			}
+		}
+	}
+	return nil, errors.New("目标未接入在线集群灯塔或端点不可用")
+}
+
 func (info *Info) allowDiscovery() bool {
 	info.mu.Lock()
 	defer info.mu.Unlock()
@@ -64,4 +98,12 @@ func (a *AppConfig) IsDiscoveryPeer(key string) bool {
 }
 func (j *jettyControlServer) discoveryOnly() bool {
 	return NatInfoMgr.Config.Lighthouse.Serve || (j.info != nil && NatInfoMgr.Config.IsDiscoveryPeer(j.info.GetPubKey()))
+}
+
+// The discovery role can exchange only the restricted relay RPCs when the
+// trusted directory explicitly grants that role. Ordinary service RPCs stay blocked.
+func (a *AppConfig) isManagedRelayPeer(key string) bool {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return strings.HasPrefix(a.Whitelist[key], relaypolicy.ManagedRelayLabel)
 }

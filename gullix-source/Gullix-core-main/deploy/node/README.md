@@ -54,6 +54,22 @@ On Windows or Linux, press 7 to open **Settings**. Select **Interface language**
 
 TUI 使用此身份目录中的控制证书和本地控制密钥连接回环 gRPC。用 `gullix-tui --data-dir DIR --status` 可检查连接状态并输出 JSON。终端退出时会停止它启动的核心；systemd 或其他程序启动的核心由相应的服务继续管理。升级和迁移需要保存有效数据目录。
 
+## 自建灯塔接入集群
+
+使用支持目录认证的核心，在独立身份目录初始化灯塔。把该灯塔的 Ed25519 公钥和可入站的公网 UDP 地址交给集群管理员。管理员可在「流量与灯塔」登记成员，并发放单独的成员凭据。把凭据写入该灯塔专用的文件，权限设为仅服务用户可读，然后在同一身份目录的 `config/core.ini` 配置以下选项。
+
+```ini
+[LighthouseConfig]
+Serve = true
+RegistryURL = https://portal.example.com
+RegistryTokenFile = /var/lib/gullix-lighthouse/config/registry.token
+ManagedRelay = false
+```
+
+`RegistryURL` 填管理员提供的 HTTPS 站点根地址。沿用本机的灯塔身份和监听端口，让其他灯塔能到达所登记的 UDP 地址。重启后，目录认证成功会出现在管理页的签入状态。凭据只用于该灯塔，支持吊销和轮换。公网只开放灯塔 UDP 端口，本地管理 gRPC 保持回环监听。
+
+普通成员协助跨站设备发现和打洞。平台中继需要管理员在目录授权，且本机配置启用 `ManagedRelay`。中继转发需要两端在同一座获授权的灯塔建立直接会话，由发起设备的账号承担实际转发流量。账号余额跨灯塔共享，限速在每座灯塔执行。额度分配最多持续 30 秒，撤销或规则变化在下一次分配生效。转发未确认结算时，已分配的额度会暂时保留。
+
 ## 从源码打包
 
 在核心目录使用 Go 1.27、Python 3 和 PowerShell。构建 Windows EXE 安装程序还需要 Inno Setup 6，可用 `-InstallerCompiler` 指定可执行路径。打包脚本会校验 Wintun 官方归档，可传入 `-WintunArchive` 指向已下载的归档。
