@@ -35,6 +35,12 @@ systemctl --user status gullix-core.service
 
 On Windows or Linux, press 7 to open **Settings**. Select **Interface language**, press Enter, then choose **简体中文** or **English**. Your choice takes effect immediately and is saved in the current data directory.
 
+## 检查更新 / Check for updates
+
+按 `7` 打开设置，选中 **检查更新 / Check for updates** 后按 Enter，或运行 `:check-update`。终端从官网的 `SHA256SUMS` 选择与当前系统和 CPU 架构匹配的 TUI 包，并在发现新版本时显示下载地址。
+
+发布 TUI 时，在官网下载目录放置安装包及其 `SHA256SUMS` 记录。Windows 使用 `Gullix-TUI-VERSION-windows-ARCH-Setup.exe`，Linux 使用 `Gullix-node-VERSION-linux-ARCH.tar.gz`。
+
 ## 终端操作
 
 | 按键 | 操作 |

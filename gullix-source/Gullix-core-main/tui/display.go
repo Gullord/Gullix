@@ -474,8 +474,13 @@ func (m *terminal) settingsRows() []row {
 	case "light":
 		theme = l.text("浅色", "Light")
 	}
+	updateStatus := "v" + m.version
+	if m.jobs[checkUpdateCommand] {
+		updateStatus = l.text("检查中…", "Checking…")
+	}
 	return []row{
 		m.languageRow(),
+		{id: checkUpdateCommand, name: lookupCommand(checkUpdateCommand).title.render(l), info: updateStatus, tone: "blue", detail: []string{l.text("按 Enter 检查适用于当前系统和架构的 Gullix TUI 版本。", "Press Enter to check for a Gullix TUI release for your platform.")}},
 		{"identity", l.text("本机身份", "Local identity"), identity, "blue", []string{l.text("设备名  ", "Device name  ") + identity, l.text("公钥  ", "Public key  ") + value(m.id.key), l.text("数据目录  ", "Data directory  ") + m.host.dir}, individual},
 		{"core", l.text("核心进程", "Core process"), coreStatus, "blue", []string{l.text("控制接口  ", "Control interface  ") + value(m.id.address), value(m.problem.render(l)), l.text("核心日志  logs/core.log", "Core log  logs/core.log")}, coreCommands},
 		{"account", l.text("账号绑定", "Account binding"), login, "blue", []string{l.text("激活 Key 在隐藏输入框录入。", "Enter the activation key in the hidden input form."), l.text("绑定后可启用官网发现与设备上报。", "Linking enables portal discovery and device reporting.")}, []choice{m.option("activate", nil, false), m.option("account", nil, true)}},

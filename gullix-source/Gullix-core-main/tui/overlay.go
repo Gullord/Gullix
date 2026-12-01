@@ -46,6 +46,10 @@ func (m *terminal) showText(title string, lines []string) {
 	m.overlay = &overlay{kind: "text", title: title, lines: lines}
 }
 func (m *terminal) choose(r row) {
+	if r.id == checkUpdateCommand {
+		m.invoke(r.id, nil, true)
+		return
+	}
 	if len(r.choices) == 0 {
 		m.showText(r.name, r.detail)
 		return
