@@ -1,11 +1,11 @@
 ﻿#ifndef AppVersion
-  #define AppVersion "0.7.3"
+  #define AppVersion "0.7.4"
 #endif
 #ifndef AppArchitecture
   #define AppArchitecture "amd64"
 #endif
 #ifndef ReleaseRoot
-  #define ReleaseRoot "..\..\dist\node\Gullix-TUI-0.7.3-windows-amd64"
+  #define ReleaseRoot "..\..\dist\node\Gullix-TUI-" + AppVersion + "-windows-" + AppArchitecture
 #endif
 #ifndef OutputRoot
   #define OutputRoot "..\..\dist\node"

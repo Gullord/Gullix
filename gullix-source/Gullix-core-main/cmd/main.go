@@ -13,7 +13,7 @@ import (
 	"core/tui"
 )
 
-var version = "0.7.3"
+var version = "0.7.4"
 
 func main() {
 	if err := run(); err != nil {

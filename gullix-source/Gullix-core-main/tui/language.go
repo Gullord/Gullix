@@ -109,7 +109,7 @@ func rpcMessage(err error) message {
 	}
 	switch s.Code() {
 	case codes.Unimplemented:
-		return tr("核心版本过旧，请更新到配套的 0.7.3 核心", "Update to the bundled Gullix 0.7.3 core")
+		return tr("核心版本过旧，请更新到配套核心", "Update to the bundled Gullix core")
 	case codes.DeadlineExceeded:
 		return tr("操作超时", "Operation timed out")
 	case codes.Canceled:

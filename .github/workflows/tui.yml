@@ -8,6 +8,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  TUI_VERSION: '0.7.4'
 jobs:
   linux:
     runs-on: ubuntu-24.04
@@ -20,20 +22,20 @@ jobs:
           cache-dependency-path: gullix-source/Gullix-core-main/go.sum
       - name: Build packages
         shell: pwsh
-        run: ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1
+        run: ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version $env:TUI_VERSION
       - name: Test core and terminal with actual core processes
         working-directory: gullix-source/Gullix-core-main
         run: |
-          export GULLIX_TEST_BINARY="$PWD/dist/node/Gullix-node-0.7.3-linux-amd64/gullix-core"
+          export GULLIX_TEST_BINARY="$PWD/dist/node/Gullix-node-${TUI_VERSION}-linux-amd64/gullix-core"
           go test ./... -count=1
       - name: Install, check terminal and verify an upgrade preserves identity
         working-directory: gullix-source/Gullix-core-main
         run: |
           set -euo pipefail
-          archive=Gullix-node-0.7.3-linux-amd64.tar.gz
+          archive="Gullix-node-${TUI_VERSION}-linux-amd64.tar.gz"
           (cd dist/node && sha256sum -c "$archive.sha256")
           tar -xzf "dist/node/$archive" -C "$RUNNER_TEMP"
-          pkg="$RUNNER_TEMP/Gullix-node-0.7.3-linux-amd64"
+          pkg="$RUNNER_TEMP/${archive%.tar.gz}"
           prefix="$RUNNER_TEMP/Gullix Programs"
           data="$RUNNER_TEMP/Gullix Identity"
           sh "$pkg/install.sh" --prefix "$prefix" --data-dir "$data" --name Linux-Smoke
@@ -96,8 +98,8 @@ jobs:
         with:
           name: gullix-tui-linux
           path: |
-            gullix-source/Gullix-core-main/dist/node/Gullix-node-0.7.3-linux-*.tar.gz*
-            gullix-source/Gullix-core-main/dist/node/gullix-v3s_0.7.3_*.ipk
+            gullix-source/Gullix-core-main/dist/node/Gullix-node-${{ env.TUI_VERSION }}-linux-*.tar.gz*
+            gullix-source/Gullix-core-main/dist/node/gullix-v3s_${{ env.TUI_VERSION }}_*.ipk
           if-no-files-found: error
   windows:
     runs-on: windows-2025
@@ -116,15 +118,15 @@ jobs:
             choco install innosetup --no-progress -y
             if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
           }
-          ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Targets windows-amd64,windows-arm64
+          ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version $env:TUI_VERSION -Targets windows-amd64,windows-arm64
       - name: Test and install the x64 package into a temporary location
         shell: pwsh
         working-directory: gullix-source/Gullix-core-main
         run: |
-          $env:GULLIX_TEST_BINARY = (Resolve-Path 'dist/node/Gullix-TUI-0.7.3-windows-amd64/gullix-core.exe').Path
+          $env:GULLIX_TEST_BINARY = (Resolve-Path "dist/node/Gullix-TUI-${env:TUI_VERSION}-windows-amd64/gullix-core.exe").Path
           go test ./... -count=1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $package = (Resolve-Path 'dist/node/Gullix-TUI-0.7.3-windows-amd64-Setup.exe').Path
+          $package = (Resolve-Path "dist/node/Gullix-TUI-${env:TUI_VERSION}-windows-amd64-Setup.exe").Path
           $installed = Join-Path $env:RUNNER_TEMP 'Gullix TUI Smoke'
           $identity = Join-Path $env:RUNNER_TEMP 'Gullix TUI Identity'
           $tui = Join-Path $installed 'gullix-tui.exe'
@@ -142,11 +144,11 @@ jobs:
             $status = (& $tui --data-dir $identity --status 2>&1) -join ' '
             if ($LASTEXITCODE -ne 1 -or -not $status.Contains($language.FirstRun)) { throw "Unexpected first-run message: $status" }
           }
-          if ((& $tui --version) -ne '0.7.3' -or $LASTEXITCODE -ne 0) { throw 'Installed terminal did not run' }
+          if ((& $tui --version) -ne $env:TUI_VERSION -or $LASTEXITCODE -ne 0) { throw 'Installed terminal did not run' }
           & $tui --data-dir $identity --init 'Windows-Smoke'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: gullix-tui-windows
-          path: gullix-source/Gullix-core-main/dist/node/Gullix-TUI-0.7.3-windows-*-Setup.exe*
+          path: gullix-source/Gullix-core-main/dist/node/Gullix-TUI-${{ env.TUI_VERSION }}-windows-*-Setup.exe*
           if-no-files-found: error
