@@ -48,8 +48,11 @@ jobs:
             sleep 1
           done
           python -c 'import json, sys; assert json.load(open(sys.argv[1]))["state"] == "online"' "$RUNNER_TEMP/tui-status.json"
-          python - "$prefix/bin/gullix-tui" "$data" <<'PY'
+          python -m venv "$RUNNER_TEMP/gullix-pty"
+          "$RUNNER_TEMP/gullix-pty/bin/python" -m pip install --disable-pip-version-check pyte==0.8.2
+          "$RUNNER_TEMP/gullix-pty/bin/python" - "$prefix/bin/gullix-tui" "$data" <<'PY'
           import fcntl, os, pty, select, struct, subprocess, sys, termios, time
+          import pyte
           master, slave = pty.openpty()
           fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 28, 110, 0, 0))
           env = dict(os.environ, TERM='xterm-256color')
@@ -59,14 +62,16 @@ jobs:
           p = subprocess.Popen([sys.argv[1], '--data-dir', sys.argv[2]], stdin=slave, stdout=slave, stderr=slave, env=env, preexec_fn=attach_terminal)
           os.close(slave)
           try:
-              output = bytearray()
+              screen = pyte.Screen(110, 28)
+              stream = pyte.ByteStream(screen)
               deadline = time.monotonic() + 8
               while time.monotonic() < deadline:
                   if select.select([master], [], [], 0.25)[0]:
-                      output.extend(os.read(master, 65535))
-                  if b'GULLIX' in output and '核心在线'.encode() in output:
+                      stream.feed(os.read(master, 65535))
+                  if any('GULLIX' in line and '核心在线' in line for line in screen.display):
                       break
-              assert b'GULLIX' in output and '核心在线'.encode() in output, output[-512:]
+              else:
+                  raise AssertionError('\n'.join(screen.display))
               os.write(master, b'q')
               assert p.wait(timeout=8) == 0
           finally:
