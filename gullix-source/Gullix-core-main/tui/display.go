@@ -478,10 +478,19 @@ func (m *terminal) settingsRows() []row {
 	if m.jobs[checkUpdateCommand] {
 		updateStatus = l.text("检查中…", "Checking…")
 	}
+	publicKey := m.id.key
+	keyStatus := l.text("按 Enter 查看", "Enter to view")
+	keyDetail := []string{publicKey}
+	if !validKey(publicKey) {
+		publicKey = ""
+		keyStatus = l.text("暂无公钥", "Unavailable")
+		keyDetail = []string{l.text("请在「本机身份」中创建身份，或用 --data-dir 打开已有身份的数据目录。", "Create an identity under Local identity, or use --data-dir to open an existing identity.")}
+	}
 	return []row{
 		m.languageRow(),
 		{id: checkUpdateCommand, name: lookupCommand(checkUpdateCommand).title.render(l), info: updateStatus, tone: "blue", detail: []string{l.text("按 Enter 检查适用于当前系统和架构的 Gullix TUI 版本。", "Press Enter to check for a Gullix TUI release for your platform.")}},
-		{"identity", l.text("本机身份", "Local identity"), identity, "blue", []string{l.text("设备名  ", "Device name  ") + identity, l.text("公钥  ", "Public key  ") + value(m.id.key), l.text("数据目录  ", "Data directory  ") + m.host.dir}, individual},
+		{"identity", l.text("本机身份", "Local identity"), identity, "blue", []string{l.text("设备名  ", "Device name  ") + identity, l.text("公钥  ", "Public key  ") + value(publicKey), l.text("数据目录  ", "Data directory  ") + m.host.dir}, individual},
+		{id: "local-public-key", name: l.text("本机公钥", "Local public key"), info: keyStatus, tone: "blue", detail: keyDetail},
 		{"core", l.text("核心进程", "Core process"), coreStatus, "blue", []string{l.text("控制接口  ", "Control interface  ") + value(m.id.address), value(m.problem.render(l)), l.text("核心日志  logs/core.log", "Core log  logs/core.log")}, coreCommands},
 		{"account", l.text("账号绑定", "Account binding"), login, "blue", []string{l.text("激活 Key 在隐藏输入框录入。", "Enter the activation key in the hidden input form."), l.text("绑定后可启用官网发现与设备上报。", "Linking enables portal discovery and device reporting.")}, []choice{m.option("activate", nil, false), m.option("account", nil, true)}},
 		{"tun", l.text("TUN 虚拟组网", "TUN virtual network"), onOffLabel(l, cfg.GetTunOn()), "muted", []string{l.text("双方开启并互信后可建立虚拟链路。", "Both devices must enable TUN and trust each other."), l.text("需以管理员身份启动核心，Windows 需要对应架构 Wintun。", "Start the core with elevated privileges. On Windows, use Wintun for your architecture.")}, []choice{m.option("tun-mode", []string{onOffValue(!cfg.GetTunOn())}, true)}},

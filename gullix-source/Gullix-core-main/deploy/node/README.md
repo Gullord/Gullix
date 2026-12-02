@@ -35,6 +35,12 @@ systemctl --user status gullix-core.service
 
 On Windows or Linux, press 7 to open **Settings**. Select **Interface language**, press Enter, then choose **简体中文** or **English**. Your choice takes effect immediately and is saved in the current data directory.
 
+## 本机公钥 / Local public key
+
+按 `7` 打开设置，选中 **本机公钥**，按 Enter 查看当前数据目录中的完整公钥。核心离线时也可以查看。
+
+Press `7` to open **Settings**, select **Local public key**, and press Enter to view the full key for the current data directory. The key is available while the core is offline.
+
 ## 检查更新 / Check for updates
 
 按 `7` 打开设置，选中 **检查更新 / Check for updates** 后按 Enter，或运行 `:check-update`。终端从官网的 `SHA256SUMS` 选择与当前系统和 CPU 架构匹配的 TUI 包，并在发现新版本时显示下载地址。
