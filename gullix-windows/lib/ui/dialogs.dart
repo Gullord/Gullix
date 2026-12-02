@@ -325,6 +325,27 @@ extension _Dialogs on _GullixShellState {
     return validPort(s.substring(split + 1));
   }
 
+  String? validMappingAddress(String? value) {
+    final address = value?.trim() ?? '';
+    final parts = RegExp(r'^(\[[^\]]+\]|[^:]+):([0-9]+)$').firstMatch(address);
+    if (parts != null) {
+      final host = parts[1]!;
+      final bracketed = host.startsWith('[') && host.endsWith(']');
+      final literal = bracketed ? host.substring(1, host.length - 1) : host;
+      final ip = InternetAddress.tryParse(literal);
+      if (host.toLowerCase() == 'localhost' ||
+          (ip != null &&
+              !literal.contains('%') &&
+              bracketed == (ip.type == InternetAddressType.IPv6))) {
+        return validPort(parts[2]!);
+      }
+    }
+    return c.tr(
+      '请输入本机 IP:端口，IPv6 请用方括号括起',
+      'Enter a local IP and port. Enclose IPv6 addresses in brackets.',
+    );
+  }
+
   Future<String?> inputDialog(
     String title,
     String label,
@@ -1013,22 +1034,15 @@ extension _Dialogs on _GullixShellState {
                         controller: addr,
                         decoration: InputDecoration(
                           labelText: c.tr('映射到本机地址', 'Map to local address'),
+                          hintText: '0.0.0.0:15000 / [::]:15000',
                         ),
-                        validator: (s) {
-                          if (s == null || !s.startsWith('127.0.0.1:')) {
-                            return c.tr(
-                              '请使用 127.0.0.1:端口，避免暴露本机服务',
-                              'Use 127.0.0.1:port to keep the service local',
-                            );
-                          }
-                          return validAddress(s);
-                        },
+                        validator: validMappingAddress,
                       ),
                       const SizedBox(height: 14),
                       Text(
                         c.tr(
-                          '端口映射建立后，你可以通过这个本地地址访问对方的服务。请使用未被占用的端口。',
-                          'Choose an unused port. After mapping it, use this local address to access the remote service.',
+                          '使用 0.0.0.0 或 [::] 监听所有网卡时，其他设备可通过这台电脑的 IP 和映射端口访问远端服务。请使用未被占用的端口。',
+                          'Choose an unused port. When listening on 0.0.0.0 or [::], other devices can access the remote service using this computer’s IP and the mapped port.',
                         ),
                         style: TextStyle(fontSize: 11, height: 1.7),
                       ),
@@ -1062,7 +1076,7 @@ extension _Dialogs on _GullixShellState {
         () => c.gateway.openService(
           selected.key.isEmpty ? selected.name : selected.key,
           chosen!.name,
-          addr.text,
+          addr.text.trim(),
         ),
         success: c.tr('服务映射已建立', 'Service forwarding established'),
       );

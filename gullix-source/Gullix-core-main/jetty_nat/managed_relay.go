@@ -16,11 +16,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-const maxManagedRelaySessions = 192
-
 type managedRelayController struct {
 	registry *lighthouseRegistry
-	slots    chan struct{}
 	mu       sync.Mutex
 	rates    map[string]managedRate
 	local    map[string]*localRelayRate
@@ -37,7 +34,7 @@ type localRelayRate struct {
 }
 
 func newManagedRelayController(registry *lighthouseRegistry) *managedRelayController {
-	return &managedRelayController{registry: registry, slots: make(chan struct{}, maxManagedRelaySessions),
+	return &managedRelayController{registry: registry,
 		rates: make(map[string]managedRate), local: make(map[string]*localRelayRate)}
 }
 
@@ -66,16 +63,6 @@ func (c *managedRelayController) localLimiter(lifetime context.Context, source, 
 		}
 	})
 	return rate.limiter
-}
-
-func (c *managedRelayController) acquire(ctx context.Context) bool {
-	select {
-	case c.slots <- struct{}{}:
-		context.AfterFunc(ctx, func() { <-c.slots })
-		return true
-	default:
-		return false
-	}
 }
 
 func (c *managedRelayController) limiter(scope relaypolicy.Scope) *relayBandwidthLimiter {

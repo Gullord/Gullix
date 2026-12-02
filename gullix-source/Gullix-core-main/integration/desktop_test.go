@@ -257,12 +257,27 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	if err == nil {
 		t.Fatal("occupied port reported success")
 	}
-	listen := freeTCP(t)
+	_, listenPort, _ := net.SplitHostPort(freeTCP(t))
+	listen := net.JoinHostPort("0.0.0.0", listenPort)
+	// Connect through a real interface rather than loopback when the test
+	// host has a LAN address. A loopback-only bind must fail this round trip.
+	interfaceIP := "127.0.0.1"
+	addresses, err := net.InterfaceAddrs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, address := range addresses {
+		if ip, ok := address.(*net.IPNet); ok && ip.IP.To4() != nil && ip.IP.IsGlobalUnicast() {
+			interfaceIP = ip.IP.String()
+			break
+		}
+	}
+	t.Logf("testing wildcard TCP mapping through interface %s", interfaceIP)
 	r, e = a.api.OpenForward(a.ctx, &pb.OpenForwardRequest{TargetName: peer.Name, ForwardName: services.List[0].Name, ListenAddr: listen})
 	must(t, r, e)
 	var socket net.Conn
 	for i := 0; i < 30; i++ {
-		socket, e = net.DialTimeout("tcp", listen, 100*time.Millisecond)
+		socket, e = net.DialTimeout("tcp", net.JoinHostPort(interfaceIP, listenPort), 100*time.Millisecond)
 		if e == nil {
 			break
 		}
@@ -326,7 +341,7 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	if udpService == "" {
 		t.Fatal("UDP service not discovered")
 	}
-	udpSlot, e := net.ListenPacket("udp", "127.0.0.1:0")
+	udpSlot, e := net.ListenPacket("udp", net.JoinHostPort(interfaceIP, "0"))
 	if e != nil {
 		t.Fatal(e)
 	}

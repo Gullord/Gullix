@@ -275,6 +275,41 @@ void main() {
       await tester.runAsync(c.shutdown);
     },
   );
+  testWidgets('remote service mapping accepts wildcard and IPv6 listeners', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final gateway = DemoGateway();
+    final controller = AppController(gateway);
+    addTearDown(controller.shutdown);
+    await controller.initialize();
+    await tester.pumpWidget(GullixApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('服务').first);
+    await tester.pumpAndSettle();
+
+    for (final listen in ['0.0.0.0:15000', '[::]:15001']) {
+      await tester.tap(find.text('访问远端服务').first);
+      await tester.pumpAndSettle();
+      final field = find.widgetWithText(TextFormField, '映射到本机地址');
+      final submit = find.text('开始访问');
+      await tester.enterText(field, '0.0.0.0:65536');
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.text('端口范围为 1–65535'), findsOneWidget);
+      await tester.enterText(field, listen);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.text('映射到本机地址'), findsNothing);
+      expect((await gateway.refresh()).active.last.local, listen);
+    }
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(controller.shutdown);
+  });
   testWidgets(
     'authorize-only saves trust and discovery settings support custom lighthouses',
     (tester) async {

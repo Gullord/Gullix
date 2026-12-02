@@ -15,6 +15,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -94,8 +95,8 @@ func (r *lighthouseRegistry) request(ctx context.Context, method, path string, i
 	if r.token != "" {
 		req.Header.Set("Authorization", "Bearer "+r.token)
 		req.Header.Set("X-Gullix-Lighthouse", r.key)
-		req.Header.Set(relaypolicy.CommunityCapabilityHeader, "1")
 	}
+	req.Header.Set(relaypolicy.CommunityCapabilityHeader, "1")
 	response, err := r.client.Do(req)
 	if err != nil {
 		return err
@@ -104,7 +105,7 @@ func (r *lighthouseRegistry) request(ctx context.Context, method, path string, i
 	if response.StatusCode != http.StatusOK {
 		return lighthouseHTTPError{response.StatusCode}
 	}
-	const maxSize = 16 * 1024
+	const maxSize = relaypolicy.MaxDirectoryPageSize
 	reply, err := io.ReadAll(io.LimitReader(response.Body, maxSize+1))
 	if err != nil {
 		return err
@@ -116,18 +117,27 @@ func (r *lighthouseRegistry) request(ctx context.Context, method, path string, i
 }
 
 func (r *lighthouseRegistry) refresh(ctx context.Context, cfg *AppConfig) error {
-	var reply struct {
-		Sites []relaypolicy.Site `json:"sites"`
-	}
+	var sites []relaypolicy.Site
 	var err error
+	read := func(path string, page *relaypolicy.DirectoryPage) error {
+		return r.request(ctx, http.MethodGet, path, nil, page)
+	}
 	if r.community {
 		registration := relaypolicy.CommunityRegistration{PublicKey: r.key, Name: r.name, Address: r.address,
 			Registry: r.base, IssuedAt: time.Now().Unix()}
+		var reply struct {
+			Sites []relaypolicy.Site `json:"sites"`
+			Paged bool               `json:"paged"`
+		}
 		if err = registration.Sign(r.privateKey); err == nil {
-			err = r.request(ctx, http.MethodPost, relaypolicy.CommunityRegistrationPath, registration, &reply)
+			err = r.request(ctx, http.MethodPost, relaypolicy.CommunityRegistrationPath+"?paged=1", registration, &reply)
+		}
+		sites = reply.Sites
+		if err == nil && reply.Paged {
+			sites, err = relaypolicy.ReadDirectory(relaypolicy.PublicDirectoryPath, read)
 		}
 	} else {
-		err = r.request(ctx, http.MethodGet, "/api/lighthouse/cluster", nil, &reply)
+		sites, err = relaypolicy.ReadDirectory(relaypolicy.ClusterDirectoryPath, read)
 	}
 	if err != nil {
 		var status lighthouseHTTPError
@@ -137,11 +147,8 @@ func (r *lighthouseRegistry) refresh(ctx context.Context, cfg *AppConfig) error 
 		}
 		return err
 	}
-	if len(reply.Sites) > relaypolicy.MaxSites {
-		return errors.New("灯塔集群规模超出上限")
-	}
-	roster := make(map[string]relaypolicy.Site, len(reply.Sites))
-	for _, site := range reply.Sites {
+	roster := make(map[string]relaypolicy.Site, len(sites))
+	for _, site := range sites {
 		if !isAutoConnPubKey(site.PublicKey) || validateAutoConnAddr(site.Address) != nil || roster[site.PublicKey].PublicKey != "" {
 			return errors.New("灯塔集群成员格式无效")
 		}
@@ -197,19 +204,10 @@ func (m *NatInfoManager) dialFederatedSite(ctx context.Context, key, address str
 	return errors.New("灯塔没有可用的公网端点")
 }
 
-func (m *NatInfoManager) maintainFederatedPeers(known map[string]bool) {
-	var workers sync.WaitGroup
-	for _, site := range m.Config.federationSites() {
+func (m *NatInfoManager) maintainFederatedPeers(known map[string]bool, cursor string) string {
+	sites := m.Config.federationSites()
+	for _, site := range sites {
 		known[site.PublicKey] = true
-		peer, _ := m.GetInfoByPubKey(site.PublicKey)
-		if m.currentOnlinePeer(peer) || site.Address == "" {
-			continue
-		}
-		workers.Go(func() {
-			ctx, cancel := context.WithTimeout(m.Ctx, 6*time.Second)
-			defer cancel()
-			_ = m.dialFederatedSite(ctx, site.PublicKey, site.Address)
-		})
 	}
 	for key := range known {
 		if !m.Config.federationPeer(key) {
@@ -219,5 +217,36 @@ func (m *NatInfoManager) maintainFederatedPeers(known map[string]bool) {
 			delete(known, key)
 		}
 	}
+	if len(sites) == 0 {
+		return ""
+	}
+
+	// Rotate through unavailable members without delaying registry heartbeats
+	// or letting a large pool create unbounded simultaneous handshakes.
+	start, _ := slices.BinarySearchFunc(sites, cursor, func(site relaypolicy.Site, key string) int {
+		return strings.Compare(site.PublicKey, key)
+	})
+	const dialBatch = 16
+	var workers sync.WaitGroup
+	dials := 0
+	for i := range len(sites) {
+		index := (start + i) % len(sites)
+		site := sites[index]
+		peer, _ := m.GetInfoByPubKey(site.PublicKey)
+		if m.currentOnlinePeer(peer) || site.Address == "" {
+			continue
+		}
+		workers.Go(func() {
+			ctx, cancel := context.WithTimeout(m.Ctx, 6*time.Second)
+			defer cancel()
+			_ = m.dialFederatedSite(ctx, site.PublicKey, site.Address)
+		})
+		dials++
+		if dials == dialBatch {
+			cursor = sites[(index+1)%len(sites)].PublicKey
+			break
+		}
+	}
 	workers.Wait()
+	return cursor
 }

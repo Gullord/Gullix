@@ -23,6 +23,7 @@ mixin LighthouseManagement {
       List.unmodifiable(_lighthouseStatuses);
   bool _probingLighthouses = false;
   int _modeRevision = 0;
+  int _nextProbe = 0;
   DateTime? _lastLighthouseProbe, _lastPoolFetch;
   List<LighthouseStatus> _pool = _officialLighthouses;
   LighthouseStatus? _custom;
@@ -87,6 +88,7 @@ mixin LighthouseManagement {
 
   void _resetLighthouseHealth() {
     _modeRevision++;
+    _nextProbe = 0;
     _lighthouseStatuses = [];
     _health.clear();
     _selectedKey = null;
@@ -117,28 +119,42 @@ mixin LighthouseManagement {
     _lastPoolFetch = DateTime.now();
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 4);
     try {
-      final req = await http
-          .getUrl(Uri.https('2t2t.top', '/api/lighthouses'))
-          .timeout(const Duration(seconds: 5));
-      req.followRedirects = false;
-      req.headers.set('X-Gullix-Community-Lighthouses', '1');
-      final res = await req.close().timeout(const Duration(seconds: 5));
-      if (res.statusCode != 200) return;
-      final body = await res
-          .transform(utf8.decoder)
-          .join()
-          .timeout(const Duration(seconds: 4));
-      if (body.length > 16384) return;
-      final json = jsonDecode(body) as Map<String, dynamic>;
-      final entries = json['lighthouses'] as List;
-      if (entries.length > 8) return;
-      final pool = entries
-          .map((entry) => _readEntry(entry as Map<String, dynamic>))
-          .toList();
-      if (pool.map((entry) => entry.publicKey).toSet().length != pool.length) {
-        return;
-      }
-      if (revision == _modeRevision) _pool = pool;
+      final pool = <String, LighthouseStatus>{};
+      var cursor = '';
+      do {
+        if (revision != _modeRevision) return;
+        final uri = Uri.https('2t2t.top', '/api/lighthouses', {
+          'paged': '1',
+          if (cursor.isNotEmpty) 'after': cursor,
+        });
+        final req = await http.getUrl(uri).timeout(const Duration(seconds: 5));
+        req.followRedirects = false;
+        req.headers.set('X-Gullix-Community-Lighthouses', '1');
+        final res = await req.close().timeout(const Duration(seconds: 5));
+        if (res.statusCode != 200) return;
+        final body = BytesBuilder(copy: false);
+        await for (final chunk in res.timeout(const Duration(seconds: 4))) {
+          if (body.length + chunk.length > 128 * 1024) return;
+          body.add(chunk);
+        }
+        final data =
+            jsonDecode(utf8.decode(body.takeBytes())) as Map<String, dynamic>;
+        final entries = data['lighthouses'] as List;
+        LighthouseStatus? lastEntry;
+        for (final entry in entries) {
+          final site = _readEntry(entry as Map<String, dynamic>);
+          if (pool.containsKey(site.publicKey)) return;
+          pool[site.publicKey] = site;
+          lastEntry = site;
+        }
+        final next = data['nextCursor'] as String? ?? '';
+        if (next.isNotEmpty &&
+            (next.compareTo(cursor) <= 0 || next != lastEntry?.publicKey)) {
+          return;
+        }
+        cursor = next;
+      } while (cursor.isNotEmpty);
+      if (revision == _modeRevision) _pool = pool.values.toList();
     } catch (_) {
       // Keep the last verified directory while HTTPS is unavailable.
     } finally {
@@ -160,6 +176,7 @@ mixin LighthouseManagement {
       if (!_useCustom) await _fetchLighthousePool(revision);
       if (!current()) return;
       final targets = _useCustom ? [_custom!] : _pool;
+      final directory = {for (final site in targets) site.publicKey: site};
       final config = await core.getCoreConfig(
         rpc.GetCoreConfigRequest(),
         options: _shortCall,
@@ -170,7 +187,7 @@ mixin LighthouseManagement {
       for (final old in config.data.whitelist.entries) {
         if (!current()) return;
         if (!old.value.startsWith('@lighthouse:') ||
-            targets.any((entry) => entry.publicKey == old.key)) {
+            directory.containsKey(old.key)) {
           continue;
         }
         final disconnected = await core.disconnectInfoByName(
@@ -185,20 +202,39 @@ mixin LighthouseManagement {
         if (!removed.success) return;
         _addresses.remove(old.key);
       }
-      _lighthouseStatuses = [
+      _health.removeWhere((key, value) => !directory.containsKey(key));
+      final previous = {
+        for (final entry in _lighthouseStatuses) entry.publicKey: entry,
+      };
+      final entries = {
         for (final target in targets)
-          _lighthouseStatuses
-                  .where((entry) => entry.publicKey == target.publicKey)
-                  .firstOrNull ??
-              LighthouseStatus(
-                name: target.name,
-                address: target.address,
-                publicKey: target.publicKey,
-                state: 'connecting',
-              ),
+          target.publicKey:
+              previous[target.publicKey]?.address == target.address
+              ? previous[target.publicKey]!
+              : LighthouseStatus(
+                  name: target.name,
+                  address: target.address,
+                  publicKey: target.publicKey,
+                  state: 'connecting',
+                ),
+      };
+      _lighthouseStatuses = entries.values.toList();
+      // Probe every member over successive rounds and keep checking the
+      // selected member while candidates in a large directory rotate.
+      const probeBatch = 16;
+      final batch = [
+        for (var i = 0; i < probeBatch && i < targets.length; i++)
+          targets[(_nextProbe + i) % targets.length],
       ];
+      if (targets.isNotEmpty) {
+        _nextProbe = (_nextProbe + batch.length) % targets.length;
+      }
+      final currentSite = directory[_selectedKey];
+      if (currentSite != null && !batch.contains(currentSite)) {
+        batch.add(currentSite);
+      }
       final results = await Future.wait(
-        targets.map((target) async {
+        batch.map((target) async {
           var state = 'unreachable';
           int? latency;
           try {
@@ -281,9 +317,12 @@ mixin LighthouseManagement {
         }),
       );
       if (!current()) return;
-      final entries = results.nonNulls.toList();
-      final available = entries.where((entry) => entry.available).toList()
-        ..sort((a, b) => a.stabilityScore!.compareTo(b.stabilityScore!));
+      for (final result in results.nonNulls) {
+        entries[result.publicKey] = result;
+      }
+      final available =
+          entries.values.where((entry) => entry.available).toList()
+            ..sort((a, b) => a.stabilityScore!.compareTo(b.stabilityScore!));
       final selected = available
           .where((entry) => entry.publicKey == _selectedKey)
           .firstOrNull;
@@ -296,7 +335,7 @@ mixin LighthouseManagement {
         _selectedKey = available.first.publicKey;
       }
       _lighthouseStatuses = [
-        for (final entry in entries)
+        for (final entry in entries.values)
           LighthouseStatus(
             name: entry.name,
             address: entry.address,

@@ -3,11 +3,11 @@
 package relaypolicy
 
 const (
-	ManagedRelayLabel   = "@lighthouse: [relay] "
-	CommunityRelayLabel = ManagedRelayLabel + "[community] "
-	MaxSites            = 8 // Also the limit understood by existing client discovery pools.
-	BlockSize           = 4 * 1024 * 1024
-	MaxRate             = 1024 * 1024 * 1024
+	ManagedRelayLabel    = "@lighthouse: [relay] "
+	CommunityRelayLabel  = ManagedRelayLabel + "[community] "
+	LegacyDirectorySites = 8 // Directory response size for clients without pagination.
+	BlockSize            = 4 * 1024 * 1024
+	MaxRate              = 1024 * 1024 * 1024
 )
 
 type LeaseRequest struct {

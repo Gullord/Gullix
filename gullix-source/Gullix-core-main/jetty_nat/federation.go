@@ -98,7 +98,7 @@ func (m *NatInfoManager) startFederation() {
 		timer := time.NewTicker(12 * time.Second)
 		defer timer.Stop()
 		known := make(map[string]bool)
-		lastEnrollment := ""
+		lastEnrollment, nextPeer := "", ""
 		for {
 			if m.registry != nil {
 				err := m.registry.refresh(m.Ctx, m.Config)
@@ -113,7 +113,7 @@ func (m *NatInfoManager) startFederation() {
 					}
 				}
 			}
-			m.maintainFederatedPeers(known)
+			nextPeer = m.maintainFederatedPeers(known, nextPeer)
 			select {
 			case <-m.Ctx.Done():
 				return

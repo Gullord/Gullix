@@ -4,7 +4,6 @@ import (
 	"context"
 	"net"
 	"os"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -26,6 +25,8 @@ type discoveryRound struct {
 	pool    []account.Lighthouse
 	fetched time.Time
 	results []beacon
+	sampled []int
+	next    int
 }
 
 func validEndpoint(addr string) bool {
@@ -35,12 +36,10 @@ func validEndpoint(addr string) bool {
 }
 
 func loadDiscoveryPool(ctx context.Context, previous []account.Lighthouse) []account.Lighthouse {
-	if len(previous) == 0 && os.Getenv("GULLIX_PORTAL_URL") == "" && account.PortalURL == "https://2t2t.top" {
+	if previous == nil && os.Getenv("GULLIX_PORTAL_URL") == "" && account.PortalURL == "https://2t2t.top" {
 		previous = []account.Lighthouse{{Name: "Gullix 灯塔 01", Address: "2t2t.top:5504",
 			PublicKey: "460d67711a316388394855f0eb6d8c8e9903eefa20909935361b5afebdb077d3"}}
 	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
 	portal, err := account.DefaultClient()
 	if err != nil {
 		return previous
@@ -63,24 +62,43 @@ func loadDiscoveryPool(ctx context.Context, previous []account.Lighthouse) []acc
 }
 
 func checkDiscovery(ctx context.Context, c *control, cfg *pb.AppConfigDTO, previous discoveryRound) discoveryRound {
-	next := discoveryRound{pool: previous.pool, fetched: previous.fetched}
-	if time.Since(next.fetched) >= 10*time.Minute {
+	next := discoveryRound{pool: previous.pool, fetched: previous.fetched, next: previous.next}
+	if time.Since(next.fetched) >= time.Minute {
 		next.pool = loadDiscoveryPool(ctx, next.pool)
+		seen := make(map[string]bool, len(next.pool))
+		for _, site := range next.pool {
+			seen[site.PublicKey] = true
+		}
 		// Remove only entries previously installed by the directory. Manual
 		// discovery peers remain available.
 		for _, prior := range previous.pool {
-			if label := cfg.GetWhitelist()[prior.PublicKey]; discoveryRole(label) && !slices.ContainsFunc(next.pool, func(l account.Lighthouse) bool { return l.PublicKey == prior.PublicKey }) {
+			if label := cfg.GetWhitelist()[prior.PublicKey]; discoveryRole(label) && !seen[prior.PublicKey] {
 				call, cancel := context.WithTimeout(ctx, rpcTimeout)
-				_, _ = c.TrustPeer(call, &pb.TrustPeerRequest{PublicKey: prior.PublicKey, Remove: true})
 				_, _ = c.DisconnectInfoByName(call, &pb.GetInfoByNameRequest{Name: prior.PublicKey})
+				_, _ = c.TrustPeer(call, &pb.TrustPeerRequest{PublicKey: prior.PublicKey, Remove: true})
 				cancel()
 			}
 		}
 		next.fetched = time.Now()
 	}
+	priorResults := make(map[string]beacon, len(previous.results))
+	for _, result := range previous.results {
+		priorResults[result.PublicKey] = result
+	}
 	next.results = make([]beacon, len(next.pool))
-	var workers sync.WaitGroup
 	for i, entry := range next.pool {
+		prior := priorResults[entry.PublicKey]
+		if prior.Lighthouse != entry {
+			prior = beacon{Lighthouse: entry, problem: tr("等待探测", "Awaiting probe")}
+		}
+		next.results[i] = prior
+	}
+	const probeBatch = 16
+	var workers sync.WaitGroup
+	for offset := range min(probeBatch, len(next.pool)) {
+		i := (next.next + offset) % len(next.pool)
+		entry := next.pool[i]
+		next.sampled = append(next.sampled, i)
 		workers.Go(func() {
 			next.results[i] = beacon{Lighthouse: entry}
 			call, cancel := context.WithTimeout(ctx, 22*time.Second)
@@ -109,6 +127,9 @@ func checkDiscovery(ctx context.Context, c *control, cfg *pb.AppConfigDTO, previ
 		})
 	}
 	workers.Wait()
+	if len(next.pool) != 0 {
+		next.next = (next.next + len(next.sampled)) % len(next.pool)
+	}
 	return next
 }
 

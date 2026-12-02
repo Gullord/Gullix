@@ -11,6 +11,7 @@ import (
 	"core/account"
 	pb "core/core_grpc"
 	"core/desktopinit"
+	JettyNat "core/jetty_nat"
 )
 
 type field struct {
@@ -73,7 +74,7 @@ var commands = []command{
 	{"open", tr("把远端服务映射到本机", "Map a remote service locally"), false, []field{
 		peerInput,
 		input(tr("远端服务名称", "Remote service name")),
-		preset(tr("本机回环地址和端口", "Local loopback address and port"), "127.0.0.1:8080"),
+		preset(tr("本机监听地址（如 0.0.0.0:8080 或 [::]:8080）", "Local listen address (e.g. 0.0.0.0:8080 or [::]:8080)"), "127.0.0.1:8080"),
 	}},
 	{"close-forward", tr("停止服务映射", "Stop service mapping"), true, []field{peerInput, input(tr("映射名称", "Mapping name"))}},
 	{"lighthouse", tr("连接自定义灯塔并校验公钥", "Connect to a custom lighthouse and verify its key"), true, []field{
@@ -259,7 +260,11 @@ func execute(ctx context.Context, host *localCore, c *control, name string, args
 	case "unpublish":
 		return set(c.DeleteForward(ctx, &pb.DeleteForwardServerRequest{ForwardName: []string{args[0]}}))
 	case "open":
-		return set(c.OpenForward(ctx, &pb.OpenForwardRequest{TargetName: args[0], ForwardName: args[1], ListenAddr: args[2]}))
+		address, ok := JettyNat.ForwardListenAddress(args[2])
+		if !ok {
+			return result, tr("请输入本机 IP 地址和端口（1–65535），IPv6 地址请用方括号括起", "Enter a local IP and port (1–65535). Enclose IPv6 addresses in brackets")
+		}
+		return set(c.OpenForward(ctx, &pb.OpenForwardRequest{TargetName: args[0], ForwardName: args[1], ListenAddr: address}))
 	case "close-forward":
 		return set(c.StopOnForwardServer(ctx, &pb.StopOnForwardServerRequest{InfoName: args[0], ForwardName: args[1]}))
 	case "remote":

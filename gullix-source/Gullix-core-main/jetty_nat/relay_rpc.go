@@ -82,9 +82,9 @@ func (j *jettyControlServer) StartForward(c context.Context, r *jetty_grpc.Forwa
 		info.mu.Lock()
 		current := len(info.relayForwards)
 		info.mu.Unlock()
-		if current >= 8 || !m.relayController.acquire(ctx) {
+		if current >= 8 {
 			cancel()
-			return nil, status.Error(codes.ResourceExhausted, "中继服务会话已达上限")
+			return nil, status.Error(codes.ResourceExhausted, "该设备的并行中继会话已达上限")
 		}
 	}
 	committed := false

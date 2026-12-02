@@ -10,13 +10,7 @@ import (
 	"strings"
 )
 
-type Lighthouse struct {
-	Name         string `json:"name"`
-	Address      string `json:"address"`
-	PublicKey    string `json:"publicKey"`
-	ManagedRelay bool   `json:"managedRelay"`
-	Community    bool   `json:"community"`
-}
+type Lighthouse relaypolicy.Site
 
 func (l Lighthouse) TrustLabel() string {
 	name := l.Name
@@ -34,29 +28,36 @@ func (l Lighthouse) TrustLabel() string {
 
 // Lighthouses reads the public discovery candidate registry for this account service.
 func (c *Client) Lighthouses(ctx context.Context) ([]Lighthouse, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/api/lighthouses", nil)
+	sites, err := relaypolicy.ReadDirectory(relaypolicy.PublicDirectoryPath, func(path string, page *relaypolicy.DirectoryPage) error {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+path, nil)
+		if err != nil {
+			return err
+		}
+		req.Header.Set(relaypolicy.CommunityCapabilityHeader, "1")
+		resp, err := c.http.Do(req)
+		if err != nil {
+			return err
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return errors.New("灯塔列表不可用")
+		}
+		const limit = relaypolicy.MaxDirectoryPageSize
+		body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+		if err != nil {
+			return err
+		}
+		if len(body) > limit || json.Unmarshal(body, page) != nil {
+			return errors.New("灯塔列表格式无效")
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set(relaypolicy.CommunityCapabilityHeader, "1")
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, err
+	result := make([]Lighthouse, 0, len(sites))
+	for _, site := range sites {
+		result = append(result, Lighthouse(site))
 	}
-	defer resp.Body.Close()
-	const limit = 16 * 1024
-	if resp.StatusCode != http.StatusOK {
-		return nil, errors.New("灯塔列表不可用")
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
-	if err != nil {
-		return nil, err
-	}
-	var result struct {
-		Lighthouses []Lighthouse `json:"lighthouses"`
-	}
-	if len(body) > limit || json.Unmarshal(body, &result) != nil || len(result.Lighthouses) > 8 {
-		return nil, errors.New("灯塔列表格式无效")
-	}
-	return result.Lighthouses, nil
+	return result, nil
 }

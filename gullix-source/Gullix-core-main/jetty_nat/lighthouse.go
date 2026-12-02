@@ -6,6 +6,8 @@ import (
 	"core/relaypolicy"
 	"errors"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -44,34 +46,52 @@ func (j *jettyControlServer) lighthouseDiscover(ctx context.Context, r *jetty_gr
 }
 
 func (m *NatInfoManager) discoverInFederation(ctx context.Context, source, target, endpoint string) (*jetty_grpc.JettyPubConnectRespown, error) {
-	sites := m.Config.federationSites()
-	replies := make(chan *jetty_grpc.JettyPubConnectRespown, len(sites))
-	running := 0
-	for _, site := range sites {
+	var peers []*Info
+	for _, site := range m.Config.federationSites() {
 		peer, _ := m.GetInfoByPubKey(site.PublicKey)
-		if !m.currentOnlinePeer(peer) {
-			continue
+		if m.currentOnlinePeer(peer) {
+			peers = append(peers, peer)
 		}
-		running++
-		go func() {
-			reply, err := peer.grpcClient.FederatedDiscover(ctx, &jetty_grpc.FederatedDiscoveryRequest{SourceKey: source, TargetKey: target, SourceEndpoint: endpoint})
-			if err != nil {
-				reply = nil
-			}
-			replies <- reply
-		}()
 	}
-	for range running {
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case reply := <-replies:
-			if reply == nil {
-				continue
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	replies := make(chan *jetty_grpc.JettyPubConnectRespown, 1)
+	request := &jetty_grpc.FederatedDiscoveryRequest{SourceKey: source, TargetKey: target, SourceEndpoint: endpoint}
+	const parallelLookups = 32
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(parallelLookups, len(peers)) {
+		wg.Go(func() {
+			for ctx.Err() == nil {
+				i := next.Add(1) - 1
+				if i >= int64(len(peers)) {
+					return
+				}
+				call, stop := context.WithTimeout(ctx, 1500*time.Millisecond)
+				reply, err := peers[i].grpcClient.FederatedDiscover(call, request)
+				stop()
+				if err == nil {
+					if addr, ok := discoveryEndpoint(reply.GetAddr()); ok && relaypolicy.PublicEndpoint(addr.Addr()) {
+						select {
+						case replies <- reply:
+						default:
+						}
+						return
+					}
+				}
 			}
-			if addr, ok := discoveryEndpoint(reply.GetAddr()); ok && relaypolicy.PublicEndpoint(addr.Addr()) {
-				return reply, nil
-			}
+		})
+	}
+	go func() {
+		wg.Wait()
+		close(replies)
+	}()
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case reply := <-replies:
+		if reply != nil {
+			return reply, nil
 		}
 	}
 	return nil, errors.New("目标未接入在线集群灯塔或端点不可用")

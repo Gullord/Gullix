@@ -8,8 +8,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
-	"net"
-	"strconv"
 )
 
 func (s *CoreGrpcServer) GetMyForwardServers(context.Context, *core_grpc.NullRequest) (*core_grpc.GetInfoForwardsResponse, error) {
@@ -20,27 +18,16 @@ func (s *CoreGrpcServer) GetMyForwardServers(context.Context, *core_grpc.NullReq
 	}
 	return out, nil
 }
-func validateLocalListener(addr string) error {
-	host, port, err := net.SplitHostPort(addr)
-	if err != nil {
-		return status.Error(codes.InvalidArgument, "请输入本地地址和端口")
-	}
-	ip := net.ParseIP(host)
-	p, e := strconv.Atoi(port)
-	if (host != "localhost" && (ip == nil || !ip.IsLoopback())) || e != nil || p < 1 || p > 65535 {
-		return status.Error(codes.InvalidArgument, "访问端口必须绑定本机回环地址，端口范围 1–65535")
-	}
-	return nil
-}
 func (s *CoreGrpcServer) OpenForward(ctx context.Context, r *core_grpc.OpenForwardRequest) (*core_grpc.BaseResponse, error) {
-	if err := validateLocalListener(r.ListenAddr); err != nil {
-		return nil, err
+	listenAddr, ok := JettyNat.ForwardListenAddress(r.GetListenAddr())
+	if !ok {
+		return nil, status.Error(codes.InvalidArgument, "请输入本机 IP 地址和端口（1–65535），IPv6 地址请用方括号括起")
 	}
 	info, ok := s.coreMgr.GetByName(r.TargetName)
 	if !ok {
 		return nil, status.Error(codes.NotFound, "设备不存在")
 	}
-	success, err := info.SendOpenForwardName(r.ForwardName, r.ListenAddr)
+	success, err := info.SendOpenForwardName(r.ForwardName, listenAddr)
 	if err != nil {
 		return nil, status.Error(codes.FailedPrecondition, err.Error())
 	}

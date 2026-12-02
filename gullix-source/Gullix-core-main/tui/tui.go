@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -276,11 +275,16 @@ func (m *terminal) receive(change update) {
 		}
 	case discoveryRound:
 		m.discoveryLoading, m.discovery = false, v
-		for _, probe := range v.results {
+		for _, index := range v.sampled {
+			probe := v.results[index]
 			m.beaconHistory[probe.PublicKey] = observe(m.beaconHistory[probe.PublicKey], probe.latency)
 		}
+		keys := make(map[string]bool, len(v.pool))
+		for _, site := range v.pool {
+			keys[site.PublicKey] = true
+		}
 		for key := range m.beaconHistory {
-			if !slices.ContainsFunc(v.pool, func(l account.Lighthouse) bool { return l.PublicKey == key }) {
+			if !keys[key] {
 				delete(m.beaconHistory, key)
 			}
 		}

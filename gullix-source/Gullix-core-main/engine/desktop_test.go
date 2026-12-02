@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"core/core_grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
@@ -27,15 +28,12 @@ func TestStreamAuthentication(t *testing.T) {
 		})
 	}
 }
-func TestDesktopListenerRejectsExposedPorts(t *testing.T) {
-	for _, a := range []string{"0.0.0.0:3000", "192.168.1.2:3000", "127.0.0.1:0", "127.0.0.1:65536", "127.0.0.1", "localhost:bad"} {
-		if validateLocalListener(a) == nil {
-			t.Fatalf("accepted %s", a)
-		}
-	}
-	for _, a := range []string{"127.0.0.1:3000", "[::1]:3000", "localhost:22"} {
-		if err := validateLocalListener(a); err != nil {
-			t.Fatal(err)
+func TestDesktopForwardRejectsInvalidListener(t *testing.T) {
+	server := &CoreGrpcServer{}
+	for _, address := range []string{"127.0.0.1:0", "0.0.0.0:65536", "127.0.0.1", "localhost:bad", "example.com:80", "::1:80"} {
+		_, err := server.OpenForward(context.Background(), &core_grpc.OpenForwardRequest{ListenAddr: address})
+		if status.Code(err) != codes.InvalidArgument {
+			t.Errorf("OpenForward address %q: %v", address, err)
 		}
 	}
 }
