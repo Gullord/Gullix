@@ -30,6 +30,7 @@ import (
 
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/quic-go/quic-go"
@@ -85,7 +86,7 @@ type QuicConnection struct {
 	ControlStream *quic.Stream
 	DataStream    map[uint64]*quic.Stream
 	WaitStream    map[uint64]chan *quic.Stream
-	DataStreamID  uint64
+	DataStreamID  atomic.Uint64
 	Cancel        context.CancelCauseFunc
 }
 

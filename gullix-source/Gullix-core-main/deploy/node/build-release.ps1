@@ -1,5 +1,5 @@
 param(
-  [ValidatePattern('^\d{1,5}\.\d{1,5}\.\d{1,5}$')][string]$Version = '0.7.4',
+  [ValidatePattern('^\d{1,5}\.\d{1,5}\.\d{1,5}$')][string]$Version = '0.7.5',
   [string]$Go = 'go',
   [ValidateSet('linux-amd64','linux-arm64','linux-armv7','windows-amd64','windows-arm64')][string[]]$Targets = @('linux-amd64','linux-arm64','linux-armv7'),
   [string]$OutputDir = '',

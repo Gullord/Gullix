@@ -24,7 +24,6 @@ import (
 
 	"io"
 	"net"
-	"sync/atomic"
 	"time"
 
 	"core/jetty_grpc"
@@ -222,7 +221,7 @@ func (info *Info) deliverDataStream(id uint64, stream *quic.Stream) {
 }
 
 func (q *QuicConnection) NewDataStreamID() uint64 {
-	return atomic.AddUint64(&q.DataStreamID, 1)
+	return q.DataStreamID.Add(1)
 }
 
 // GetDataStream 取得对应data stream

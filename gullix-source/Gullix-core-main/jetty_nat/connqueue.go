@@ -99,7 +99,10 @@ type ConnQueue struct {
 	wg     sync.WaitGroup
 	closed int32
 
-	stats Stats
+	stats struct {
+		received, passed, rejected                           atomic.Int64
+		blocked, queueTimeout, execTimeout, judgeErr, closed atomic.Int64
+	}
 }
 
 func New(judge Judge, opts Options) *ConnQueue {
@@ -129,7 +132,7 @@ func (q *ConnQueue) Start() {
 //
 // 注意：本方法不会关闭 Payload.Conn，连接归属始终由调用方负责。
 func (q *ConnQueue) Enqueue(ctx context.Context, p Payload) (Verdict, error) {
-	atomic.AddInt64(&q.stats.Received, 1)
+	q.stats.received.Add(1)
 	if atomic.LoadInt32(&q.closed) == 1 {
 		return Verdict{}, ErrClosed
 	}
@@ -137,7 +140,7 @@ func (q *ConnQueue) Enqueue(ctx context.Context, p Payload) (Verdict, error) {
 	q.mu.Lock()
 	if _, ok := q.blocked[p.ID]; ok {
 		q.mu.Unlock()
-		atomic.AddInt64(&q.stats.Blocked, 1)
+		q.stats.blocked.Add(1)
 		return Verdict{}, ErrBlocked
 	}
 	if q.pending[p.ID] != nil {
@@ -181,7 +184,7 @@ func (q *ConnQueue) Enqueue(ctx context.Context, p Payload) (Verdict, error) {
 	case q.queue <- t:
 	case <-waitC:
 		t.finish(result{err: ErrQueueTimeout})
-		atomic.AddInt64(&q.stats.QueueTimeout, 1)
+		q.stats.queueTimeout.Add(1)
 		return Verdict{}, ErrQueueTimeout
 	case <-ctx.Done():
 		t.finish(result{err: ctx.Err()})
@@ -198,7 +201,7 @@ func (q *ConnQueue) Enqueue(ctx context.Context, p Payload) (Verdict, error) {
 		return r.verdict, r.err
 	case <-waitC: // 入队成功但 worker 迟迟没取，视同排队超时
 		t.finish(result{err: ErrQueueTimeout})
-		atomic.AddInt64(&q.stats.QueueTimeout, 1)
+		q.stats.queueTimeout.Add(1)
 		return Verdict{}, ErrQueueTimeout
 	case <-ctx.Done():
 		t.finish(result{err: ctx.Err()})
@@ -209,19 +212,19 @@ func (q *ConnQueue) Enqueue(ctx context.Context, p Payload) (Verdict, error) {
 func (q *ConnQueue) tally(r result) {
 	switch {
 	case errors.Is(r.err, ErrBlocked):
-		atomic.AddInt64(&q.stats.Blocked, 1)
+		q.stats.blocked.Add(1)
 	case errors.Is(r.err, ErrQueueTimeout):
-		atomic.AddInt64(&q.stats.QueueTimeout, 1)
+		q.stats.queueTimeout.Add(1)
 	case errors.Is(r.err, ErrExecTimeout):
-		atomic.AddInt64(&q.stats.ExecTimeout, 1)
+		q.stats.execTimeout.Add(1)
 	case errors.Is(r.err, ErrClosed):
-		atomic.AddInt64(&q.stats.Closed, 1)
+		q.stats.closed.Add(1)
 	case r.err != nil:
-		atomic.AddInt64(&q.stats.JudgeErr, 1)
+		q.stats.judgeErr.Add(1)
 	case r.verdict.Allow:
-		atomic.AddInt64(&q.stats.Passed, 1)
+		q.stats.passed.Add(1)
 	default:
-		atomic.AddInt64(&q.stats.Rejected, 1)
+		q.stats.rejected.Add(1)
 	}
 }
 
@@ -297,14 +300,14 @@ func (q *ConnQueue) IsBlocked(id string) bool {
 
 func (q *ConnQueue) Stats() Stats {
 	return Stats{
-		Received:     atomic.LoadInt64(&q.stats.Received),
-		Passed:       atomic.LoadInt64(&q.stats.Passed),
-		Rejected:     atomic.LoadInt64(&q.stats.Rejected),
-		Blocked:      atomic.LoadInt64(&q.stats.Blocked),
-		QueueTimeout: atomic.LoadInt64(&q.stats.QueueTimeout),
-		ExecTimeout:  atomic.LoadInt64(&q.stats.ExecTimeout),
-		JudgeErr:     atomic.LoadInt64(&q.stats.JudgeErr),
-		Closed:       atomic.LoadInt64(&q.stats.Closed),
+		Received:     q.stats.received.Load(),
+		Passed:       q.stats.passed.Load(),
+		Rejected:     q.stats.rejected.Load(),
+		Blocked:      q.stats.blocked.Load(),
+		QueueTimeout: q.stats.queueTimeout.Load(),
+		ExecTimeout:  q.stats.execTimeout.Load(),
+		JudgeErr:     q.stats.judgeErr.Load(),
+		Closed:       q.stats.closed.Load(),
 	}
 }
 

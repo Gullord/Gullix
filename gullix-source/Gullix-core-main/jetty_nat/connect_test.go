@@ -76,3 +76,12 @@ func TestConnectTargetPreservesBothFailures(t *testing.T) {
 		t.Fatalf("lost cause: %v", err)
 	}
 }
+
+func TestPeerDataStreamIDsIncrease(t *testing.T) {
+	info := &Info{}
+	for want := uint64(1); want <= 2; want++ {
+		if got := info.quic.NewDataStreamID(); got != want {
+			t.Fatalf("stream ID = %d, want %d", got, want)
+		}
+	}
+}

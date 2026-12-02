@@ -24,9 +24,9 @@ import (
 
 // TrafficMonitorConn 流量监控包装器
 type TrafficMonitorConn struct {
-	net.PacketConn        // 嵌套原生 UDP 连接
-	txBytes        uint64 // 累计发送字节
-	rxBytes        uint64 // 累计接收字节
+	net.PacketConn               // 嵌套原生 UDP 连接
+	txBytes        atomic.Uint64 // 累计发送字节
+	rxBytes        atomic.Uint64 // 累计接收字节
 }
 
 type CurrentSpeed struct {
@@ -39,7 +39,7 @@ func (c *TrafficMonitorConn) ReadFrom(p []byte) (n int, addr net.Addr, err error
 	n, addr, err = c.PacketConn.ReadFrom(p)
 	if n > 0 {
 		// 使用原子操作保证并发安全
-		atomic.AddUint64(&c.rxBytes, uint64(n))
+		c.rxBytes.Add(uint64(n))
 	}
 	return
 }
@@ -48,14 +48,14 @@ func (c *TrafficMonitorConn) ReadFrom(p []byte) (n int, addr net.Addr, err error
 func (c *TrafficMonitorConn) WriteTo(p []byte, addr net.Addr) (n int, err error) {
 	n, err = c.PacketConn.WriteTo(p, addr)
 	if n > 0 {
-		atomic.AddUint64(&c.txBytes, uint64(n))
+		c.txBytes.Add(uint64(n))
 	}
 	return
 }
 
 // GetAndReset 获取当前累计的流量，并清零 (用于每秒定时计算速度)
 func (c *TrafficMonitorConn) GetAndReset() (rx uint64, tx uint64) {
-	rx = atomic.SwapUint64(&c.rxBytes, 0)
-	tx = atomic.SwapUint64(&c.txBytes, 0)
+	rx = c.rxBytes.Swap(0)
+	tx = c.txBytes.Swap(0)
 	return rx, tx
 }

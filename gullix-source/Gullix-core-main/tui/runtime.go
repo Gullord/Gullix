@@ -242,6 +242,14 @@ func (l *localCore) start(ctx context.Context) error {
 	defer ready.Close()
 	cmd := exec.Command(binary, "--data-dir", l.dir, "--no-pause", "--managed")
 	cmd.Stdin, cmd.Stdout = reader, writer
+	// Keep crash diagnostics out of the readiness pipe and the interactive screen.
+	logDir := filepath.Join(l.dir, "logs")
+	if os.MkdirAll(logDir, 0o700) == nil {
+		if stderr, err := os.OpenFile(filepath.Join(logDir, "core.stderr.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600); err == nil {
+			defer stderr.Close()
+			cmd.Stderr = stderr
+		}
+	}
 	prepareCoreProcess(cmd)
 	err = cmd.Start()
 	_ = writer.Close()
@@ -258,7 +266,12 @@ func (l *localCore) start(ctx context.Context) error {
 		close(child.done)
 	}()
 
-	deadline, cancel := context.WithTimeout(ctx, 12*time.Second)
+	startupWait := 12 * time.Second
+	if runtime.GOARCH == "arm" {
+		// ARMv7 boards can take longer to generate ephemeral TLS certificates.
+		startupWait = 45 * time.Second
+	}
+	deadline, cancel := context.WithTimeout(ctx, startupWait)
 	defer cancel()
 	reported := make(chan string, 1)
 	go func() {

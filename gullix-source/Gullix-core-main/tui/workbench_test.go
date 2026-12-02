@@ -372,9 +372,7 @@ func TestManagedCoreOwnershipAndCertificateRotation(t *testing.T) {
 	other := &localCore{dir: dir, binary: binary}
 	start := func() {
 		t.Helper()
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		if err := host.start(ctx); err != nil {
+		if err := host.start(t.Context()); err != nil {
 			t.Fatal(err)
 		}
 	}
