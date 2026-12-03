@@ -169,6 +169,9 @@ type localCore struct {
 	dir, binary string
 	mu          sync.Mutex
 	child       atomic.Pointer[childCore]
+	accountMu   sync.Mutex
+	account     *account.Status
+	accountAt   time.Time
 }
 
 func (l *localCore) executable() (string, error) {
@@ -194,6 +197,50 @@ func (l *localCore) executable() (string, error) {
 	return "", tr("未找到 gullix-core，请使用完整节点包或通过 --core 指定路径", "Could not find gullix-core. Use the full node package or pass its path with --core")
 }
 
+func savedAccountCredentials(dir string) (bool, error) {
+	_, err := os.Stat(filepath.Join(dir, "config", "account.json"))
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func (l *localCore) checkAccount(ctx context.Context, force bool) (*account.Status, bool, error) {
+	saved, err := savedAccountCredentials(l.dir)
+	if err != nil {
+		return nil, true, err
+	}
+	if !saved {
+		return nil, false, nil
+	}
+	l.accountMu.Lock()
+	defer l.accountMu.Unlock()
+	if !force && l.account != nil && time.Since(l.accountAt) < 30*time.Second {
+		return l.account, true, nil
+	}
+	portal, err := account.DefaultClient()
+	if err != nil {
+		l.account, l.accountAt = nil, time.Time{}
+		return nil, true, err
+	}
+	status, err := portal.Check(ctx, l.dir)
+	if err != nil {
+		l.account, l.accountAt = nil, time.Time{}
+		return nil, true, err
+	}
+	l.account, l.accountAt = status, time.Now()
+	return status, true, nil
+}
+
+func (l *localCore) rememberAccountCheck(status *account.Status) {
+	if status == nil {
+		return
+	}
+	l.accountMu.Lock()
+	l.account, l.accountAt = status, time.Now()
+	l.accountMu.Unlock()
+}
+
 func (l *localCore) start(ctx context.Context) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -212,19 +259,6 @@ func (l *localCore) start(ctx context.Context) error {
 	binary, err := l.executable()
 	if err != nil {
 		return err
-	}
-	if !id.serve {
-		if _, err := os.Stat(filepath.Join(l.dir, "config", "account.json")); err == nil {
-			portal, err := account.DefaultClient()
-			if err != nil {
-				return err
-			}
-			if _, err := portal.Check(ctx, l.dir); err != nil {
-				return err
-			}
-		} else if !os.IsNotExist(err) {
-			return err
-		}
 	}
 	if err := ctx.Err(); err != nil {
 		return err

@@ -52,6 +52,8 @@ type terminal struct {
 	discoveryLoading       bool
 	beaconHistory          map[string][]time.Duration
 	account                *account.Status
+	accountChecking        bool
+	accountProblem         message
 	inventory              *inventory
 	recent                 []activityRow
 	rate                   rateSample
@@ -81,6 +83,10 @@ type actionDone struct {
 type topologyDone struct {
 	value *pb.LocalTopology
 	err   error
+}
+type accountCheckDone struct {
+	status *account.Status
+	err    error
 }
 
 func Run(ctx context.Context, dir, binary, version string) error {
@@ -112,6 +118,9 @@ func runScreen(ctx context.Context, s tcell.Screen, dir, binary, version string,
 		m.record("WARN", rpcMessage(prefErr))
 	}
 	m.id, _ = readIdentity(dir)
+	if !m.prefs.AutoStart || m.id.key == "" {
+		m.startSavedAccountCheck()
+	}
 
 	events := make(chan tcell.Event, 32)
 	go s.ChannelEvents(events, ctx.Done())
@@ -178,6 +187,19 @@ func expired(now time.Time, req *pb.ConnEvent) bool {
 }
 
 func (m *terminal) receive(change update) {
+	if done, ok := change.value.(accountCheckDone); ok {
+		m.accountChecking = false
+		if done.err != nil {
+			m.account = nil
+			m.accountProblem = rpcMessage(done.err)
+			m.inform("WARN", tr("官网账号自动验证失败 · %s", "Automatic account verification failed · %s", m.accountProblem))
+		} else {
+			m.account = done.status
+			m.accountProblem = message{}
+			m.inform("OK", tr("官网账号和设备绑定已自动验证", "Account and device binding verified automatically"))
+		}
+		return
+	}
 	if link, ok := change.value.(connectionState); ok {
 		previous := m.client
 		m.client, m.problem = change.client, link.problem
@@ -206,16 +228,28 @@ func (m *terminal) receive(change update) {
 		if change.client != nil && change.client != m.client {
 			return
 		}
+		if done.result.accountChecked {
+			m.accountChecking = false
+			if done.err != nil && done.result.account == nil {
+				m.account = nil
+				m.accountProblem = rpcMessage(done.err)
+			} else {
+				m.accountProblem = message{}
+			}
+		}
+		if done.result.account != nil {
+			m.account = done.result.account
+			m.accountChecking = false
+			m.accountProblem = message{}
+			m.host.rememberAccountCheck(done.result.account)
+			m.id, _ = readIdentity(m.host.dir)
+		}
 		if done.err != nil {
 			m.inform("ERROR", tr("%s · %s", "%s · %s", done.title, rpcMessage(done.err)))
 			return
 		}
 		if done.approvalID != "" {
 			delete(m.pending, done.approvalID)
-		}
-		if done.result.account != nil {
-			m.account = done.result.account
-			m.id, _ = readIdentity(m.host.dir)
 		}
 		if done.result.remote != nil {
 			m.inventory = done.result.remote
@@ -409,9 +443,19 @@ func (m *terminal) runCommand(cmd *command, args []string) {
 	case "exit":
 		m.quit = true
 		return
-	case "start", "stop", "restart":
+	case "account":
+		m.startAccountCheck()
+		return
+	case "start", "restart":
+		if !m.id.serve {
+			if saved, err := savedAccountCredentials(m.host.dir); saved || err != nil {
+				m.account, m.accountProblem, m.accountChecking = nil, message{}, true
+			}
+		}
 		c, group = nil, "lifecycle"
-	case "init", "activate", "account":
+	case "stop":
+		c, group = nil, "lifecycle"
+	case "init", "activate":
 		c, group = nil, "identity"
 	case "rename", "tun-mode", "trust", "untrust", "lighthouse":
 		group = "config"

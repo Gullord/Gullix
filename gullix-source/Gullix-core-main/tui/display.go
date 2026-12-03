@@ -442,7 +442,11 @@ func (m *terminal) settingsRows() []row {
 		individual = []choice{m.option("init", nil, false)}
 	}
 	login := l.text("未验证", "Unverified")
-	if m.account != nil {
+	if m.accountChecking {
+		login = l.text("验证中…", "Verifying…")
+	} else if m.accountProblem.zh != "" || m.accountProblem.en != "" {
+		login = l.text("验证失败", "Verification failed")
+	} else if m.account != nil {
 		login = m.account.Username
 	}
 	coreStatus := l.text("离线", "Offline")
@@ -486,13 +490,19 @@ func (m *terminal) settingsRows() []row {
 		keyStatus = l.text("暂无公钥", "Unavailable")
 		keyDetail = []string{l.text("请在「本机身份」中创建身份，或用 --data-dir 打开已有身份的数据目录。", "Create an identity under Local identity, or use --data-dir to open an existing identity.")}
 	}
+	accountDetail := []string{l.text("激活 Key 在隐藏输入框录入。", "Enter the activation key in the hidden input form."), l.text("绑定后可启用官网发现与设备上报。", "Linking enables portal discovery and device reporting."), l.text("启动 TUI 时会自动验证已保存的绑定。", "Saved account bindings are verified automatically when the TUI starts.")}
+	if m.accountChecking {
+		accountDetail = append(accountDetail, l.text("正在检查官网账号和本机设备绑定…", "Checking the portal account and this device…"))
+	} else if m.accountProblem.zh != "" || m.accountProblem.en != "" {
+		accountDetail = append(accountDetail, l.text("上次验证失败：", "Last verification failed: ")+m.accountProblem.render(l), l.text("按 Enter 可重新验证。", "Press Enter to retry verification."))
+	}
 	return []row{
 		m.languageRow(),
 		{id: checkUpdateCommand, name: lookupCommand(checkUpdateCommand).title.render(l), info: updateStatus, tone: "blue", detail: []string{l.text("按 Enter 检查适用于当前系统和架构的 Gullix TUI 版本。", "Press Enter to check for a Gullix TUI release for your platform.")}},
 		{"identity", l.text("本机身份", "Local identity"), identity, "blue", []string{l.text("设备名  ", "Device name  ") + identity, l.text("公钥  ", "Public key  ") + value(publicKey), l.text("数据目录  ", "Data directory  ") + m.host.dir}, individual},
 		{id: "local-public-key", name: l.text("本机公钥", "Local public key"), info: keyStatus, tone: "blue", detail: keyDetail},
 		{"core", l.text("核心进程", "Core process"), coreStatus, "blue", []string{l.text("控制接口  ", "Control interface  ") + value(m.id.address), value(m.problem.render(l)), l.text("核心日志  logs/core.log", "Core log  logs/core.log")}, coreCommands},
-		{"account", l.text("账号绑定", "Account binding"), login, "blue", []string{l.text("激活 Key 在隐藏输入框录入。", "Enter the activation key in the hidden input form."), l.text("绑定后可启用官网发现与设备上报。", "Linking enables portal discovery and device reporting.")}, []choice{m.option("activate", nil, false), m.option("account", nil, true)}},
+		{"account", l.text("账号绑定", "Account binding"), login, "blue", accountDetail, []choice{m.option("activate", nil, false), m.option("account", nil, true)}},
 		{"tun", l.text("TUN 虚拟组网", "TUN virtual network"), onOffLabel(l, cfg.GetTunOn()), "muted", []string{l.text("双方开启并互信后可建立虚拟链路。", "Both devices must enable TUN and trust each other."), l.text("需以管理员身份启动核心，Windows 需要对应架构 Wintun。", "Start the core with elevated privileges. On Windows, use Wintun for your architecture.")}, []choice{m.option("tun-mode", []string{onOffValue(!cfg.GetTunOn())}, true)}},
 		{"ipv6", l.text("IPv6 发现优先", "Prefer IPv6 discovery"), onOffLabel(l, ipv6), "muted", []string{l.text("优先尝试可用的 IPv6 发现路径。", "Try available IPv6 discovery routes first.")}, []choice{m.option("ipv6", []string{onOffValue(!ipv6)}, true)}},
 		{"discovery", l.text("自动灯塔发现", "Automatic lighthouse discovery"), onOffLabel(l, discovery), "muted", []string{l.text("自动探测候选灯塔和本机注册状态。", "Probe candidate lighthouses and local registration automatically."), l.text("设备 → 灯塔可添加固定公钥的自定义灯塔。", "Use Devices → Lighthouses to add a custom lighthouse with a pinned key.")}, []choice{m.option("discovery", []string{onOffValue(!discovery)}, true), m.option("lighthouse", nil, false)}},

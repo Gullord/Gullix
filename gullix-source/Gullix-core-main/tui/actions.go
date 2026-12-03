@@ -159,11 +159,12 @@ type inventory struct {
 	services []*pb.ForwardServerDTO
 }
 type actionResult struct {
-	message message
-	detail  []message
-	remote  *inventory
-	account *account.Status
-	refresh bool
+	message        message
+	detail         []message
+	remote         *inventory
+	account        *account.Status
+	accountChecked bool
+	refresh        bool
 }
 
 func execute(ctx context.Context, host *localCore, c *control, name string, args []string) (actionResult, error) {
@@ -175,6 +176,18 @@ func execute(ctx context.Context, host *localCore, c *control, name string, args
 		return result, err
 	case "start", "stop", "restart":
 		var err error
+		if name == "start" || name == "restart" {
+			id, identityErr := readIdentity(host.dir)
+			if identityErr != nil {
+				return result, identityErr
+			}
+			if !id.serve {
+				result.account, result.accountChecked, err = host.checkAccount(ctx, false)
+				if err != nil {
+					return result, err
+				}
+			}
+		}
 		if name != "start" {
 			if name == "stop" && !host.owned() {
 				return result, tr("此核心的生命周期由启动它的程序管理", "This core is managed by the program that started it")
