@@ -100,6 +100,7 @@ jobs:
           path: |
             gullix-source/Gullix-core-main/dist/node/Gullix-node-${{ env.TUI_VERSION }}-linux-*.tar.gz*
             gullix-source/Gullix-core-main/dist/node/gullix-v3s_${{ env.TUI_VERSION }}_*.ipk
+            gullix-source/Gullix-core-main/dist/node/Gullix-V3S-${{ env.TUI_VERSION }}-linux-armv7.tar.gz
           if-no-files-found: error
   windows:
     runs-on: windows-2025

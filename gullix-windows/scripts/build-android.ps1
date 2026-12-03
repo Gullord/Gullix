@@ -10,7 +10,10 @@ $client = Split-Path $PSScriptRoot -Parent
 $core = Join-Path (Split-Path $client -Parent) 'gullix-source/Gullix-core-main'
 $AndroidSdk = (Resolve-Path -LiteralPath $AndroidSdk).Path
 $JavaHome = (Resolve-Path -LiteralPath $JavaHome).Path
-$clangDirectory = Join-Path $AndroidSdk 'ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/bin'
+$windowsHost = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
+$ndkHost = if ($windowsHost) { 'windows-x86_64' } elseif ($IsLinux) { 'linux-x86_64' } else { 'darwin-x86_64' }
+$clangDirectory = Join-Path $AndroidSdk "ndk/28.2.13676358/toolchains/llvm/prebuilt/$ndkHost/bin"
+$clangExtension = if ($windowsHost) { '.cmd' } else { '' }
 $flutterCommand = (Get-Command $Flutter).Source
 $goCommand = (Get-Command $Go).Source
 $abis = @{ 'arm64-v8a' = @('arm64', 'aarch64-linux-android'); 'x86_64' = @('amd64', 'x86_64-linux-android') }
@@ -28,7 +31,7 @@ try {
   try {
     foreach ($abi in $abis.Keys) {
       $env:GOARCH, $target = $abis[$abi]
-      $env:CC = Join-Path $clangDirectory "$($target)24-clang.cmd"
+      $env:CC = Join-Path $clangDirectory "${target}24-clang$clangExtension"
       if (-not (Test-Path -LiteralPath $env:CC)) { throw "Android NDK compiler is missing: $env:CC" }
       $destination = Join-Path $client "android/app/src/main/jniLibs/$abi"
       New-Item -ItemType Directory -Path $destination -Force | Out-Null
@@ -51,7 +54,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Android APK build failed' }
     $distribution = Join-Path $client 'dist'
     New-Item -ItemType Directory -Path $distribution -Force | Out-Null
-    $apk = Join-Path $distribution "Gullix-$version-android.apk"
+    $apk = Join-Path $distribution "Gullix-$version-android-unsigned.apk"
     Copy-Item -LiteralPath 'build/app/outputs/flutter-apk/app-release.apk' -Destination $apk -Force
     Get-Item -LiteralPath $apk
   } finally { Pop-Location }

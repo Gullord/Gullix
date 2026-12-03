@@ -15,7 +15,7 @@ case "$(uname -s)" in
       (cd "$core" && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "../../gullix-windows/runtime/$target" "$package")
     done
     GULLIX_NATIVE_SMOKE=1 flutter test --no-pub test/native_gateway_test.dart
-    flutter build linux --release --no-pub
+    flutter build linux --release --no-pub --dart-define="GULLIX_VERSION=$version"
     bundle="build/linux/$flutter_arch/release/bundle"
     mkdir -p "$bundle/runtime"
     cp runtime/gullix-core runtime/gullix-init "$bundle/runtime/"
@@ -24,7 +24,7 @@ case "$(uname -s)" in
     ;;
   Darwin)
     flutter config --no-enable-macos-arm64-only
-    flutter build macos --release --no-pub
+    flutter build macos --release --no-pub --dart-define="GULLIX_VERSION=$version"
     app=build/macos/Build/Products/Release/Gullix.app
     mkdir -p "$app/Contents/Resources/runtime"
     for target in gullix-core gullix-init; do

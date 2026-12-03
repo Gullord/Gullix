@@ -1,6 +1,11 @@
-param([string]$Compiler = '', [string]$Version = '0.5.0', [ValidateSet('amd64','arm64')][string]$Architecture = 'amd64')
+param([string]$Compiler = '', [string]$Version = '', [ValidateSet('amd64','arm64')][string]$Architecture = 'amd64')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
+if (-not $Version) {
+  $manifest = Get-Content -LiteralPath (Join-Path $projectRoot 'pubspec.yaml') -Raw
+  $Version = [regex]::Match($manifest, '(?m)^version:\s*([^+\s]+)').Groups[1].Value
+  if (-not $Version) { throw 'Missing application version' }
+}
 $flutterArch = if ($Architecture -eq 'amd64') { 'x64' } else { 'arm64' }
 $bundle = Join-Path $projectRoot "build\windows\$flutterArch\runner\Release"
 foreach ($required in @('gullix_desktop.exe','flutter_windows.dll','data\icudtl.dat','runtime\gullix-core.exe','runtime\gullix-init.exe')) {

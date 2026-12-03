@@ -18,6 +18,10 @@ on:
         description: Pull and start the public images on both CPU architectures
         type: boolean
         default: false
+      registry_version:
+        description: Expected terminal version in the published image
+        type: string
+        default: '0.7.5'
       registry_image:
         description: Image reference supplied by the deployment operator
         type: string
@@ -34,21 +38,16 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
-      - name: Pull published image and verify device lifecycle
+      - uses: actions/checkout@v4
+      - name: Pull published image and verify terminal lifecycle
+        working-directory: gullix-source/Gullix-core-main
         env:
           REGISTRY_IMAGE: ${{ inputs.registry_image }}
+          VERSION: ${{ inputs.registry_version }}
         run: |
           docker pull "$REGISTRY_IMAGE"
           docker image inspect "$REGISTRY_IMAGE" --format '{{.Os}}/{{.Architecture}}'
-          docker volume create gullix-registry-smoke
-          docker run --rm -v gullix-registry-smoke:/data --entrypoint gullix-init "$REGISTRY_IMAGE" --dir /data --name Registry-Smoke
-          docker run -d --name gullix-registry-smoke -v gullix-registry-smoke:/data "$REGISTRY_IMAGE"
-          sleep 3
-          test "$(docker inspect -f '{{.State.Running}}' gullix-registry-smoke)" = true
-          docker stop --time 10 gullix-registry-smoke
-          test "$(docker inspect -f '{{.State.ExitCode}}' gullix-registry-smoke)" = 0
-          docker rm gullix-registry-smoke
-          docker volume rm gullix-registry-smoke
+          python3 deploy/node/smoke-docker.py "$REGISTRY_IMAGE" "$VERSION"
   macos:
     if: inputs.rebuild_macos
     runs-on: macos-15

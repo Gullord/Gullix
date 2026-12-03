@@ -50,11 +50,51 @@ jobs:
       - name: Build Windows desktop
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          GULLIX_NATIVE_SMOKE: '1'
         run: ./gullix-windows/scripts/build-windows.ps1 -Architecture '${{ matrix.arch }}'
+      - name: Verify macOS minimum version and universal binaries
+        if: runner.os == 'macOS'
+        run: |
+          app=gullix-windows/build/macos/Build/Products/Release/Gullix.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")" = 13.0
+          lipo "$app/Contents/MacOS/Gullix" -verify_arch x86_64 arm64
+          for binary in gullix-core gullix-init; do
+            lipo "$app/Contents/Resources/runtime/$binary" -verify_arch x86_64 arm64
+          done
+          codesign --verify --deep --strict "$app"
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.platform }}
           path: gullix-windows/dist/*
+          if-no-files-found: error
+          retention-days: 30
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.0'
+          cache-dependency-path: gullix-source/Gullix-core-main/go.sum
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Flutter and Android build tools
+        run: |
+          git clone --depth 1 --branch 3.47.6 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+      - name: Build unsigned Android APK
+        shell: pwsh
+        run: ./gullix-windows/scripts/build-android.ps1 -AndroidSdk $env:ANDROID_HOME
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned
+          path: gullix-windows/dist/*-android-unsigned.apk
           if-no-files-found: error
           retention-days: 30
   docker:
@@ -71,28 +111,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build Docker archive
+      - name: Build TUI image archive
+        id: image
         working-directory: gullix-source/Gullix-core-main
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
+          version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' ../../gullix-windows/pubspec.yaml)
+          test -n "$version"
+          image="gullix/gullix:$version"
+          archive="dist/Gullix-TUI-$version-docker-$ARCH.tar"
           mkdir -p dist
-          docker buildx build --platform linux/${{ matrix.arch }} -t gullix/gullix:0.5.0 -t gullix/gullix:latest --output type=docker,dest=dist/Gullix-docker-${{ matrix.arch }}.tar .
-          gzip dist/Gullix-docker-${{ matrix.arch }}.tar
-      - name: Verify container identity, startup and shutdown
+          docker buildx build --platform "linux/$ARCH" --provenance=false \
+            --label "org.opencontainers.image.version=$version" \
+            -t "$image" --output "type=docker,dest=$archive" .
+          gzip "$archive"
+          echo "archive=$archive.gz" >> "$GITHUB_OUTPUT"
+          echo "ref=$image" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Verify interactive TUI and managed core lifecycle
         working-directory: gullix-source/Gullix-core-main
+        env:
+          ARCH: ${{ matrix.arch }}
+          ARCHIVE: ${{ steps.image.outputs.archive }}
+          IMAGE: ${{ steps.image.outputs.ref }}
+          VERSION: ${{ steps.image.outputs.version }}
         run: |
-          docker load -i dist/Gullix-docker-${{ matrix.arch }}.tar.gz
-          docker volume create gullix-smoke
-          docker run --rm -v gullix-smoke:/data --entrypoint gullix-init gullix/gullix:0.5.0 --dir /data --name Container-Smoke
-          docker run -d --name gullix-smoke -v gullix-smoke:/data gullix/gullix:0.5.0
-          sleep 3
-          test "$(docker inspect -f '{{.State.Running}}' gullix-smoke)" = true
-          docker stop --time 10 gullix-smoke
-          test "$(docker inspect -f '{{.State.ExitCode}}' gullix-smoke)" = 0
-          docker rm gullix-smoke
-          docker volume rm gullix-smoke
+          docker load -i "$ARCHIVE"
+          test "$(docker image inspect "$IMAGE" --format '{{.Os}}/{{.Architecture}}')" = "linux/$ARCH"
+          python3 deploy/node/smoke-docker.py "$IMAGE" "$VERSION"
       - uses: actions/upload-artifact@v4
         with:
-          name: docker-${{ matrix.arch }}
-          path: gullix-source/Gullix-core-main/dist/Gullix-docker-*.tar.gz
+          name: docker-tui-${{ matrix.arch }}
+          path: gullix-source/Gullix-core-main/${{ steps.image.outputs.archive }}
           if-no-files-found: error
           retention-days: 30

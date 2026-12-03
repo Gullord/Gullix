@@ -18,5 +18,5 @@ USER 10001:10001
 WORKDIR /data
 VOLUME ["/data"]
 EXPOSE 5502/udp
-ENTRYPOINT ["/usr/local/bin/gullix-core"]
-CMD ["--data-dir", "/data", "--no-pause"]
+ENV TERM=xterm-256color
+ENTRYPOINT ["/usr/local/bin/gullix-tui", "--data-dir", "/data"]

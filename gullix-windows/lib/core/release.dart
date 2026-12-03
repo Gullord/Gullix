@@ -10,11 +10,8 @@ const gullixVersion = String.fromEnvironment(
 class ReleaseInfo {
   const ReleaseInfo(this.version);
   final String version;
-  static final endpoint = Uri.https('2t2t.top', '/api/release');
-  static final download = Uri.https(
-    '2t2t.top',
-    '/downloads/Gullix-Windows-Setup.exe',
-  );
+  static final endpoint = Uri.https('2t2t.top', '/downloads/release.json');
+  static final download = Uri.https('2t2t.top', '/download.html');
 
   static Future<ReleaseInfo> fetch() async {
     final client = http.Client();
@@ -26,11 +23,7 @@ class ReleaseInfo {
         throw const FormatException('Release unavailable');
       }
       final data = jsonDecode(response.body);
-      if (data is! Map ||
-          data['platform'] != 'windows-x64' ||
-          data['available'] != true ||
-          data['version'] is! String ||
-          data['url'] != download.path) {
+      if (data is! Map || data['version'] is! String) {
         throw const FormatException('Release unavailable');
       }
       final release = ReleaseInfo(data['version'] as String);

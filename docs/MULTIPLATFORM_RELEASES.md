@@ -1,17 +1,16 @@
 # Multi-platform releases
 
-Version 0.5.0 adds Linux and macOS desktop projects, architecture-specific
-Windows packaging, a headless Linux node, and a Docker build definition.
-The source repository remains private. Publish only reviewed binary packages
-and the existing license notices to the download server.
+Gullix 0.7.5 distributes desktop clients, an Android APK, node packages with
+TUI, V3s software and Docker TUI images. Keep the source repository private and
+publish reviewed binary packages and license notices to the download server.
 
 ## Build
 
-Use **Build release packages** in GitHub Actions to build Windows amd64/arm64,
-Linux amd64/arm64 desktops, a macOS universal app, and Docker image archives.
-Successful artifacts remain private until downloaded and deployed to the site.
-The workflow does not publish source, change repository visibility, or claim
-Docker Hub ownership. Docker Hub publication requires registry credentials.
+Use **Build release packages** in GitHub Actions for Windows amd64/arm64,
+Linux amd64/arm64 desktops, the macOS universal app, the Android APK and
+Docker TUI archives. Use **Build and verify Gullix TUI** for Linux node packages,
+Windows TUI installers and the V3s packages. Actions artifacts are private build
+outputs. Stage the release on the download server after verification.
 
 Local Windows builds use `gullix-windows/scripts/build-windows.ps1` with
 `-Architecture amd64` or `arm64`. Use `build-release-ascii.ps1` when the source
@@ -29,11 +28,32 @@ The macOS release requires macOS 13 or later, matching the Go 1.27 runtime.
 Build headless Linux amd64/arm64/armv7 archives with:
 
 ```powershell
-./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version 0.5.0
+./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version 0.7.5
 ```
 
 These contain a network core, initializer and TUI, not a graphical client.
 Unix executable permissions are explicitly set when packaging on Windows.
+
+## Android
+
+Use Android SDK 36, Build Tools 36.0.0, NDK 28.2.13676358 and JDK 17 with
+Go 1.27 and Flutter 3.47.6. Build from the repository root in PowerShell:
+
+```powershell
+./gullix-windows/scripts/build-android.ps1 -AndroidSdk $env:ANDROID_HOME
+```
+
+The unsigned APK includes the Flutter client and native Gullix runtime for
+`arm64-v8a` and `x86_64`. Android 7.0 (API 24) or later is required. The app
+supports service forwarding while the client is active. Android VPN/TUN and
+background service operation require further platform integration.
+
+Align and sign the APK with Android Build Tools and the distribution keystore.
+Keep the keystore and credentials in the operator's secure release storage. Use
+the same certificate for future updates with application ID `top.gullix.client`,
+and increment `versionCode` in `gullix-windows/pubspec.yaml` with every release.
+Verify the signature with `apksigner verify --print-certs` and install the signed
+APK to test identity creation and the embedded runtime before publishing.
 
 ## V3s
 
@@ -65,8 +85,9 @@ separate installation requirements. The V3s opkg architecture is
 `scripts/build-image-registry.py` in the website module generates a read-only
 OCI registry from verified Buildx archives. Its server and image references are
 operator inputs. The registry verification workflow accepts an explicit image
-reference and is disabled by default. Native runners should verify persistent
-identity initialization, startup and graceful shutdown on both architectures.
+reference and version. It tests the interactive terminal, a persistent identity,
+and core startup and shutdown on both architectures. See the
+[Docker TUI guide](../gullix-source/Gullix-core-main/deploy/node/DOCKER.md).
 
 Production download pages, publishing scripts, registry destinations, support
 links and live deployment reports remain local or on the deployment server.

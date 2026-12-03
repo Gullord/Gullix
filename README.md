@@ -10,7 +10,7 @@
 
 Gullix 将 Go 网络核心、Flutter 桌面客户端和官网账号服务组织在同一仓库。用户可以为设备创建独立身份，完成账号激活，在双方授权后建立节点连接，并将本机 TCP/UDP 服务提供给可信设备。灯塔负责节点发现与连接引导，设备业务数据通过建立的节点链路传输。
 
-桌面客户端当前版本为 **0.5.0+6**，提供 Windows amd64/arm64、Linux amd64/arm64 和 macOS 13+ Universal 版本，以及 Linux amd64/arm64/armv7 节点包、V3s 专用软件包与 Docker amd64/arm64 镜像。构建、安装和限制见 [多平台发布说明](docs/MULTIPLATFORM_RELEASES.md)。
+Gullix **0.7.5** 提供 Windows amd64/arm64、Linux amd64/arm64、macOS 13+ Universal 客户端和 Android arm64-v8a/x86_64 APK。终端工作台支持 Windows amd64/arm64、Linux amd64/arm64/armv7 和 Docker amd64/arm64，另有 V3s 专用软件包。构建和安装见[多平台发布说明](docs/MULTIPLATFORM_RELEASES.md)。
 
 ## 目录导航
 

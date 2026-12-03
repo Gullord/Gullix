@@ -459,7 +459,12 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     if (_process != null) throw StateError('核心进程仍在运行，请查看日志或先停止核心');
     final process = await Process.start(
       await _binary('gullix-core'),
-      ['--data-dir', _directory, '--no-pause'],
+      [
+        '--data-dir',
+        _directory,
+        '--no-pause',
+        if (Platform.isAndroid) '--managed',
+      ],
       workingDirectory: _directory,
       runInShell: false,
       mode: ProcessStartMode.normal,
