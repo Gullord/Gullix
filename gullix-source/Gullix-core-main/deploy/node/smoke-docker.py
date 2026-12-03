@@ -78,9 +78,22 @@ def smoke(image, version):
             wait_for_core(online=False)
             os.write(master, b":start\r")
             wait_for_core(online=True)
-            docker("stop", "--time", "10", name)
-            assert terminal.wait(timeout=15) == 0
-            assert docker("inspect", "--format", "{{.State.ExitCode}}", name).stdout.strip() == "0"
+            # The attached CLI needs its PTY drained while the TUI restores the screen.
+            shutdown = subprocess.Popen(
+                ["docker", "stop", "--time", "10", name],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            deadline = time.monotonic() + 18
+            while (shutdown.poll() is None or terminal.poll() is None) and time.monotonic() < deadline:
+                visible = (visible + read_screen())[-65536:]
+            _, errors = shutdown.communicate(timeout=3)
+            if shutdown.returncode != 0:
+                raise RuntimeError(f"Docker stop failed: {errors}")
+            exit_code = docker("inspect", "--format", "{{.State.ExitCode}}", name).stdout.strip()
+            if exit_code != "0":
+                raise RuntimeError(f"TUI container exited with status {exit_code}: {visible[-3000:]!r}")
         finally:
             docker("rm", "-f", name, check=False)
             if terminal.poll() is None:
