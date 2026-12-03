@@ -73,7 +73,8 @@ def smoke(image, version):
 
             os.write(master, b":start\r")
             wait_for_core(online=True)
-            os.write(master, b":stop\r")
+            # Enter opens the stop confirmation, and the second Enter accepts it.
+            os.write(master, b":stop\r\r")
             wait_for_core(online=False)
             os.write(master, b":start\r")
             wait_for_core(online=True)
