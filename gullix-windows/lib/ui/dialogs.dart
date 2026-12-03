@@ -254,12 +254,15 @@ extension _Dialogs on _GullixShellState {
     c.tr('本地核心已停止', 'Local core stopped'),
   );
   Future<void> onboarding() async {
+    final defaultName = mobile
+        ? c.tr('我的 Android 设备', 'My Android device')
+        : '我的Windows电脑';
     final value = await inputDialog(
-      c.tr('为这台电脑命名', 'Name this device'),
+      c.tr(mobile ? '为这台设备命名' : '为这台电脑命名', 'Name this device'),
       c.tr('设备名称', 'Device name'),
-      '我的Windows电脑',
+      defaultName,
       helper: c.tr(
-        '激活后自动追加官网用户名标签，例如“我的Windows电脑#panda”。同账号同名设备还会追加短设备标识。私钥只保存在本地。',
+        '激活后自动追加官网用户名标签，例如“$defaultName#panda”。同账号同名设备还会追加短设备标识。私钥只保存在本地。',
         'Activation adds your account tag, like #panda. Devices with duplicate names get a short device identifier. The private key stays on this device.',
       ),
       validate: validName,
@@ -280,7 +283,9 @@ extension _Dialogs on _GullixShellState {
 
   Future<void> activateDevice() async {
     final key = await inputDialog(
-      c.tr('激活这台 Windows 电脑', 'Activate this Windows device'),
+      mobile
+          ? c.tr('激活这台 Android 设备', 'Activate this Android device')
+          : c.tr('激活这台 Windows 电脑', 'Activate this Windows device'),
       c.tr('官网激活 Key', 'Portal activation key'),
       '',
       helper: c.tr(
