@@ -23,6 +23,8 @@ import (
 	"fmt"
 	"net"
 	"sync"
+
+	"github.com/wlynxg/anet"
 )
 
 // IPPool 管理虚拟局域网的 IP 地址分配
@@ -272,48 +274,20 @@ func FindAvailableIPPool(
 // getLocalIPv4Networks 获取本机网卡已经使用的 IPv4 网段。
 // 注意：它读取的是网卡地址，不是完整的操作系统路由表。
 func getLocalIPv4Networks() ([]*net.IPNet, error) {
-	interfaces, err := net.Interfaces()
+	addrs, err := anet.InterfaceAddrs()
 	if err != nil {
 		return nil, err
 	}
-
 	var networks []*net.IPNet
-
-	for _, iface := range interfaces {
-		addrs, err := iface.Addrs()
-		if err != nil {
-			continue
-		}
-
-		for _, addr := range addrs {
-			switch value := addr.(type) {
-			case *net.IPNet:
-				ip := value.IP.To4()
-				if ip == nil {
-					continue
-				}
-
-				ones, bits := value.Mask.Size()
-				if bits != 32 {
-					continue
-				}
-
-				networks = append(networks, &net.IPNet{
-					IP:   ip.Mask(net.CIDRMask(ones, 32)),
-					Mask: net.CIDRMask(ones, 32),
-				})
-
-			case *net.IPAddr:
-				ip := value.IP.To4()
-				if ip == nil {
-					continue
-				}
-
-				// 没有掩码信息时，按单个地址处理。
-				networks = append(networks, &net.IPNet{
-					IP:   ip,
-					Mask: net.CIDRMask(32, 32),
-				})
+	for _, addr := range addrs {
+		switch value := addr.(type) {
+		case *net.IPNet:
+			if ip := value.IP.To4(); ip != nil && len(value.Mask) == net.IPv4len {
+				networks = append(networks, &net.IPNet{IP: ip.Mask(value.Mask), Mask: value.Mask})
+			}
+		case *net.IPAddr:
+			if ip := value.IP.To4(); ip != nil {
+				networks = append(networks, &net.IPNet{IP: ip, Mask: net.CIDRMask(32, 32)})
 			}
 		}
 	}

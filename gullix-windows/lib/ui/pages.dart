@@ -1039,27 +1039,26 @@ extension _Pages on _GullixShellState {
   Widget servicesPage() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Row(
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
         children: [
           for (var i = 0; i < 2; i++)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(
-                  i == 0
-                      ? c.tr(
-                          '我正在访问  ${c.snapshot.active.where((s) => !s.hosting).length}',
-                          'Active  ${c.snapshot.active.where((s) => !s.hosting).length}',
-                        )
-                      : c.tr(
-                          '我发布的服务  ${c.snapshot.published.length}',
-                          'Published  ${c.snapshot.published.length}',
-                        ),
-                ),
-                selected: serviceTab == i,
-                showCheckmark: false,
-                onSelected: (_) => update(() => serviceTab = i),
+            ChoiceChip(
+              label: Text(
+                i == 0
+                    ? c.tr(
+                        '我正在访问  ${c.snapshot.active.where((s) => !s.hosting).length}',
+                        'Active  ${c.snapshot.active.where((s) => !s.hosting).length}',
+                      )
+                    : c.tr(
+                        '我发布的服务  ${c.snapshot.published.length}',
+                        'Published  ${c.snapshot.published.length}',
+                      ),
               ),
+              selected: serviceTab == i,
+              showCheckmark: false,
+              onSelected: (_) => update(() => serviceTab = i),
             ),
         ],
       ),
@@ -1084,6 +1083,14 @@ extension _Pages on _GullixShellState {
               serviceTab == 0
                   ? c.tr('访问中的服务', 'Active connections')
                   : c.tr('本机发布的服务', 'Published services'),
+              action: !mobile
+                  ? null
+                  : serviceTab == 0
+                  ? c.tr('访问远端服务', 'Access remote service')
+                  : c.tr('发布本地服务', 'Publish local service'),
+              onTap: !c.connected || c.busy
+                  ? null
+                  : (serviceTab == 0 ? accessService : publishService),
             ),
             const SizedBox(height: 14),
             if (serviceTab == 0) ...[
@@ -1095,8 +1102,6 @@ extension _Pages on _GullixShellState {
                     'Choose an online device to see its published services.',
                   ),
                   Icons.link_rounded,
-                  action: c.tr('访问远端服务', 'Access remote service'),
-                  onTap: c.connected ? accessService : null,
                 ),
               for (final s in c.snapshot.active.where((s) => !s.hosting))
                 ListTile(
@@ -1141,8 +1146,6 @@ extension _Pages on _GullixShellState {
                     'Share a local site, SSH, or game server over TCP or UDP.',
                   ),
                   Icons.cloud_upload_outlined,
-                  action: c.tr('发布本地服务', 'Publish local service'),
-                  onTap: c.connected ? publishService : null,
                 ),
               for (final s in c.snapshot.published)
                 ListTile(
@@ -1353,7 +1356,7 @@ extension _Pages on _GullixShellState {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            sectionTitle(c.tr('这台电脑', 'This device')),
+            sectionTitle(c.tr(mobile ? '这台设备' : '这台电脑', 'This device')),
             settingRow(
               Icons.verified_user_outlined,
               c.tr('官网账号与激活', 'Account and activation'),
@@ -1381,8 +1384,10 @@ extension _Pages on _GullixShellState {
               infoBox(
                 c.error ??
                     c.tr(
-                      '本地核心未连接，以下设备信息可能来自上次连接。',
-                      'The local core is offline. Device information may be from the previous session.',
+                      mobile ? '启动核心后即可连接设备和转发服务。' : '本地核心未连接，以下设备信息可能来自上次连接。',
+                      mobile
+                          ? 'Start the core to connect to devices and forward services.'
+                          : 'The local core is offline. Device information may be from the previous session.',
                     ),
                 Icons.info_outline,
               ),
@@ -1624,15 +1629,14 @@ extension _Pages on _GullixShellState {
             settingRow(
               Icons.hub_outlined,
               c.tr('TUN 模式组网', 'TUN networking'),
-              mobile
+              !c.connected
                   ? c.tr(
-                      'Android 目前支持端口转发，TUN 尚未接入',
-                      'Android supports port forwarding. TUN is unavailable.',
-                    )
-                  : !c.connected
-                  ? c.tr(
-                      '启动核心后可设置；双方都需开启，并以管理员身份运行',
-                      'Start the core first. Both devices need TUN enabled and administrator privileges.',
+                      mobile
+                          ? '启动核心后可开启，Android 会请求 VPN 授权。'
+                          : '启动核心后可设置；双方都需开启，并以管理员身份运行',
+                      mobile
+                          ? 'Start the core, then allow the Android VPN connection.'
+                          : 'Start the core first. Both devices need TUN enabled and administrator privileges.',
                     )
                   : c.snapshot.tunEnabled
                   ? c.tr(
@@ -1645,7 +1649,7 @@ extension _Pages on _GullixShellState {
                     ),
               Switch(
                 value: c.snapshot.tunEnabled,
-                onChanged: !mobile && c.connected && !c.busy ? toggleTun : null,
+                onChanged: c.connected && !c.busy ? toggleTun : null,
               ),
             ),
             const Divider(),

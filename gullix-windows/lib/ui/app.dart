@@ -621,8 +621,10 @@ class _GullixShellState extends State<GullixShell> {
                   'Access remote services or share local services with trusted devices.',
                 ),
                 c.tr(
-                  '管理这台电脑的身份、外观与运行方式。',
-                  'Manage this device, appearance, and startup behavior.',
+                  mobile ? '管理这台设备的身份、外观与组网。' : '管理这台电脑的身份、外观与运行方式。',
+                  mobile
+                      ? 'Manage this device, appearance, and networking.'
+                      : 'Manage this device, appearance, and startup behavior.',
                 ),
               ][page],
               style: const TextStyle(fontSize: 12, color: Color(0xFF8995AA)),
@@ -636,7 +638,7 @@ class _GullixShellState extends State<GullixShell> {
           icon: const Icon(Icons.add, size: 18),
           label: Text(c.tr('添加设备', 'Add device')),
         ),
-      if (page == 2)
+      if (page == 2 && !mobile)
         FilledButton.icon(
           onPressed: c.busy || !c.connected
               ? null
@@ -685,15 +687,16 @@ class _GullixShellState extends State<GullixShell> {
   Widget sectionTitle(String title, {String? action, VoidCallback? onTap}) =>
       Row(
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              color: ink,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                color: ink,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-          const Spacer(),
           if (action != null)
             TextButton(
               onPressed: onTap,
@@ -706,9 +709,13 @@ class _GullixShellState extends State<GullixShell> {
     child: panel(
       child: Row(
         children: [
-          const Icon(
-            Icons.wifi_off_rounded,
-            color: Color(0xFFD7A03B),
+          Icon(
+            mobile && c.error == null
+                ? Icons.power_settings_new_rounded
+                : Icons.wifi_off_rounded,
+            color: mobile && c.error == null
+                ? const Color(0xFF8995AA)
+                : const Color(0xFFD7A03B),
             size: 28,
           ),
           const SizedBox(width: 18),
@@ -719,12 +726,17 @@ class _GullixShellState extends State<GullixShell> {
                 Text(
                   c.gateway.initialized
                       ? (c.gateway.activated
-                            ? c.tr('核心尚未连接', 'Core disconnected')
+                            ? (mobile
+                                  ? c.tr('等待启动核心', 'Ready to start')
+                                  : c.tr('核心尚未连接', 'Core disconnected'))
                             : c.tr(
-                                '导入官网 Key，激活这台电脑',
+                                mobile ? '导入官网 Key，激活这台设备' : '导入官网 Key，激活这台电脑',
                                 'Import a portal key to activate this device',
                               ))
-                      : c.tr('欢迎，把这台电脑加入你的空间', 'Welcome to Gullix'),
+                      : c.tr(
+                          mobile ? '欢迎使用 Gullix' : '欢迎，把这台电脑加入你的空间',
+                          'Welcome to Gullix',
+                        ),
                   style: TextStyle(color: ink, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 7),
@@ -736,7 +748,9 @@ class _GullixShellState extends State<GullixShell> {
                               'Start the local core to connect devices',
                             ))
                       : c.tr(
-                          '先为这台电脑创建独立身份，或选择已有的数据目录。',
+                          mobile
+                              ? '为这台 Android 设备创建身份后即可继续。'
+                              : '先为这台电脑创建独立身份，或选择已有的数据目录。',
                           'Create a device identity or select an existing data directory.',
                         ),
                   style: const TextStyle(fontSize: 12),
@@ -764,7 +778,7 @@ class _GullixShellState extends State<GullixShell> {
                   : c.tr('开始使用', 'Get started'),
             ),
           ),
-          if (!c.gateway.initialized) ...[
+          if (!mobile && !c.gateway.initialized) ...[
             const SizedBox(width: 8),
             TextButton(
               onPressed: () => perform(

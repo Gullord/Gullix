@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -24,6 +25,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     this.enableLighthouses = true,
     this.lighthousePoolOverride,
   });
+  static const _runtime = MethodChannel('top.gullix/runtime');
   final bool enableLighthouses;
   // Process integration tests inject a local pool; no user-facing override.
   @override
@@ -190,10 +192,15 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
         metadata: {'x-gullix-key': key},
       ),
     );
-    await _client!.getViewInfo(
-      rpc.NullRequest(),
-      options: CallOptions(timeout: const Duration(seconds: 1)),
-    );
+    try {
+      await _client!.getViewInfo(
+        rpc.NullRequest(),
+        options: CallOptions(timeout: const Duration(seconds: 1)),
+      );
+    } catch (_) {
+      await _closeChannel();
+      rethrow;
+    }
     _ipcKey = key;
     _subscribe(key);
     _subscribeApprovals();
@@ -208,6 +215,12 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     );
     void failed(Object e) {
       _subscribed = false;
+      if (Platform.isAndroid && e is GrpcError) {
+        developer.log('Core event stream ended', name: 'gullix.core', error: e);
+        if (e.code == StatusCode.cancelled || e.code == StatusCode.unavailable) {
+          return;
+        }
+      }
       if (!_disposed) _events.add(CoreEvent(AppError.describe(e), error: true));
     }
 
@@ -315,6 +328,9 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
 
   @override
   Future<CoreSnapshot> refresh() async {
+    // Android only attaches to the subprocess this app started. Polling before
+    // starting it would repeatedly retry a stale socket from the last run.
+    if (Platform.isAndroid && _process == null) throw const CoreIdle();
     try {
       if (_client == null || !_subscribed) await _attach();
       _subscribeApprovals();
@@ -341,7 +357,10 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       }
       return CoreSnapshot(
         name: config.data.name,
-        tunEnabled: config.data.tunOn,
+        tunEnabled:
+            config.data.tunOn &&
+            (!Platform.isAndroid ||
+                await _runtime.invokeMethod<bool>('isVpnReady') == true),
         preferIPv6: preferIPv6,
         networkSummary: network.network,
         publicKey: config.data.publicKey,
@@ -384,6 +403,16 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       );
     } catch (e) {
       await _closeChannel();
+      if (Platform.isAndroid) {
+        if (_process == null) throw const CoreIdle();
+        if (e is GrpcError) {
+          developer.log('Core refresh failed', name: 'gullix.core', error: e);
+          if (e.code == StatusCode.deadlineExceeded ||
+              e.code == StatusCode.unavailable) {
+            throw const CoreCommunicationError();
+          }
+        }
+      }
       rethrow;
     }
   }
@@ -392,8 +421,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       PublishedService(s.name, s.lAddr, s.proto, s.notice);
   Future<String> _binary(String name) async {
     if (Platform.isAndroid) {
-      const runtime = MethodChannel('top.gullix/runtime');
-      final directory = await runtime.invokeMethod<String>(
+      final directory = await _runtime.invokeMethod<String>(
         'nativeLibraryDirectory',
       );
       final binary = 'lib${name.replaceAll('-', '_')}.so';
@@ -452,11 +480,19 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   Future<void> start() async {
     if (!_initialized) throw StateError('请先创建或选择本机身份');
     if (requireActivation) await _accountAction('check');
-    try {
-      await _attach();
-      return;
-    } catch (_) {}
+    if (!Platform.isAndroid) {
+      try {
+        await _attach();
+        return;
+      } catch (_) {}
+    }
     if (_process != null) throw StateError('核心进程仍在运行，请查看日志或先停止核心');
+    final restoreVpn =
+        Platform.isAndroid &&
+        _parseIni(
+              await File('$_directory/config/core.ini').readAsString(),
+            )['TunConfig']?['On']?.toLowerCase() ==
+            'true';
     final process = await Process.start(
       await _binary('gullix-core'),
       [
@@ -471,9 +507,22 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     );
     _process = process;
     // Drain both pipes; raw process text may contain sensitive operational data.
-    process.stdout.drain<void>();
+    final ready = Completer<bool>();
+    if (Platform.isAndroid) {
+      process.stdout
+          .transform(const Utf8Decoder(allowMalformed: true))
+          .transform(const LineSplitter())
+          .listen((line) {
+            if (line == 'GULLIX_CORE_READY' && !ready.isCompleted) {
+              ready.complete(true);
+            }
+          });
+    } else {
+      process.stdout.drain<void>();
+    }
     process.stderr.drain<void>();
     process.exitCode.then((code) {
+      if (!ready.isCompleted) ready.complete(false);
       if (identical(_process, process)) {
         _process = null;
         if (!_disposed) {
@@ -481,6 +530,45 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
         }
       }
     });
+    if (Platform.isAndroid) {
+      try {
+        if (!await ready.future.timeout(const Duration(seconds: 12))) {
+          throw StateError('核心启动失败，请查看活动日志');
+        }
+        await _attach();
+      } on TimeoutException catch (e) {
+        developer.log(
+          'Core did not announce readiness',
+          name: 'gullix.core',
+          error: e,
+        );
+        await _stopFailedStart(process);
+        throw const CoreStartTimeout();
+      } on GrpcError catch (e) {
+        developer.log(
+          'Core IPC did not become ready',
+          name: 'gullix.core',
+          error: e,
+        );
+        await _stopFailedStart(process);
+        throw const CoreStartTimeout();
+      } catch (_) {
+        await _stopFailedStart(process);
+        rethrow;
+      }
+      if (restoreVpn) {
+        try {
+          await _startAndroidVpn(requestPermission: false);
+        } on AndroidVpnError catch (e) {
+          developer.log(
+            'VPN could not be restored',
+            name: 'gullix.vpn',
+            error: e,
+          );
+        }
+      }
+      return;
+    }
     Object? last;
     for (var i = 0; i < 30; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -493,6 +581,17 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       }
     }
     throw StateError('核心未在预期时间内就绪：${AppError.describe(last ?? '未知错误')}');
+  }
+
+  Future<void> _stopFailedStart(Process process) async {
+    await process.stdin.close();
+    await process.exitCode.timeout(
+      const Duration(seconds: 2),
+      onTimeout: () {
+        process.kill();
+        return -1;
+      },
+    );
   }
 
   @override
@@ -514,6 +613,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     }
     _process = null;
     await _closeChannel();
+    if (Platform.isAndroid) await _runtime.invokeMethod<void>('stopVpn');
   }
 
   @override
@@ -710,13 +810,40 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     _check(await api.updateConfig(rpc.UpdateConfigRequest(data: config)));
   }
 
+  Future<bool> _startAndroidVpn({required bool requestPermission}) async {
+    try {
+      return await _runtime.invokeMethod<bool>('startVpn', {
+            'dataDirectory': _directory,
+            'requestPermission': requestPermission,
+          }) ==
+          true;
+    } on PlatformException catch (e) {
+      developer.log('Android VPN startup failed', name: 'gullix.vpn', error: e);
+      throw const AndroidVpnError();
+    }
+  }
+
   @override
   Future<void> setTunEnabled(bool enabled) async {
-    if (Platform.isAndroid) throw UnsupportedError('Android TUN 尚未接入');
-    final result = await api.getCoreConfig(rpc.GetCoreConfigRequest());
-    if (!result.success) throw StateError('无法读取配置');
-    final config = result.data.deepCopy()..tunOn = enabled;
-    _check(await api.updateConfig(rpc.UpdateConfigRequest(data: config)));
+    if (Platform.isAndroid &&
+        enabled &&
+        !await _startAndroidVpn(requestPermission: true)) {
+      throw const AndroidVpnError(permissionDenied: true);
+    }
+    try {
+      final result = await api.getCoreConfig(rpc.GetCoreConfigRequest());
+      if (!result.success) throw StateError('无法读取配置');
+      final config = result.data.deepCopy()..tunOn = enabled;
+      _check(await api.updateConfig(rpc.UpdateConfigRequest(data: config)));
+    } catch (_) {
+      if (Platform.isAndroid && enabled) {
+        await _runtime.invokeMethod<void>('stopVpn');
+      }
+      rethrow;
+    }
+    if (Platform.isAndroid && !enabled) {
+      await _runtime.invokeMethod<void>('stopVpn');
+    }
   }
 
   @override

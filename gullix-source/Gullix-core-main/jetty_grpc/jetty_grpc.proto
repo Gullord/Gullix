@@ -74,6 +74,7 @@ message Null {}
 
 message DateStreamRespown {
   uint64 Id = 1;
+  repeated string OccupiedCIDRs = 2;
 }
 
 message JettyPubConnectRequest {

@@ -558,7 +558,7 @@ func (info *Info) StartTunMode() error {
 
 	NatInfoMgr.tunMu.Lock()
 	defer NatInfoMgr.tunMu.Unlock()
-	if !NatInfoMgr.Config.TunEnabled() {
+	if !NatInfoMgr.Config.tunReady() {
 		return errors.New("本机已关闭 TUN 组网")
 	}
 
@@ -579,36 +579,33 @@ func (info *Info) StartTunMode() error {
 
 	setupCtx, setupCancel := context.WithTimeout(ctx2, 15*time.Second)
 	defer setupCancel()
-	ipResp, err := info.grpcClient.StartTunMode(setupCtx,
-		&jetty_grpc.DateStreamRespown{Id: u})
+	request := &jetty_grpc.DateStreamRespown{Id: u}
+	for _, network := range NatInfoMgr.GetOccupiedIP() {
+		request.OccupiedCIDRs = append(request.OccupiedCIDRs, network.String())
+	}
+	ipResp, err := info.grpcClient.StartTunMode(setupCtx, request)
 	if err != nil {
 		cancel()
 		return err
 	}
 
-	clientIP := ipResp.VirtualIP
-	if clientIP == "" {
-		cancel()
-		return fmt.Errorf("服务端未返回虚拟 IP")
-	}
-	logger.Sugar.Infof("从服务端获得虚拟 IP: %s", clientIP)
-
-	dev, err := tun.OpenTun(ctx2, PeerName, clientIP, ipResp.CIDR)
+	clientIP, hostIP := ipResp.VirtualIP, ipResp.Gateway
+	_, ipNet, err := net.ParseCIDR(ipResp.CIDR)
 	if err != nil {
-		cancel()
+		return err
+	}
+	if overlapsAnyNetwork(ipNet, NatInfoMgr.GetOccupiedIP()) {
+		return fmt.Errorf("对方分配的虚拟网段 %s 已被占用", ipNet)
+	}
+	dev, err := tun.OpenPeer(ctx2, PeerName, clientIP, hostIP, ipResp.CIDR)
+	if err != nil {
 		return fmt.Errorf("创建 TUN 失败: %w", err)
 	}
-	logger.Sugar.Infof("已在 %s 开启 tun", clientIP)
-	hostIP := ipResp.Gateway
-
-	_ = tun.RemoveHost(PeerName)
-	err = tun.AddHost(hostIP, PeerName)
-	if err != nil {
-		cancel()
+	if err := registerTunHost(hostIP, PeerName); err != nil {
+		_ = dev.Close()
 		return err
 	}
-	logger.Sugar.Infof("已添加解析 %s -> %s", PeerName, hostIP)
-	SendNewCoreMsgCh(CoreMsg{Level: 0, Msg: fmt.Sprintf("已添加解析 %s -> %s", PeerName, hostIP)})
+	logger.Sugar.Infof("已在 %s 开启 tun", clientIP)
 
 	go func() {
 		if err := tunnel.Pipe(ctx2, dev, stream); err != nil {
@@ -623,16 +620,10 @@ func (info *Info) StartTunMode() error {
 		SendNewCoreMsgCh(CoreMsg{Level: 1, Msg: fmt.Sprintf("已与 %s 断开组网", PeerName)})
 	}()
 
-	_, ipNet, err := net.ParseCIDR(ipResp.CIDR)
-	if err != nil {
-		cancel()
-		return err
-	}
-
 	NatInfoMgr.AddOccupiedIP(ctx2, ipNet)
 	committed = true
 	info.SetTun(Tun{
-		tunAddr: clientIP,
+		tunAddr: hostIP,
 		dev:     &dev,
 		stream:  stream,
 		ctx:     ctx2,

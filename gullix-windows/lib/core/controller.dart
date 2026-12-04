@@ -259,12 +259,17 @@ class AppController extends ChangeNotifier {
       connected = true;
       error = null;
       if (!was) addActivity(gateway.demo ? '已进入交互演示，所有设备和流量均为示例' : '已连接本地核心');
+    } on CoreIdle {
+      connected = false;
+      up = 0;
+      down = 0;
+      error = null;
     } catch (e) {
       if (connected) addActivity('与本地核心的连接已断开', error: true);
       connected = false;
       up = 0;
       down = 0;
-      error = readableError(e);
+      error = localizedError(e);
     } finally {
       _refreshing = false;
       if (!_disposed) notifyListeners();
@@ -280,7 +285,7 @@ class AppController extends ChangeNotifier {
       await task();
       if (success != null) addActivity(success);
     } catch (e) {
-      failure = readableError(e);
+      failure = localizedError(e);
       addActivity(failure, error: true);
     } finally {
       busy = false;
@@ -317,6 +322,33 @@ class AppController extends ChangeNotifier {
     autoStart = value;
     notifyListeners();
     await _prefs?.setBool('autoStart', value);
+  }
+
+  String localizedError(Object error) {
+    if (error is CoreStartTimeout) {
+      return tr(
+        '核心未能及时启动，请查看活动日志后重试。',
+        'The core took too long to start. Check the activity log and try again.',
+      );
+    }
+    if (error is CoreCommunicationError) {
+      return tr(
+        '核心暂未响应，请稍候重试。',
+        'The core is taking longer to respond. Try again shortly.',
+      );
+    }
+    if (error is AndroidVpnError) {
+      return error.permissionDenied
+          ? tr(
+              '需要允许 Android 的 VPN 连接才能开启 TUN 组网。',
+              'Allow the Android VPN connection to enable TUN networking.',
+            )
+          : tr(
+              '暂时无法启动 Gullix VPN。请检查系统 VPN 设置后重试。',
+              'Gullix VPN could not start. Check Android VPN settings and try again.',
+            );
+    }
+    return readableError(error);
   }
 
   static String readableError(Object e) {

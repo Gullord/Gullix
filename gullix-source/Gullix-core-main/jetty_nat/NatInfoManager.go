@@ -674,5 +674,5 @@ func (m *NatInfoManager) RemoveOccupiedIP(ipNet *net.IPNet) bool {
 func (m *NatInfoManager) GetOccupiedIP() []*net.IPNet {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.OccupiedIP
+	return append([]*net.IPNet(nil), m.OccupiedIP...)
 }

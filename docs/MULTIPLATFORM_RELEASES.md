@@ -45,8 +45,13 @@ Go 1.27 and Flutter 3.47.6. Build from the repository root in PowerShell:
 
 The unsigned APK includes the Flutter client and native Gullix runtime for
 `arm64-v8a` and `x86_64`. Android 7.0 (API 24) or later is required. The app
-supports service forwarding while the client is active. Android VPN/TUN and
-background service operation require further platform integration.
+supports TCP and UDP service forwarding while the core is running. To test
+virtual networking, connect and trust two devices, enable TUN on both, and
+accept the Android VPN prompt. From a separate app, connect to the peer's
+virtual IPv4 address shown in its device details. Verify that ordinary
+internet connections and local service mappings work with TUN enabled. Use an
+ASCII checkout path on Windows if Flutter's build dependencies reject the
+original path.
 
 Align and sign the APK with Android Build Tools and the distribution keystore.
 Keep the keystore and credentials in the operator's secure release storage. Use
@@ -54,6 +59,19 @@ the same certificate for future updates with application ID `top.gullix.client`,
 and increment `versionCode` in `gullix-windows/pubspec.yaml` with every release.
 Verify the signature with `apksigner verify --print-certs` and install the signed
 APK to test identity creation and the embedded runtime before publishing.
+
+For installations of an earlier release signed with a different operator-owned
+key, publish a separate compatibility APK from the same aligned build. Create
+a signing lineage with the previous and current keys using `apksigner rotate`.
+Allow the previous certificate's installed-data and signature-permission
+capabilities for the upgrade, and disable shared-UID, rollback and authenticator
+capabilities for that signer. Sign the compatibility APK using both keys with
+`--lineage` and `--rotation-min-sdk-version 28`. Android 9 or later rotates to
+the release certificate. Android 7 and 8 use the previous certificate and need
+the compatibility APK for subsequent updates. Use `apksigner verify` at the
+minimum API level and at API 28, then test overwrite installs from both the
+previous and current signers with their corresponding APKs. Keep the official
+APK signed with the distribution key across all supported API levels.
 
 ## V3s
 

@@ -22,6 +22,7 @@ import (
 	JettyNat "core/jetty_nat"
 	"core/load"
 	"core/logger"
+	"core/tun"
 	"flag"
 	"fmt"
 	"io"
@@ -77,6 +78,11 @@ func run(managed bool) (err error) {
 
 	wg, err := load.Load(ctx, cancel)
 	if err != nil {
+		return err
+	}
+	if err := tun.StartPlatform(ctx); err != nil {
+		cancel()
+		wg.Wait()
 		return err
 	}
 

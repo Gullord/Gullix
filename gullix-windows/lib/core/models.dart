@@ -169,6 +169,24 @@ class PeerTraffic {
   final double lossRate;
 }
 
+class CoreIdle implements Exception {
+  const CoreIdle();
+}
+
+class CoreStartTimeout implements Exception {
+  const CoreStartTimeout();
+}
+
+class CoreCommunicationError implements Exception {
+  const CoreCommunicationError();
+}
+
+class AndroidVpnError implements Exception {
+  const AndroidVpnError({this.permissionDenied = false});
+
+  final bool permissionDenied;
+}
+
 class CoreEvent {
   const CoreEvent(
     this.message, {

@@ -1,0 +1,4 @@
+<resources>
+    <string name="gullix_vpn_title">Gullix TUN networking</string>
+    <string name="gullix_vpn_description">Routes traffic to connected devices.</string>
+</resources>

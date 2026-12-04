@@ -193,9 +193,7 @@ func (j *jettyControlServer) DoTunMode(ctx context.Context, r *jetty_grpc.BaseRe
 		return &jetty_grpc.BaseRespown{Success: false}, nil
 	}
 
-	logger.Sugar.Infof("双方tun开关: %v %v", r.Success, NatInfoMgr.Config.TunEnabled())
-
-	if j.discoveryOnly() || !r.Success || !NatInfoMgr.Config.TunEnabled() {
+	if j.discoveryOnly() || !r.Success || !NatInfoMgr.Config.tunReady() {
 		return &jetty_grpc.BaseRespown{Success: false}, nil
 	}
 
@@ -206,7 +204,7 @@ func (j *jettyControlServer) DoTunMode(ctx context.Context, r *jetty_grpc.BaseRe
 func (j *jettyControlServer) StartTunMode(ctx context.Context,
 	r *jetty_grpc.DateStreamRespown) (*jetty_grpc.StartTunModeRespown, error) {
 
-	if j.discoveryOnly() || !NatInfoMgr.Config.TunEnabled() {
+	if r == nil || j.discoveryOnly() || !NatInfoMgr.Config.tunReady() {
 		return nil, errors.New("未开启TUN模式")
 	}
 
@@ -216,11 +214,31 @@ func (j *jettyControlServer) StartTunMode(ctx context.Context,
 
 	NatInfoMgr.tunMu.Lock()
 	defer NatInfoMgr.tunMu.Unlock()
-	if !NatInfoMgr.Config.TunEnabled() {
+	if !NatInfoMgr.Config.tunReady() {
 		return nil, errors.New("本机已关闭 TUN 组网")
 	}
 
-	pool, cidr, gateway, err := FindAvailableIPPool(supernetCIDR, poolPrefix, NatInfoMgr.GetOccupiedIP())
+	info.mu.Lock()
+	active := info.tun != nil && info.tun.ctx.Err() == nil
+	info.mu.Unlock()
+	if active {
+		return nil, errors.New("此设备已有活跃的 TUN 连接")
+	}
+
+	occupied := NatInfoMgr.GetOccupiedIP()
+	for _, value := range r.GetOccupiedCIDRs() {
+		if len(occupied) >= 512 {
+			break
+		}
+		_, network, err := net.ParseCIDR(value)
+		if err == nil {
+			prefix, bits := network.Mask.Size()
+			if bits == 32 && prefix == poolPrefix && network.IP[0] == 10 && network.IP[1] == 240 {
+				occupied = append(occupied, network)
+			}
+		}
+	}
+	pool, cidr, gateway, err := FindAvailableIPPool(supernetCIDR, poolPrefix, occupied)
 	if err != nil {
 		return nil, errors.New("IPPool创建失败")
 	}
@@ -238,23 +256,21 @@ func (j *jettyControlServer) StartTunMode(ctx context.Context,
 	}
 
 	ctx2, cancel2 := context.WithCancel(info.ctx)
-	dev, err := tun.OpenTun(ctx2, clientID, gateway.String(), cidr)
-	if err != nil {
-		pool.Release(clientID)
-		cancel2()
-		return nil, err
-	}
 	ipAddr := ip.String()
-	_ = tun.RemoveHost(clientID)
-	err = tun.AddHost(ipAddr, clientID)
+	dev, err := tun.OpenPeer(ctx2, clientID, gateway.String(), ipAddr, cidr)
+	if err == nil {
+		err = registerTunHost(ipAddr, clientID)
+	}
 	if err != nil {
+		if dev != nil {
+			_ = dev.Close()
+		}
 		pool.Release(clientID)
 		cancel2()
-		_ = tun.RemoveHost(clientID)
+		stream.CancelRead(0)
+		stream.CancelWrite(0)
 		return nil, err
 	}
-	logger.Sugar.Infof("已添加解析 %s -> %s", clientID, ipAddr)
-	SendNewCoreMsgCh(CoreMsg{Level: 0, Msg: fmt.Sprintf("已添加解析 %s -> %s", clientID, ipAddr)})
 
 	ctx3, cancel3 := context.WithCancel(ctx2)
 	go func() {

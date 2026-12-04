@@ -53,8 +53,10 @@ func (s *CoreGrpcServer) UpdateConfig(ctx context.Context, r *core_grpc.UpdateCo
 	if !proto.Equal(candidate, current) {
 		return nil, status.Error(codes.InvalidArgument, "仅支持修改设备名称和 TUN 组网开关；其他字段不可修改")
 	}
-	if r.Data.TunOn && !current.TunOn && !tun.IsAdmin() {
-		return nil, status.Error(codes.FailedPrecondition, "开启 TUN 组网需要管理员权限。请先停止核心，退出并以管理员身份运行 Gullix，然后启动核心并开启此开关")
+	if r.Data.TunOn && !current.TunOn {
+		if err := tun.CheckPermission(); err != nil {
+			return nil, status.Error(codes.FailedPrecondition, err.Error())
+		}
 	}
 	on := r.Data.TunOn
 	savedName := candidateName

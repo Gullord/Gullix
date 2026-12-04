@@ -4,11 +4,26 @@ import (
 	"context"
 	"core/jetty_grpc"
 	"core/logger"
+	"core/tun"
 	"fmt"
 	"time"
 )
 
 func (a *AppConfig) TunEnabled() bool { a.mu.RLock(); defer a.mu.RUnlock(); return a.Tun.On }
+func (a *AppConfig) tunReady() bool   { return a.TunEnabled() && tun.Ready() }
+
+func registerTunHost(ip, name string) error {
+	if !tun.HostAliases {
+		return nil
+	}
+	_ = tun.RemoveHost(name)
+	if err := tun.AddHost(ip, name); err != nil {
+		return err
+	}
+	SendNewCoreMsgCh(CoreMsg{Level: 0, Msg: fmt.Sprintf("已添加解析 %s -> %s", name, ip)})
+	return nil
+}
+
 func (m *NatInfoManager) ApplyTunEnabled(on bool) {
 	m.Config.mu.Lock()
 	m.Config.Tun.On = on
@@ -30,7 +45,7 @@ func (m *NatInfoManager) ApplyTunEnabled(on bool) {
 // Only one side initiates, so two enabled peers cannot allocate competing subnets.
 func (info *Info) tryAutoTun() {
 	m := NatInfoMgr
-	if m == nil || !m.Config.TunEnabled() || m.Config.Lighthouse.Serve || m.Config.IsDiscoveryPeer(info.GetPubKey()) || m.Config.Key.PublicKey >= info.GetPubKey() || info.GetStatus() != "Online" {
+	if m == nil || !m.Config.tunReady() || m.Config.Lighthouse.Serve || m.Config.IsDiscoveryPeer(info.GetPubKey()) || m.Config.Key.PublicKey >= info.GetPubKey() || info.GetStatus() != "Online" {
 		return
 	}
 	info.mu.Lock()
@@ -63,7 +78,7 @@ func (info *Info) tunHostName() string {
 	return "gx-" + key + ".gullix"
 }
 func (info *Info) withTunProbe() (context.Context, context.CancelFunc, error) {
-	if !NatInfoMgr.Config.TunEnabled() {
+	if !NatInfoMgr.Config.tunReady() {
 		return nil, nil, fmt.Errorf("请先在设置中开启 TUN 模式组网；双方均需开启")
 	}
 	if NatInfoMgr.Config.Lighthouse.Serve || NatInfoMgr.Config.IsDiscoveryPeer(info.GetPubKey()) {

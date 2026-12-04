@@ -1,0 +1,4 @@
+<resources>
+    <string name="gullix_vpn_title">Gullix TUN 组网</string>
+    <string name="gullix_vpn_description">转发与已连接设备之间的流量。</string>
+</resources>

@@ -748,6 +748,7 @@ func (*Null) Descriptor() ([]byte, []int) {
 type DateStreamRespown struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            uint64                 `protobuf:"varint,1,opt,name=Id,proto3" json:"Id,omitempty"`
+	OccupiedCIDRs []string               `protobuf:"bytes,2,rep,name=OccupiedCIDRs,proto3" json:"OccupiedCIDRs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -787,6 +788,13 @@ func (x *DateStreamRespown) GetId() uint64 {
 		return x.Id
 	}
 	return 0
+}
+
+func (x *DateStreamRespown) GetOccupiedCIDRs() []string {
+	if x != nil {
+		return x.OccupiedCIDRs
+	}
+	return nil
 }
 
 type JettyPubConnectRequest struct {
@@ -1979,9 +1987,10 @@ const file_jetty_grpc_jetty_grpc_proto_rawDesc = "" +
 	"\x05RAddr\x18\x05 \x01(\tR\x05RAddr\"G\n" +
 	"\x18GetForwardServersRespown\x12+\n" +
 	"\x04list\x18\x01 \x03(\v2\x17.JettyNat.ForwardServerR\x04list\"\x06\n" +
-	"\x04Null\"#\n" +
+	"\x04Null\"I\n" +
 	"\x11DateStreamRespown\x12\x0e\n" +
-	"\x02Id\x18\x01 \x01(\x04R\x02Id\"\x90\x01\n" +
+	"\x02Id\x18\x01 \x01(\x04R\x02Id\x12$\n" +
+	"\rOccupiedCIDRs\x18\x02 \x03(\tR\rOccupiedCIDRs\"\x90\x01\n" +
 	"\x16JettyPubConnectRequest\x12\x12\n" +
 	"\x04UUID\x18\x01 \x01(\fR\x04UUID\x12\x1e\n" +
 	"\n" +
