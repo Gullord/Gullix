@@ -107,6 +107,12 @@ jobs:
           ref: 1d769bdabe7fa0b156e184cb528f21fbf442188a
           path: v3s-board
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Lichee-Pi/linux
+          ref: 338e6aaa6f2804bb01332cf7567b1d65e0e1d4d9
+          path: v3s-linux-source
+          persist-credentials: false
       - name: Install the ARMv7 kernel build tools
         run: |
           sudo apt-get update
@@ -117,12 +123,8 @@ jobs:
           CC: arm-linux-gnueabihf-gcc-11
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 -O https://cdn.kernel.org/pub/linux/kernel/v5.x/linux-5.2.tar.xz
-          echo '54ad66f672e1a831b574f5e704e8a05f1e6180a8245d4bdd811208a6cb0ac1e7  linux-5.2.tar.xz' | sha256sum -c -
-          tar -xf linux-5.2.tar.xz
           sh "$GITHUB_WORKSPACE/gullix-source/Gullix-core-main/deploy/node/build-v3s-kernel.sh" \
-            "$RUNNER_TEMP/linux-5.2" "$GITHUB_WORKSPACE/v3s-board" "$RUNNER_TEMP/v3s-kernel"
+            "$GITHUB_WORKSPACE/v3s-linux-source" "$GITHUB_WORKSPACE/v3s-board" "$RUNNER_TEMP/v3s-kernel"
       - uses: actions/upload-artifact@v4
         with:
           name: gullix-v3s-kernel

@@ -89,8 +89,9 @@ reports the product version. Install the `.ipk` with `opkg install ./PACKAGE.ipk
 or run `install-v3s.sh` from the extracted application tarball. The TUI attaches
 to the BusyBox service with `gullix-tui --data-dir /var/lib/gullix`.
 
-The kernel build applies the hardware branch's patch and DTS to a checksum-pinned
-Linux 5.2 source tree, then builds `5.2.0-v3s-custom-tui` and its matching modules.
+The kernel build applies the hardware branch's patch and DTS to the pinned
+Lichee Pi Linux 5.2 revision with the V3s Ethernet and USB device-tree nodes.
+It produces `5.2.0-v3s-custom-tui` and its matching modules.
 Keep the current SD card or a backup available for recovery. With the card
 mounted offline, install the release-specific `lib/modules/` tree on the ext4
 root partition before copying `boot/zImage` and `boot/sun8i-v3s-myboard.dtb` to

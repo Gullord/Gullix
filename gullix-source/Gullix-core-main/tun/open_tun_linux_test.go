@@ -37,11 +37,13 @@ func TestLinuxTunPacket(t *testing.T) {
 	timeout := time.AfterFunc(5*time.Second, func() { _ = device.Close() })
 	defer timeout.Stop()
 	packet := make([]byte, 1500)
-	n, err := device.Read(packet)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.HasSuffix(packet[:n], payload) {
-		t.Fatalf("unexpected packet from %s: %x", device.Name(), packet[:n])
+	for {
+		n, err := device.Read(packet)
+		if err != nil {
+			t.Fatalf("read UDP packet from %s: %v", device.Name(), err)
+		}
+		if n >= 20 && packet[0]>>4 == 4 && bytes.HasSuffix(packet[:n], payload) {
+			return
+		}
 	}
 }

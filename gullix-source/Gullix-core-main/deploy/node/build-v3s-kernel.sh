@@ -2,7 +2,7 @@
 set -eu
 
 if [ "$#" -ne 3 ]; then
-    echo 'Usage: sh build-v3s-kernel.sh FRESH_LINUX_5_2_TREE HARDWARE_CHECKOUT OUTPUT_DIR' >&2
+    echo 'Usage: sh build-v3s-kernel.sh FRESH_LICHEE_PI_LINUX_TREE HARDWARE_CHECKOUT OUTPUT_DIR' >&2
     exit 2
 fi
 kernel=$(CDPATH= cd -- "$1" && pwd)
@@ -23,7 +23,7 @@ cp "$board/configs/linux-gullix-v3s.config" "$build/.config"
 cross=${CROSS_COMPILE:-arm-linux-gnueabihf-}
 cc=${CC:-${cross}gcc}
 run_make() {
-    make -C "$kernel" O="$build" ARCH=arm CROSS_COMPILE="$cross" CC="$cc" "$@"
+    make -C "$kernel" O="$build" ARCH=arm CROSS_COMPILE="$cross" CC="$cc" LOCALVERSION= "$@"
 }
 run_make olddefconfig
 for option in CONFIG_TUN=y CONFIG_IPV6=y CONFIG_RTL8723BS=m; do
@@ -51,6 +51,8 @@ esac
 fdtget "$bundle/boot/sun8i-v3s-myboard.dtb" / compatible | grep -qw 'allwinner,sun8i-v3s'
 install -m 0644 "$build/.config" "$bundle/source/linux.config"
 install -m 0644 "$board_patch" "$board_dts" "$kernel/COPYING" "$bundle/source/"
+printf 'Lichee-Pi/linux %s\nGullord/Gullix hardware %s\n' \
+    "$(git -C "$kernel" rev-parse HEAD)" "$(git -C "$board" rev-parse HEAD)" > "$bundle/source/source-versions.txt"
 
 archive="$output/$(basename "$bundle").tar.gz"
 tar -C "$output" -czf "$archive" "$(basename "$bundle")"
