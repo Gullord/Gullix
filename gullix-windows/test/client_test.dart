@@ -325,7 +325,22 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('添加设备').first);
       await tester.pumpAndSettle();
-      final publicKey = find.widgetWithText(TextFormField, '对方公钥（加入本机信任）');
+      final connectMode = find.byType(SegmentedButton<bool>);
+      expect(tester.widget<SegmentedButton<bool>>(connectMode).selected, {
+        false,
+      });
+      expect(
+        tester.getTopLeft(find.text('通过公钥发现')).dx,
+        lessThan(tester.getTopLeft(find.text('通过地址')).dx),
+      );
+      expect(find.text('对方地址'), findsNothing);
+      await tester.tap(find.text('通过地址'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextFormField, '对方地址'), findsOneWidget);
+      expect(find.text('授权并连接'), findsOneWidget);
+      await tester.tap(find.text('通过公钥发现'));
+      await tester.pumpAndSettle();
+      final publicKey = find.widgetWithText(TextFormField, '对方公钥');
       await tester.ensureVisible(publicKey);
       await tester.pumpAndSettle();
       await tester.enterText(publicKey, 'c' * 64);
@@ -386,6 +401,41 @@ void main() {
       await tester.runAsync(c.shutdown);
     },
   );
+  testWidgets('about groups support, community and license details', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(960, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final c = AppController(DemoGateway());
+    addTearDown(c.shutdown);
+    await c.initialize();
+    await tester.pumpWidget(GullixApp(controller: c));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('设置').first);
+    await tester.pumpAndSettle();
+    final about = find.text('关于我们');
+    await tester.ensureVisible(about);
+    expect(find.text('开源许可'), findsNothing);
+    await tester.tap(about);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('X140J 和 Gullord'), findsOneWidget);
+    expect(find.text('提交工单'), findsOneWidget);
+    expect(find.text('用户社区'), findsOneWidget);
+    expect(find.text('1095845545'), findsOneWidget);
+    final license = find.text('开源许可');
+    await tester.ensureVisible(license);
+    await tester.tap(license);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('GNU Affero General Public License v3.0'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(c.shutdown);
+  });
   testWidgets(
     'independent trust form and TUN consent are explicit and reversible',
     (tester) async {

@@ -452,7 +452,7 @@ extension _Dialogs on _GullixShellState {
         key = TextEditingController(),
         label = TextEditingController();
     final form = GlobalKey<FormState>();
-    var method = 0;
+    var byAddress = false;
     final result = await showDialog<int>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -475,23 +475,23 @@ extension _Dialogs on _GullixShellState {
                       style: TextStyle(fontSize: 12, height: 1.7),
                     ),
                     const SizedBox(height: 18),
-                    SegmentedButton<int>(
+                    SegmentedButton<bool>(
                       segments: [
                         ButtonSegment(
-                          value: 0,
-                          label: Text(c.tr('通过地址', 'By address')),
-                        ),
-                        ButtonSegment(
-                          value: 1,
+                          value: false,
                           label: Text(c.tr('通过公钥发现', 'Discover by public key')),
                         ),
+                        ButtonSegment(
+                          value: true,
+                          label: Text(c.tr('通过地址', 'By address')),
+                        ),
                       ],
-                      selected: {method},
+                      selected: {byAddress},
                       onSelectionChanged: (s) =>
-                          setLocal(() => method = s.first),
+                          setLocal(() => byAddress = s.first),
                     ),
                     const SizedBox(height: 19),
-                    if (method == 0) ...[
+                    if (byAddress) ...[
                       TextFormField(
                         controller: addr,
                         decoration: InputDecoration(
@@ -506,7 +506,7 @@ extension _Dialogs on _GullixShellState {
                       controller: key,
                       maxLines: 2,
                       decoration: InputDecoration(
-                        labelText: method == 0
+                        labelText: byAddress
                             ? c.tr(
                                 '对方公钥（加入本机信任）',
                                 'Peer public key (add to trust)',
@@ -541,7 +541,7 @@ extension _Dialogs on _GullixShellState {
                     ),
                     const SizedBox(height: 16),
                     infoBox(
-                      method == 0
+                      byAddress
                           ? c.tr(
                               '先尝试输入的 IP 或域名与 UDP 端口。直连失败后，使用已信任的设备公钥通过灯塔发现，必要时尝试可用的受信设备中继。',
                               'Enter the device IP or hostname with its UDP port. Gullix tries that address first, then uses the trusted public key for discovery and relay fallback.',
@@ -578,7 +578,7 @@ extension _Dialogs on _GullixShellState {
                 if (form.currentState!.validate()) Navigator.pop(ctx, 1);
               },
               child: Text(
-                method == 0
+                byAddress
                     ? c.tr('授权并连接', 'Trust and connect')
                     : c.tr('发起连接', 'Connect'),
               ),
@@ -601,11 +601,11 @@ extension _Dialogs on _GullixShellState {
       }
       await perform(
         () async {
-          if (result == 0 || method == 0) {
+          if (result == 0 || byAddress) {
             await c.gateway.trust(publicKey, note);
           }
           if (result == 0) return;
-          if (method == 0) {
+          if (byAddress) {
             await c.gateway.connectAddress(address, expectedKey: publicKey);
           } else {
             await c.gateway.connectKey(publicKey);
@@ -616,7 +616,7 @@ extension _Dialogs on _GullixShellState {
                 '已授权对方。对方现在可以发起连接。',
                 'Trust saved. The other device can now initiate a connection.',
               )
-            : method == 0
+            : byAddress
             ? c.tr(
                 '连接请求已完成，请查看设备状态',
                 'Connection request completed. Check device status.',
@@ -1146,6 +1146,128 @@ extension _Dialogs on _GullixShellState {
     builder: (_) => _NetworkMap(controller: c),
   );
 
+  Future<void> showAbout() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (pageContext) => Scaffold(
+        appBar: AppBar(title: Text(c.tr('关于我们', 'About us'))),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Gullix · v$gullixVersion',
+                          style: Theme.of(pageContext).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          c.tr(
+                            'Gullix（海鸥穿透）是面向个人设备的 P2P 网络项目，由 X140J 和 Gullord 两位独立开发者在业余时间维护。',
+                            'Gullix is a peer-to-peer networking project for personal devices. Two independent developers, X140J and Gullord, maintain it in their spare time.',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.support_agent_outlined),
+                        title: Text(c.tr('提交工单', 'Submit a support ticket')),
+                        subtitle: Text(
+                          c.tr(
+                            '填写官网表单并获取工单编号',
+                            'Use the website form to get a ticket number',
+                          ),
+                        ),
+                        trailing: const Icon(Icons.open_in_new, size: 18),
+                        onTap: () =>
+                            openWebAddress('https://2t2t.top/contact.html'),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.bug_report_outlined),
+                        title: Text(
+                          c.tr('技术支持 · X140J', 'Technical support · X140J'),
+                        ),
+                        subtitle: const Text('debug@2t2t.top'),
+                        onTap: () => openWebAddress('mailto:debug@2t2t.top'),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.mail_outline),
+                        title: Text(
+                          c.tr('常规联系 · Gullord', 'General inquiries · Gullord'),
+                        ),
+                        subtitle: const Text('admin@2t2t.top'),
+                        onTap: () => openWebAddress('mailto:admin@2t2t.top'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.forum_outlined),
+                        title: Text(c.tr('用户社区', 'User community')),
+                        trailing: const Icon(Icons.open_in_new, size: 18),
+                        onTap: () =>
+                            openWebAddress('https://2t2t.top/community/'),
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.groups_outlined),
+                        title: Text(c.tr('QQ 交流群', 'QQ group')),
+                        subtitle: const Text('1095845545'),
+                        trailing: const Icon(Icons.copy, size: 18),
+                        onTap: () async {
+                          await Clipboard.setData(
+                            const ClipboardData(text: '1095845545'),
+                          );
+                          toast(c.tr('QQ 群号已复制', 'QQ group number copied'));
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(c.tr('开源许可', 'Open-source licenses')),
+                    subtitle: const Text('GNU AGPL v3'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showLicensePage(
+                      context: pageContext,
+                      applicationName: 'Gullix',
+                      applicationVersion: gullixVersion,
+                      applicationLegalese: c.tr(
+                        'GNU Affero General Public License v3.0\n核心：X140J 及 Gullix 贡献者',
+                        'GNU Affero General Public License v3.0\nCore: X140J and Gullix contributors',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   Future<void> checkForUpdates() async {
     final result = await showDialog<ReleaseInfo>(
       context: context,
@@ -1154,23 +1276,38 @@ extension _Dialogs on _GullixShellState {
     if (result != null) await openWebAddress(ReleaseInfo.download.toString());
   }
 
+  Future<void> openAndroidVpnSettings() async {
+    try {
+      await const MethodChannel(
+        'top.gullix/runtime',
+      ).invokeMethod<void>('openVpnSettings');
+    } on PlatformException {
+      toast(
+        c.tr('请在 Android 系统设置中搜索「VPN」。', 'Search for VPN in Android Settings.'),
+        error: true,
+      );
+    }
+  }
+
   Future<void> toggleTun(bool enabled) async {
-    if (enabled) {
+    final enabledMessage = c.tr(
+      '已允许 TUN 组网，双方就绪后自动协商',
+      'TUN enabled. Negotiation begins when both devices are ready.',
+    );
+    if (enabled && mobile) {
+      await perform(
+        () => c.gateway.setTunEnabled(true),
+        success: enabledMessage,
+      );
+    } else if (enabled) {
       await confirmAction(
         c.tr('开启 TUN 模式组网？', 'Enable TUN networking?'),
         c.tr(
-          mobile
-              ? '双方都需开启 TUN。请在系统弹窗中允许 Gullix 建立 VPN 连接。连接就绪后，可在设备详情中找到对端的虚拟 IP。'
-              : '双方建立设备连接后，在各自设置中开启 TUN。Windows 核心需要管理员权限和 Wintun。开启后系统自动协商虚拟网卡、路由及本地解析；开关打开不代表虚拟网络已建立，请以设备详情中的虚拟地址为准。',
-          mobile
-              ? 'Enable TUN on both devices and allow the Android VPN connection. Once connected, find the peer’s virtual IP in Device details.'
-              : 'Connect the devices and enable TUN on both. Windows requires administrator privileges and Wintun. Check the virtual address in device details once negotiation completes.',
+          '双方建立设备连接后，在各自设置中开启 TUN。Windows 核心需要管理员权限和 Wintun。开启后系统自动协商虚拟网卡、路由及本地解析，虚拟地址可在设备详情中查看。',
+          'Connect the devices and enable TUN on both. Windows requires administrator privileges and Wintun. Check the virtual address in device details once negotiation completes.',
         ),
         () => c.gateway.setTunEnabled(true),
-        c.tr(
-          '已允许 TUN 组网，双方就绪后自动协商',
-          'TUN enabled. Negotiation begins when both devices are ready.',
-        ),
+        enabledMessage,
       );
     } else {
       await perform(

@@ -338,15 +338,24 @@ class AppController extends ChangeNotifier {
       );
     }
     if (error is AndroidVpnError) {
-      return error.permissionDenied
-          ? tr(
-              '需要允许 Android 的 VPN 连接才能开启 TUN 组网。',
-              'Allow the Android VPN connection to enable TUN networking.',
-            )
-          : tr(
-              '暂时无法启动 Gullix VPN。请检查系统 VPN 设置后重试。',
-              'Gullix VPN could not start. Check Android VPN settings and try again.',
-            );
+      return switch (error.failure) {
+        AndroidVpnFailure.permissionRequired => tr(
+          'VPN 授权尚未完成。若系统没有显示弹窗，请在系统 VPN 设置中检查其他应用是否启用了「始终开启的 VPN」，然后重试。',
+          'VPN permission was not granted. If no prompt appeared, check whether another app has Always-on VPN enabled in Android VPN settings, then try again.',
+        ),
+        AndroidVpnFailure.restricted => tr(
+          '此 Android 用户或工作资料的管理策略限制了 VPN 配置。',
+          'VPN configuration is restricted by the policy for this Android user or work profile.',
+        ),
+        AndroidVpnFailure.promptUnavailable => tr(
+          'Android 无法打开 VPN 授权窗口。请打开系统 VPN 设置检查后重试。',
+          'Android could not open the VPN permission prompt. Check Android VPN settings and try again.',
+        ),
+        AndroidVpnFailure.serviceUnavailable => tr(
+          '暂时无法启动 Gullix VPN。请检查系统 VPN 设置后重试。',
+          'Gullix VPN could not start. Check Android VPN settings and try again.',
+        ),
+      };
     }
     return readableError(error);
   }

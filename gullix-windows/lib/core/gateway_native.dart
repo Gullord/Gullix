@@ -217,7 +217,8 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       _subscribed = false;
       if (Platform.isAndroid && e is GrpcError) {
         developer.log('Core event stream ended', name: 'gullix.core', error: e);
-        if (e.code == StatusCode.cancelled || e.code == StatusCode.unavailable) {
+        if (e.code == StatusCode.cancelled ||
+            e.code == StatusCode.unavailable) {
           return;
         }
       }
@@ -819,7 +820,12 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
           true;
     } on PlatformException catch (e) {
       developer.log('Android VPN startup failed', name: 'gullix.vpn', error: e);
-      throw const AndroidVpnError();
+      throw AndroidVpnError(switch (e.code) {
+        'vpn_permission_required' => AndroidVpnFailure.permissionRequired,
+        'vpn_restricted' => AndroidVpnFailure.restricted,
+        'vpn_prompt_unavailable' => AndroidVpnFailure.promptUnavailable,
+        _ => AndroidVpnFailure.serviceUnavailable,
+      });
     }
   }
 
@@ -828,7 +834,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     if (Platform.isAndroid &&
         enabled &&
         !await _startAndroidVpn(requestPermission: true)) {
-      throw const AndroidVpnError(permissionDenied: true);
+      throw const AndroidVpnError(AndroidVpnFailure.permissionRequired);
     }
     try {
       final result = await api.getCoreConfig(rpc.GetCoreConfigRequest());

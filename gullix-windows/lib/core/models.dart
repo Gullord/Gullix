@@ -181,10 +181,17 @@ class CoreCommunicationError implements Exception {
   const CoreCommunicationError();
 }
 
-class AndroidVpnError implements Exception {
-  const AndroidVpnError({this.permissionDenied = false});
+enum AndroidVpnFailure {
+  permissionRequired,
+  restricted,
+  promptUnavailable,
+  serviceUnavailable,
+}
 
-  final bool permissionDenied;
+class AndroidVpnError implements Exception {
+  const AndroidVpnError(this.failure);
+
+  final AndroidVpnFailure failure;
 }
 
 class CoreEvent {

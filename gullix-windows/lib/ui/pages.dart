@@ -1643,13 +1643,28 @@ extension _Pages on _GullixShellState {
                       '已允许 · ${c.snapshot.devices.where((d) => d.tun.isNotEmpty).length} 条虚拟连接；双方就绪后自动协商',
                       'Enabled · ${c.snapshot.devices.where((d) => d.tun.isNotEmpty).length} virtual connections',
                     )
+                  : mobile
+                  ? c.tr(
+                      '开启时会请求 Android VPN 授权。双方都需开启 TUN。',
+                      'Android requests VPN permission when you enable TUN. Enable it on both devices.',
+                    )
                   : c.tr(
                       '未开启。建立连接后，在双方设备上开启 TUN。',
                       'Off. After connecting, enable TUN on both devices.',
                     ),
-              Switch(
-                value: c.snapshot.tunEnabled,
-                onChanged: c.connected && !c.busy ? toggleTun : null,
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Switch(
+                    value: c.snapshot.tunEnabled,
+                    onChanged: c.connected && !c.busy ? toggleTun : null,
+                  ),
+                  if (mobile)
+                    TextButton(
+                      onPressed: c.busy ? null : openAndroidVpnSettings,
+                      child: Text(c.tr('系统 VPN 设置', 'Android VPN settings')),
+                    ),
+                ],
               ),
             ),
             const Divider(),
@@ -1688,54 +1703,28 @@ extension _Pages on _GullixShellState {
         ),
       ),
       const SizedBox(height: 20),
-      panel(
-        child: Row(
+      Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Image.asset('assets/branding/gullix.png', width: 48, height: 48),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Gullix',
-                    style: TextStyle(
-                      color: ink,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 17,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    c.tr(
-                      'v$gullixVersion · 面向个人设备的去中心化网络客户端',
-                      'v$gullixVersion · Peer-to-peer networking',
-                    ),
-                    style: TextStyle(fontSize: 11),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    c.tr('AGPL-3.0 · 让连接自由发生', 'AGPL-3.0'),
-                    style: TextStyle(fontSize: 11, color: Color(0xFF99A4B7)),
-                  ),
-                ],
+            ListTile(
+              leading: Image.asset(
+                'assets/branding/gullix.png',
+                width: 40,
+                height: 40,
               ),
+              title: Text(c.tr('关于我们', 'About us')),
+              subtitle: const Text('Gullix · v$gullixVersion'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: showAbout,
             ),
-            TextButton(
-              onPressed: checkForUpdates,
-              child: Text(c.tr('检查更新', 'Check for updates')),
-            ),
-            TextButton(
-              onPressed: () => showLicensePage(
-                context: context,
-                applicationName: 'Gullix',
-                applicationVersion: gullixVersion,
-                applicationLegalese: c.tr(
-                  'GNU Affero General Public License v3.0\n核心：X140J 及 Gullix 贡献者\n界面独立实现，视觉参考 FlClash。',
-                  'GNU Affero General Public License v3.0\nCore: X140J and Gullix contributors.\nIndependent UI inspired by FlClash.',
-                ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12, bottom: 6),
+              child: TextButton(
+                onPressed: checkForUpdates,
+                child: Text(c.tr('检查更新', 'Check for updates')),
               ),
-              child: Text(c.tr('开源许可', 'Licenses')),
             ),
           ],
         ),
