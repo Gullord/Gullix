@@ -78,11 +78,31 @@ APK signed with the distribution key across all supported API levels.
 The `hardware` branch at `1d769bdabe7fa0b156e184cb528f21fbf442188a` describes
 an Allwinner V3s ARMv7 Cortex-A7 system with BusyBox init and persistent SD
 storage. The armv7 node archive includes a BusyBox service and installer that
-preserve `/var/lib/gullix`. The current hardware kernel has `CONFIG_TUN` disabled.
-Keep virtual networking disabled; ordinary node/service forwarding is separate.
-The soft Go memory limit is 24 MiB; this is not a total process-memory guarantee.
-Physical-board memory, connectivity and reboot checks are required before
-claiming hardware validation.
+preserve `/var/lib/gullix`. The original 5.2.0-v3s-custom kernel has TUN and IPv6
+disabled. The application runs on that kernel for ordinary node and service
+forwarding. The separate kernel update enables TUN and IPv6.
+
+Run **Build and verify Gullix V3s updates** to produce application and kernel
+artifacts. The workflow uses the current product version and an opkg revision
+such as `0.7.5-1` so opkg recognizes an update over `0.7.5`. The terminal still
+reports the product version. Install the `.ipk` with `opkg install ./PACKAGE.ipk`
+or run `install-v3s.sh` from the extracted application tarball. The TUI attaches
+to the BusyBox service with `gullix-tui --data-dir /var/lib/gullix`.
+
+The kernel build applies the hardware branch's patch and DTS to a checksum-pinned
+Linux 5.2 source tree, then builds `5.2.0-v3s-custom-tui` and its matching modules.
+Keep the current SD card or a backup available for recovery. With the card
+mounted offline, install the release-specific `lib/modules/` tree on the ext4
+root partition before copying `boot/zImage` and `boot/sun8i-v3s-myboard.dtb` to
+the FAT boot partition. The existing `boot.scr` loads those filenames. Keep
+`boot.scr`, U-Boot and the existing `/var/lib/gullix` directory in place.
+
+After boot, check `uname -r`, `/dev/net/tun`, IPv6 and the interfaces used by the
+board. Check the Wi-Fi module, the Gullix service and a TUN peer connection before
+rolling out to other cards. The soft Go memory limit is 24 MiB. The workflow
+exercises the ARMv7 application under Cortex-A7 emulation and checks the device
+tree and module version. Physical-board memory, connectivity and reboot checks
+are required before claiming hardware validation.
 
 ## Verification and deployment
 

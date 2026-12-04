@@ -1,0 +1,130 @@
+name: Build and verify Gullix V3s updates
+on:
+  workflow_dispatch:
+    inputs:
+      package_revision:
+        description: V3s opkg revision for the current TUI version, from 1 to 9999
+        default: '1'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.0'
+          cache-dependency-path: gullix-source/Gullix-core-main/go.sum
+      - name: Build the application and opkg update
+        shell: pwsh
+        env:
+          OPKG_REVISION: ${{ inputs.package_revision }}
+        run: |
+          if ($env:OPKG_REVISION -notmatch '^[1-9][0-9]{0,3}$') { throw 'Invalid package revision' }
+          $version = Select-String -Path gullix-windows/pubspec.yaml -Pattern '^version: (\d+\.\d+\.\d+)\+' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+          if (-not $version) { throw 'Missing Gullix release version' }
+          "TUI_VERSION=$version" >> $env:GITHUB_ENV
+          ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version $version -Targets linux-armv7 `
+            -V3sPackageRevision $env:OPKG_REVISION -OutputDir (Join-Path $env:RUNNER_TEMP 'v3s-packages')
+      - name: Install the Cortex-A7 emulation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user busybox
+      - name: Verify the IPK runtime and service lifecycle
+        working-directory: gullix-source/Gullix-core-main
+        env:
+          OPKG_REVISION: ${{ inputs.package_revision }}
+        run: |
+          set -euo pipefail
+          packages="$RUNNER_TEMP/v3s-packages"
+          runtime="$RUNNER_TEMP/v3s-runtime"
+          staged="$packages/Gullix-node-$TUI_VERSION-linux-armv7"
+          ipk="$packages/gullix-v3s_${TUI_VERSION}-${OPKG_REVISION}_v3s_armv7_glibc.ipk"
+          mkdir "$runtime"
+          (cd "$packages" && sha256sum -c ./*.sha256)
+          ar p "$ipk" control.tar.gz | tar -xzO control > "$runtime/control"
+          grep -Fx "Version: $TUI_VERSION-$OPKG_REVISION" "$runtime/control"
+          ar p "$ipk" data.tar.gz | tar -xzf - -C "$runtime"
+          bin="$runtime/usr/local/bin"
+          for program in gullix-core gullix-init gullix-tui; do
+            cmp "$bin/$program" "$staged/$program"
+          done
+          qemu=(qemu-arm -cpu cortex-a7)
+          test "$("${qemu[@]}" "$bin/gullix-tui" --version)" = "$TUI_VERSION"
+          data="$RUNNER_TEMP/v3s-identity"
+          "${qemu[@]}" "$bin/gullix-init" --dir "$data" --name V3s-CI
+          GOMEMLIMIT=24MiB GOGC=50 "${qemu[@]}" "$bin/gullix-core" --data-dir "$data" --no-pause > "$runtime/core.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; cat "$runtime/core.log"' EXIT
+          for _ in $(seq 1 20); do
+            if "${qemu[@]}" "$bin/gullix-tui" --data-dir "$data" --status > "$runtime/status.json"; then break; fi
+            sleep 1
+          done
+          python -c 'import json, sys; assert json.load(open(sys.argv[1]))["state"] == "online"' "$runtime/status.json"
+          kill -TERM "$pid"
+          wait "$pid"
+          trap - EXIT
+      - name: Test ARMv7 peers, service forwarding, IPv6 and the Linux TUN driver
+        working-directory: gullix-source/Gullix-core-main
+        run: |
+          set -euo pipefail
+          export V3S_CORE="$RUNNER_TEMP/v3s-runtime/usr/local/bin/gullix-core"
+          wrapper="$RUNNER_TEMP/gullix-v3s-core"
+          cat > "$wrapper" <<'SH'
+          #!/bin/sh
+          exec qemu-arm -cpu cortex-a7 "$V3S_CORE" "$@"
+          SH
+          chmod +x "$wrapper"
+          GULLIX_TEST_BINARY="$wrapper" go test ./integration -count=1 -v \
+            -run '^Test(DesktopTLSAuthAndTCPRoundTrip|DualStackLighthouseIPv6Preference|UnknownPeerApprovalViaDiscoveryAndRelay)$'
+          GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/v3s-tun.test" ./tun
+          if [ ! -c /dev/net/tun ]; then
+            sudo modprobe tun
+          fi
+          busybox_bin="$RUNNER_TEMP/v3s-busybox"
+          mkdir "$busybox_bin"
+          ln -s "$(command -v busybox)" "$busybox_bin/ip"
+          sudo unshare --net -- env "PATH=$busybox_bin:$PATH" GULLIX_TEST_LINUX_TUN=1 \
+            qemu-arm -cpu cortex-a7 "$RUNNER_TEMP/v3s-tun.test" -test.run '^TestLinuxTunPacket$' -test.v -test.timeout 30s
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gullix-v3s-application
+          path: |
+            ${{ runner.temp }}/v3s-packages/gullix-v3s_*.ipk*
+            ${{ runner.temp }}/v3s-packages/Gullix-V3S-*.tar.gz*
+          if-no-files-found: error
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 1d769bdabe7fa0b156e184cb528f21fbf442188a
+          path: v3s-board
+          persist-credentials: false
+      - name: Install the ARMv7 kernel build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-11-arm-linux-gnueabihf \
+            libssl-dev bc bison flex kmod device-tree-compiler
+      - name: Build the board kernel and matching modules
+        env:
+          CC: arm-linux-gnueabihf-gcc-11
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -O https://cdn.kernel.org/pub/linux/kernel/v5.x/linux-5.2.tar.xz
+          echo '54ad66f672e1a831b574f5e704e8a05f1e6180a8245d4bdd811208a6cb0ac1e7  linux-5.2.tar.xz' | sha256sum -c -
+          tar -xf linux-5.2.tar.xz
+          sh "$GITHUB_WORKSPACE/gullix-source/Gullix-core-main/deploy/node/build-v3s-kernel.sh" \
+            "$RUNNER_TEMP/linux-5.2" "$GITHUB_WORKSPACE/v3s-board" "$RUNNER_TEMP/v3s-kernel"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gullix-v3s-kernel
+          path: ${{ runner.temp }}/v3s-kernel/Gullix-V3S-*-kernel.tar.gz*
+          if-no-files-found: error

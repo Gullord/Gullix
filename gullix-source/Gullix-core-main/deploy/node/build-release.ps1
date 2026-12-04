@@ -5,7 +5,8 @@ param(
   [string]$OutputDir = '',
   [string]$InstallerCompiler = '',
   [string]$WintunArchive = '',
-  [switch]$WithoutWintun
+  [switch]$WithoutWintun,
+  [ValidateRange(0, 9999)][int]$V3sPackageRevision = 0
 )
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -82,16 +83,22 @@ try {
       $package = "$stage.tar.gz"
       & python (Join-Path $PSScriptRoot 'package.py') $stage $package
       if ($LASTEXITCODE -ne 0) { throw "Archive failed: $platform" }
-      if ($arch -eq 'armv7') {
-        $ipk = Join-Path $output "gullix-v3s_${Version}_v3s_armv7_glibc.ipk"
-        & python (Join-Path $PSScriptRoot 'package-v3s.py') $stage $ipk --version $Version
-        if ($LASTEXITCODE -ne 0) { throw 'V3s opkg package failed' }
-        Copy-Item -LiteralPath $package -Destination (Join-Path $output "Gullix-V3S-$Version-linux-armv7.tar.gz") -Force
-      }
     }
-    $hash = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
-    Set-Content -LiteralPath "$package.sha256" -Value "$hash  $([IO.Path]::GetFileName($package))" -Encoding ascii
-    Write-Output $package
+    $packages = @($package)
+    if ($platform -eq 'linux-armv7') {
+      $v3sVersion = if ($V3sPackageRevision -gt 0) { "$Version-$V3sPackageRevision" } else { $Version }
+      $ipk = Join-Path $output "gullix-v3s_${v3sVersion}_v3s_armv7_glibc.ipk"
+      & python (Join-Path $PSScriptRoot 'package-v3s.py') $stage $ipk --version $v3sVersion
+      if ($LASTEXITCODE -ne 0) { throw 'V3s opkg package failed' }
+      $v3sArchive = Join-Path $output "Gullix-V3S-$v3sVersion-linux-armv7.tar.gz"
+      Copy-Item -LiteralPath $package -Destination $v3sArchive -Force
+      $packages += @($ipk, $v3sArchive)
+    }
+    foreach ($file in $packages) {
+      $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+      Set-Content -LiteralPath "$file.sha256" -Value "$hash  $([IO.Path]::GetFileName($file))" -Encoding ascii
+      Write-Output $file
+    }
   }
 } finally {
   Pop-Location
