@@ -4,7 +4,7 @@ on:
     inputs:
       package_revision:
         description: V3s opkg revision for the current TUI version, from 1 to 9999
-        default: '1'
+        default: '2'
         required: true
         type: string
 permissions:
@@ -57,7 +57,23 @@ jobs:
           test "$("${qemu[@]}" "$bin/gullix-tui" --version)" = "$TUI_VERSION"
           data="$RUNNER_TEMP/v3s-identity"
           "${qemu[@]}" "$bin/gullix-init" --dir "$data" --name V3s-CI
-          GOMEMLIMIT=24MiB GOGC=50 "${qemu[@]}" "$bin/gullix-core" --data-dir "$data" --no-pause > "$runtime/core.log" 2>&1 &
+          future=$(( $(date +%s) + 3600 ))
+          GOMEMLIMIT=24MiB GOGC=50 "${qemu[@]}" "$bin/gullix-core" --data-dir "$data" --no-pause \
+            --clock-not-before "$future" > "$runtime/clock-wait.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; cat "$runtime/clock-wait.log"' EXIT
+          for _ in $(seq 1 20); do
+            if grep -Fq 'Waiting for the system clock' "$runtime/clock-wait.log"; then break; fi
+            kill -0 "$pid"
+            sleep 1
+          done
+          grep -F 'Waiting for the system clock' "$runtime/clock-wait.log"
+          test ! -e "$data/config/control-cert.pem"
+          kill -TERM "$pid"
+          wait "$pid"
+          trap - EXIT
+          GOMEMLIMIT=24MiB GOGC=50 "${qemu[@]}" "$bin/gullix-core" --data-dir "$data" --no-pause \
+            --clock-not-before "$(date +%s)" > "$runtime/core.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; cat "$runtime/core.log"' EXIT
           for _ in $(seq 1 20); do

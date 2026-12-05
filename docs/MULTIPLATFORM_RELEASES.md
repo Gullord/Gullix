@@ -84,10 +84,13 @@ forwarding. The separate kernel update enables TUN and IPv6.
 
 Run **Build and verify Gullix V3s updates** to produce application and kernel
 artifacts. The workflow uses the current product version and an opkg revision
-such as `0.7.5-1` so opkg recognizes an update over `0.7.5`. The terminal still
-reports the product version. Install the `.ipk` with `opkg install ./PACKAGE.ipk`
-or run `install-v3s.sh` from the extracted application tarball. The TUI attaches
-to the BusyBox service with `gullix-tui --data-dir /var/lib/gullix`.
+such as `0.7.5-2` so opkg can upgrade an earlier package of the same product
+version. The terminal still reports the product version. Install the `.ipk`
+with `opkg install ./PACKAGE.ipk` or run `install-v3s.sh` from the extracted
+application tarball. Run `/usr/local/bin/gullix-tui --data-dir /var/lib/gullix`
+as root to attach to the BusyBox service. On V3s, the service waits in the
+background until the clock reaches January 1, 2026 UTC before generating its
+local control certificate. A valid RTC allows the core to start offline.
 
 The kernel build applies the hardware branch's patch and DTS to the pinned
 Lichee Pi Linux 5.2 revision with the V3s Ethernet and USB device-tree nodes.

@@ -27,7 +27,9 @@ systemctl --user status gullix-core.service
 
 `--prefix DIR` 指定程序目录，`--data-dir DIR` 指定身份目录。默认数据目录是 `$XDG_DATA_HOME/gullix`（设置了绝对路径时）或 `$HOME/.local/share/gullix`。重复运行安装脚本会更新程序并沿用已有身份。需要开机后在登录会话结束时持续运行用户服务的节点，由管理员为对应用户设置 systemd lingering。
 
-便携运行可在解压目录执行 `./gullix-tui`，或保留旧用法，在含 `config/core.ini` 的身份目录里运行。V3s Buildroot 使用 armv7 包附带的 `install-v3s.sh` 或 opkg 包，并以 `gullix-tui --data-dir /var/lib/gullix` 附加。现有 V3s 硬件内核需具备 TUN 支持才能启用该功能。
+便携运行可在解压目录执行 `./gullix-tui`，或保留旧用法，在含 `config/core.ini` 的身份目录里运行。V3s Buildroot 使用 armv7 包附带的 `install-v3s.sh` 或 opkg 包，并以 root 运行 `/usr/local/bin/gullix-tui --data-dir /var/lib/gullix` 附加。现有 V3s 硬件内核需具备 TUN 支持才能启用该功能。
+
+V3s 开机服务在后台等待 UTC 系统时间达到 2026 年 1 月 1 日，再生成本地控制证书并开始监听。有效的 RTC 时间可用于离线启动。如果 RTC 从 1970 年开始，服务会留在等待状态，直到系统校时或收到停止信号。
 
 ## 界面语言 / Interface language
 

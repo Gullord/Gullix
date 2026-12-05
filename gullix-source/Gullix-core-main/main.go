@@ -29,12 +29,14 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 )
 
 func main() {
 	dataDir := flag.String("data-dir", "", "absolute application data directory")
 	noPause := flag.Bool("no-pause", false, "disable interactive failure prompt")
 	managed := flag.Bool("managed", false, "signal readiness on stdout and stop when the parent closes stdin")
+	clockNotBefore := flag.Int64("clock-not-before", 0, "wait at startup until this Unix time (zero disables waiting)")
 	flag.Parse()
 	if *dataDir != "" {
 		if err := os.Chdir(*dataDir); err != nil {
@@ -43,7 +45,7 @@ func main() {
 		}
 	}
 	logger.InitLogger("logs/core.log", !*managed)
-	err := run(*managed)
+	err := run(*managed, *clockNotBefore)
 	if err != nil {
 		logger.Sugar.Errorf("核心启动或运行失败: %v", err)
 		_, _ = fmt.Fprintf(os.Stderr, "Gullix 核心启动或运行失败：%v\n", err)
@@ -56,7 +58,7 @@ func main() {
 	logger.Sync()
 }
 
-func run(managed bool) (err error) {
+func run(managed bool, clockNotBefore int64) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("核心引擎发生致命崩溃 (Panic): %v", r)
@@ -73,6 +75,9 @@ func run(managed bool) (err error) {
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 	defer signal.Stop(sigCh)
+	if !waitForClock(clockNotBefore, sigCh) {
+		return nil
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -112,4 +117,24 @@ func run(managed bool) (err error) {
 	}
 	wg.Wait()
 	return nil
+}
+
+func waitForClock(earliest int64, stop <-chan os.Signal) bool {
+	if earliest == 0 || time.Now().Unix() >= earliest {
+		return true
+	}
+
+	logger.Sugar.Infof("Waiting for the system clock to reach %s", time.Unix(earliest, 0).UTC().Format(time.RFC3339))
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-stop:
+			return false
+		case <-ticker.C:
+			if time.Now().Unix() >= earliest {
+				return true
+			}
+		}
+	}
 }

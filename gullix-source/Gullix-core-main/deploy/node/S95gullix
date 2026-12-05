@@ -2,11 +2,14 @@
 set -eu
 data=/var/lib/gullix
 pid=/var/run/gullix-core.pid
+# The V3s RTC can start at the Unix epoch. Allow a valid RTC on offline boots.
+clock_not_before=1767225600 # 2026-01-01 00:00:00 UTC
 case "${1:-}" in
   start)
     [ -f "$data/config/core.ini" ] || { echo 'Gullix identity is not initialized.' >&2; exit 1; }
     export GOMEMLIMIT=24MiB GOGC=50
-    start-stop-daemon -S -o -q -b -m -p "$pid" -x /usr/local/bin/gullix-core -- --data-dir "$data" --no-pause
+    start-stop-daemon -S -o -q -b -m -p "$pid" -x /usr/local/bin/gullix-core -- \
+      --data-dir "$data" --no-pause --clock-not-before "$clock_not_before"
     ;;
   stop)
     if [ -f "$pid" ]; then
