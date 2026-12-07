@@ -24,6 +24,11 @@ requires GTK3 development libraries, CMake, Ninja, Clang and Ayatana appindicato
 macOS requires Xcode. Its DMG uses a universal Go runtime and ad hoc signing;
 Developer ID signing and Apple notarization require the owner's credentials.
 The macOS release requires macOS 13 or later, matching the Go 1.27 runtime.
+Enabling TUN in the graphical client requests administrator authorization for
+an on-demand helper that opens and configures macOS utun interfaces. The core
+and its data directory remain under the signed-in user. A new core process
+requires new authorization. The macOS verification workflow checks the helper
+and real utun setup with a non-root test process and a privileged subprocess.
 
 Build headless Linux amd64/arm64/armv7 archives with:
 

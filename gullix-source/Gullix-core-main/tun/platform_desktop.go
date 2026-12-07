@@ -1,4 +1,4 @@
-//go:build !android
+//go:build !android && !darwin
 
 package tun
 
@@ -12,7 +12,7 @@ const HostAliases = true
 func StartPlatform(context.Context) error { return nil }
 func Ready() bool                         { return true }
 
-func CheckPermission() error {
+func CheckPermission(context.Context) error {
 	if !IsAdmin() {
 		return errors.New("开启 TUN 组网需要管理员权限。请先停止核心，退出并以管理员身份运行 Gullix，然后启动核心并开启此开关")
 	}

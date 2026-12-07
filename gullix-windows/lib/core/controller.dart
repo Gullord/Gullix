@@ -357,6 +357,25 @@ class AppController extends ChangeNotifier {
         ),
       };
     }
+    final detail = error.toString();
+    if (detail.contains('macOS TUN authorization cancelled')) {
+      return tr(
+        '已取消 macOS 组网授权，TUN 未开启。可再次打开开关重试。',
+        'macOS authorization was canceled. TUN remains off; turn it on again to retry.',
+      );
+    }
+    if (detail.contains('macOS TUN authorization timed out')) {
+      return tr(
+        'macOS 组网授权超时，请重试并在系统弹窗中确认。',
+        'macOS authorization timed out. Retry and complete the system prompt.',
+      );
+    }
+    if (detail.contains('macOS TUN helper')) {
+      return tr(
+        'macOS 无法启动或连接组网辅助程序，请重启 Gullix 后重新授权。',
+        'macOS could not start or reach the networking helper. Restart Gullix and try again.',
+      );
+    }
     return readableError(error);
   }
 
@@ -375,10 +394,13 @@ class AppController extends ChangeNotifier {
     if (s.contains('UNAUTHENTICATED') || s.contains('code: 16')) {
       return '本地身份验证失败，请检查当前数据目录与通信密钥';
     }
-    if (s.contains('Permission') ||
-        s.contains('权限') ||
-        s.contains('Access is denied')) {
-      return '操作权限不足，请检查数据目录权限；虚拟组网还需要管理员权限和 Wintun';
+    if (s.contains('开启 TUN 组网需要管理员权限')) {
+      return switch (defaultTargetPlatform) {
+        TargetPlatform.windows => '开启 TUN 需要以管理员身份运行 Gullix，并使用对应架构的 Wintun。',
+        TargetPlatform.macOS =>
+          '当前核心没有 macOS 组网授权，请先更新或重启 Gullix，再通过系统弹窗授权。macOS 不需要 Wintun。',
+        _ => '开启 TUN 需要使用具备虚拟网卡和路由配置权限的核心。',
+      };
     }
     if (s.contains('SocketException') ||
         s.contains('UNAVAILABLE') ||

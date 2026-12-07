@@ -32,6 +32,8 @@ class _GullixShellState extends State<GullixShell> {
   String query = '', deviceFilter = '全部';
   final search = TextEditingController();
   bool get mobile => !kIsWeb && Platform.isAndroid;
+  bool get macOS => !kIsWeb && Platform.isMacOS;
+  bool get windows => !kIsWeb && Platform.isWindows;
   bool get dark => Theme.of(context).brightness == Brightness.dark;
   Color get ink => dark ? const Color(0xFFE7EDF8) : const Color(0xFF202B42);
   bool _showingConnectionRequest = false;

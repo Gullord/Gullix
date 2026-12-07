@@ -500,7 +500,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
         '--data-dir',
         _directory,
         '--no-pause',
-        if (Platform.isAndroid) '--managed',
+        if (Platform.isAndroid || Platform.isMacOS) '--managed',
       ],
       workingDirectory: _directory,
       runInShell: false,
@@ -840,7 +840,14 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       final result = await api.getCoreConfig(rpc.GetCoreConfigRequest());
       if (!result.success) throw StateError('无法读取配置');
       final config = result.data.deepCopy()..tunOn = enabled;
-      _check(await api.updateConfig(rpc.UpdateConfigRequest(data: config)));
+      _check(
+        await api.updateConfig(
+          rpc.UpdateConfigRequest(data: config),
+          options: Platform.isMacOS && enabled
+              ? CallOptions(timeout: const Duration(seconds: 125))
+              : null,
+        ),
+      );
     } catch (_) {
       if (Platform.isAndroid && enabled) {
         await _runtime.invokeMethod<void>('stopVpn');

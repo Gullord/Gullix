@@ -53,8 +53,8 @@ func (s *CoreGrpcServer) UpdateConfig(ctx context.Context, r *core_grpc.UpdateCo
 	if !proto.Equal(candidate, current) {
 		return nil, status.Error(codes.InvalidArgument, "仅支持修改设备名称和 TUN 组网开关；其他字段不可修改")
 	}
-	if r.Data.TunOn && !current.TunOn {
-		if err := tun.CheckPermission(); err != nil {
+	if r.Data.TunOn && (!current.TunOn || !tun.Ready()) {
+		if err := tun.CheckPermission(ctx); err != nil {
 			return nil, status.Error(codes.FailedPrecondition, err.Error())
 		}
 	}
@@ -66,7 +66,7 @@ func (s *CoreGrpcServer) UpdateConfig(ctx context.Context, r *core_grpc.UpdateCo
 	if err := JettyNat.SaveDesktopSettings(savedName, &on); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-	if on != current.TunOn {
+	if on != current.TunOn || on {
 		s.coreMgr.ApplyTunEnabled(on)
 	}
 	return &core_grpc.BaseResponse{Success: true, Message: "TUN 开关已生效；名称修改在重启核心后生效"}, nil

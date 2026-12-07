@@ -7,7 +7,9 @@ import (
 	JettyNat "core/jetty_nat"
 	"core/logger"
 	"core/telemetry"
+	"core/tun"
 	"fmt"
+	"runtime"
 	"sync"
 )
 
@@ -18,6 +20,11 @@ func Load(ctx context.Context, cancel context.CancelFunc) (wge *sync.WaitGroup, 
 		return nil, err
 	}
 
+	// A macOS helper is authorized for one running core. Wait for consent
+	// before re-enabling TUN after a restart of an unprivileged core.
+	if runtime.GOOS == "darwin" && !tun.Ready() {
+		appCfg.Tun.On = false
+	}
 	m, err := JettyNat.CreatManager(appCfg)
 	if err != nil {
 		return nil, fmt.Errorf("网络引擎启动失败: %w", err)

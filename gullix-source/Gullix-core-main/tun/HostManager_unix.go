@@ -8,13 +8,18 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 )
 
 const hostsFilePath = `/etc/hosts`
 const gullixMarker = "#Gullix"
 
+var hostsMu sync.Mutex
+
 // AddHost 动态添加一条本地域名解析
-func AddHost(ip string, hostname string) error {
+func addHost(ip string, hostname string) error {
+	hostsMu.Lock()
+	defer hostsMu.Unlock()
 	hostname = strings.ToLower(hostname)
 	content, err := os.ReadFile(hostsFilePath)
 	if err == nil {
@@ -32,12 +37,16 @@ func AddHost(ip string, hostname string) error {
 		return fmt.Errorf("写入 hosts 失败: %v", err)
 	}
 
-	logger.Sugar.Infof("[INFO] 已添加 DNS 解析: %s -> %s", hostname, ip)
+	if logger.Sugar != nil {
+		logger.Sugar.Infof("[INFO] 已添加 DNS 解析: %s -> %s", hostname, ip)
+	}
 	return nil
 }
 
 // RemoveHost 动态移除指定的域名解析
-func RemoveHost(hostname string) error {
+func removeHost(hostname string) error {
+	hostsMu.Lock()
+	defer hostsMu.Unlock()
 	hostname = strings.ToLower(hostname)
 	file, err := os.Open(hostsFilePath)
 	if err != nil {
@@ -45,11 +54,13 @@ func RemoveHost(hostname string) error {
 	}
 
 	var newLines []string
+	removed := false
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := scanner.Text()
-		if strings.Contains(line, hostname) && strings.Contains(line, gullixMarker) {
-			logger.Sugar.Infof("[INFO] 已移除 DNS 解析: %s", hostname)
+		fields := strings.Fields(line)
+		if len(fields) == 3 && strings.ToLower(fields[1]) == hostname && fields[2] == gullixMarker {
+			removed = true
 			continue
 		}
 		newLines = append(newLines, line)
@@ -59,7 +70,10 @@ func RemoveHost(hostname string) error {
 	if err := scanner.Err(); err != nil {
 		return err
 	}
-	output := strings.Join(newLines, "\n")
+	if !removed {
+		return nil
+	}
+	output := strings.Join(newLines, "\n") + "\n"
 	err = os.WriteFile(hostsFilePath, []byte(output), 0644)
 	if err != nil {
 		return fmt.Errorf("覆盖 hosts 文件失败: %v", err)

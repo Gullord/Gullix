@@ -79,7 +79,7 @@ func Ready() bool {
 	return androidVPN.session != nil
 }
 
-func CheckPermission() error {
+func CheckPermission(context.Context) error {
 	if !Ready() {
 		return errVPNPermission
 	}

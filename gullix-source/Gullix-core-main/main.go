@@ -33,6 +33,13 @@ import (
 )
 
 func main() {
+	if handled, err := runPlatformHelper(os.Args[1:]); handled {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	dataDir := flag.String("data-dir", "", "absolute application data directory")
 	noPause := flag.Bool("no-pause", false, "disable interactive failure prompt")
 	managed := flag.Bool("managed", false, "signal readiness on stdout and stop when the parent closes stdin")

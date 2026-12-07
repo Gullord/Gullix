@@ -1,6 +1,25 @@
 part of 'app.dart';
 
 extension _Dialogs on _GullixShellState {
+  String get tunPlatformRequirement {
+    if (macOS) {
+      return c.tr(
+        'macOS 使用系统自带的虚拟网卡。开启 TUN 时，请在 macOS 系统弹窗中完成管理员授权，无需安装 Wintun。',
+        'macOS uses its built-in virtual adapter. Approve the macOS administrator prompt when enabling TUN; no Wintun driver is needed.',
+      );
+    }
+    if (windows) {
+      return c.tr(
+        'Windows 需要以管理员身份运行 Gullix，并使用安装包内对应架构的 Wintun。',
+        'On Windows, run Gullix as administrator and use the bundled Wintun driver.',
+      );
+    }
+    return c.tr(
+      '核心需要虚拟网卡和路由配置权限。',
+      'The core needs permission to create virtual adapters and configure routes.',
+    );
+  }
+
   Future<void> lighthouseSettings() async {
     var useCustom = c.gateway.usesCustomLighthouse;
     var name = c.gateway.customLighthouse?.name ?? '';
@@ -703,14 +722,12 @@ extension _Dialogs on _GullixShellState {
               ),
               const SizedBox(height: 9),
               Text(
-                c.tr(
-                  mobile
-                      ? '授权 Android VPN 后，可在其他应用中用对端虚拟 IP 访问服务。'
-                      : '虚拟网卡可用于需要 IP 直连的应用。Windows 需要管理员权限和 Wintun；开启后可能修改路由与 hosts。',
-                  mobile
-                      ? 'Allow the Android VPN connection, then use the peer’s virtual IP in other apps.'
-                      : 'The virtual adapter supports applications that connect by IP. Windows requires administrator access and Wintun. Enabling it may update routes and hosts.',
-                ),
+                mobile
+                    ? c.tr(
+                        '授权 Android VPN 后，可在其他应用中用对端虚拟 IP 访问服务。',
+                        'Allow the Android VPN connection, then use the peer’s virtual IP in other apps.',
+                      )
+                    : tunPlatformRequirement,
                 style: const TextStyle(fontSize: 11, height: 1.8),
               ),
               const SizedBox(height: 15),
@@ -723,10 +740,10 @@ extension _Dialogs on _GullixShellState {
                           c.tr(
                             mobile
                                 ? 'Gullix 将与对端协商虚拟地址，并通过 Android VPN 转发两台设备之间的流量。'
-                                : '此操作将请求创建虚拟网卡并修改本机网络配置。请先确认当前核心具有管理员权限，并安装 Wintun。',
+                                : '此操作将请求创建虚拟网卡并修改本机网络配置。请先在两端设置中开启 TUN。',
                             mobile
                                 ? 'Gullix will negotiate virtual addresses and carry traffic between the devices over Android VPN.'
-                                : 'This creates a virtual adapter and updates local networking. Run the core as administrator and install Wintun first.',
+                                : 'This creates a virtual adapter and updates local networking. Enable TUN on both devices first.',
                           ),
                           () => c.gateway.deviceAction(
                             d.key.isEmpty ? d.name : d.key,
@@ -1302,10 +1319,7 @@ extension _Dialogs on _GullixShellState {
     } else if (enabled) {
       await confirmAction(
         c.tr('开启 TUN 模式组网？', 'Enable TUN networking?'),
-        c.tr(
-          '双方建立设备连接后，在各自设置中开启 TUN。Windows 核心需要管理员权限和 Wintun。开启后系统自动协商虚拟网卡、路由及本地解析，虚拟地址可在设备详情中查看。',
-          'Connect the devices and enable TUN on both. Windows requires administrator privileges and Wintun. Check the virtual address in device details once negotiation completes.',
-        ),
+        '${c.tr('连接设备后，请在双方设置中开启 TUN。虚拟地址可在设备详情中查看。', 'Connect the devices and enable TUN on both. The virtual address appears in device details.')}\n\n$tunPlatformRequirement',
         () => c.gateway.setTunEnabled(true),
         enabledMessage,
       );

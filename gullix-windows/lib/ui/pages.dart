@@ -1633,10 +1633,10 @@ extension _Pages on _GullixShellState {
                   ? c.tr(
                       mobile
                           ? '启动核心后可开启，Android 会请求 VPN 授权。'
-                          : '启动核心后可设置；双方都需开启，并以管理员身份运行',
+                          : '启动核心后可设置，双方都需开启 TUN。',
                       mobile
                           ? 'Start the core, then allow the Android VPN connection.'
-                          : 'Start the core first. Both devices need TUN enabled and administrator privileges.',
+                          : 'Start the core first, then enable TUN on both devices.',
                     )
                   : c.snapshot.tunEnabled
                   ? c.tr(
@@ -1647,6 +1647,11 @@ extension _Pages on _GullixShellState {
                   ? c.tr(
                       '开启时会请求 Android VPN 授权。双方都需开启 TUN。',
                       'Android requests VPN permission when you enable TUN. Enable it on both devices.',
+                    )
+                  : macOS
+                  ? c.tr(
+                      '开启时请确认 macOS 的管理员授权弹窗。双方都需开启 TUN。',
+                      'Approve the macOS authorization prompt when enabling TUN. Enable TUN on both devices.',
                     )
                   : c.tr(
                       '未开启。建立连接后，在双方设备上开启 TUN。',

@@ -64,6 +64,11 @@ jobs:
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/flutter/bin/flutter" --version
       - run: bash gullix-windows/scripts/build-desktop.sh
+      - name: Verify macOS TUN helper with a real utun
+        run: |
+          binary="$PWD/gullix-windows/build/macos/Build/Products/Release/Gullix.app/Contents/Resources/runtime/gullix-core"
+          cd gullix-source/Gullix-core-main
+          GULLIX_MAC_TUN_TEST_BINARY="$binary" go test ./tun -run '^TestMacHelper' -count=1 -timeout=45s -v
       - name: Verify universal app and deployment target
         run: |
           app=gullix-windows/build/macos/Build/Products/Release/Gullix.app
