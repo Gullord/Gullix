@@ -104,7 +104,7 @@ timedatectl status
 curl -fsS 'https://2t2t.top/api/lighthouses?paged=1' | python3 -m json.tool
 ```
 
-查看 `lighthouses` 中的 `publicKey` 和 `community`。客户端使用 `address` 中通过探测的公网地址。管理员可在「流量与灯塔 → 灯塔集群 → 自建灯塔 → 编辑」中填写展示域名，公开列表会显示 `displayAddress` 中的域名和当前 UDP 端口。展示域名留空时，公开列表显示 `address`。手动配置时可使用自己的域名。如果响应含有非空的 `nextCursor`，将它附加到同一 URL 的 `&after=` 参数，再检查下一页。登记会持续刷新，连续约两分钟没有有效登记时，节点会从公共目录移出，恢复可达后自动重试。
+查看 `lighthouses` 中的 `publicKey` 和 `community`。客户端使用 `address` 中通过探测的公网 IP。若安装时把 `--address` 配置为自己的域名和 UDP 端口，且该域名解析到正在运行的灯塔，官网会在验证 DNS 解析结果和该端口上的灯塔公钥后，自动在公开列表显示 `displayAddress`（域名和端口）。无需管理员手动填写展示域名；仅填写域名但 DNS 未指向该灯塔，或公钥探测失败时，不会以该域名展示。客户端仍使用 `address` 连接。后续签名登记会刷新验证结果；改用 IP 登记后则恢复显示探测到的 IP。若响应含有非空的 `nextCursor`，将它附加到同一 URL 的 `&after=` 参数，再检查下一页。登记会持续刷新，连续约两分钟没有有效登记时，节点会从公共目录移出，恢复可达后自动重试。
 
 ## 6. 在客户端连接并测试
 
