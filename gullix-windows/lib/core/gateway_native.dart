@@ -42,6 +42,8 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   String _directory = '';
   bool _initialized = false, _subscribed = false, _disposed = false;
   Process? _process;
+  Process? _stoppingProcess;
+  bool _stoppedIntentionally = false;
   ClientChannel? _channel;
   rpc.CoreEngineClient? _client;
   final _events = StreamController<CoreEvent>.broadcast();
@@ -215,12 +217,11 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     );
     void failed(Object e) {
       _subscribed = false;
-      if (Platform.isAndroid && e is GrpcError) {
-        developer.log('Core event stream ended', name: 'gullix.core', error: e);
-        if (e.code == StatusCode.cancelled ||
-            e.code == StatusCode.unavailable) {
-          return;
-        }
+      if (e is GrpcError &&
+          (e.code == StatusCode.cancelled ||
+              e.code == StatusCode.unavailable ||
+              e.code == StatusCode.deadlineExceeded)) {
+        return;
       }
       if (!_disposed) _events.add(CoreEvent(AppError.describe(e), error: true));
     }
@@ -334,6 +335,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     if (Platform.isAndroid && _process == null) throw const CoreIdle();
     try {
       if (_client == null || !_subscribed) await _attach();
+      _stoppedIntentionally = false;
       _subscribeApprovals();
       final config = await api.getCoreConfig(rpc.GetCoreConfigRequest());
       if (!config.success) throw StateError('无法读取核心配置');
@@ -404,10 +406,10 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       );
     } catch (e) {
       await _closeChannel();
+      if (_stoppedIntentionally) throw const CoreIdle();
       if (Platform.isAndroid) {
         if (_process == null) throw const CoreIdle();
         if (e is GrpcError) {
-          developer.log('Core refresh failed', name: 'gullix.core', error: e);
           if (e.code == StatusCode.deadlineExceeded ||
               e.code == StatusCode.unavailable) {
             throw const CoreCommunicationError();
@@ -479,6 +481,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
 
   @override
   Future<void> start() async {
+    _stoppedIntentionally = false;
     if (!_initialized) throw StateError('请先创建或选择本机身份');
     if (requireActivation) await _accountAction('check');
     if (!Platform.isAndroid) {
@@ -503,6 +506,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
         if (Platform.isAndroid || Platform.isMacOS) '--managed',
       ],
       workingDirectory: _directory,
+      environment: const {'GULLIX_DIAGNOSTIC_EVENTS': '1'},
       runInShell: false,
       mode: ProcessStartMode.normal,
     );
@@ -521,15 +525,35 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     } else {
       process.stdout.drain<void>();
     }
-    process.stderr.drain<void>();
+    const marker = 'GULLIX_DIAGNOSTIC ';
+    process.stderr
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .transform(const LineSplitter())
+        .listen((line) {
+          if (!_disposed &&
+              line.length <= marker.length + 120 &&
+              line.startsWith(marker)) {
+            _events.add(
+              CoreEvent('', diagnosticSource: line.substring(marker.length)),
+            );
+          }
+        });
     process.exitCode.then((code) {
       if (!ready.isCompleted) ready.complete(false);
       if (identical(_process, process)) {
         _process = null;
         if (!_disposed) {
-          _events.add(CoreEvent('本地核心已退出，代码 $code', error: code != 0));
+          final unexpected = code != 0 && !identical(_stoppingProcess, process);
+          _events.add(
+            CoreEvent(
+              '本地核心已退出，代码 $code',
+              error: unexpected,
+              unexpectedExit: unexpected,
+            ),
+          );
         }
       }
+      if (identical(_stoppingProcess, process)) _stoppingProcess = null;
     });
     if (Platform.isAndroid) {
       try {
@@ -581,10 +605,16 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
         last = e;
       }
     }
-    throw StateError('核心未在预期时间内就绪：${AppError.describe(last ?? '未知错误')}');
+    developer.log(
+      'Core IPC did not become ready',
+      name: 'gullix.core',
+      error: last,
+    );
+    throw const CoreStartTimeout();
   }
 
   Future<void> _stopFailedStart(Process process) async {
+    _stoppingProcess = process;
     await process.stdin.close();
     await process.exitCode.timeout(
       const Duration(seconds: 2),
@@ -599,6 +629,8 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   Future<void> stop() async {
     final process = _process;
     if (process == null) throw StateError('此核心由其他程序启动，请在启动它的程序中关闭');
+    _stoppedIntentionally = true;
+    _stoppingProcess = process;
     try {
       await _cancelSubscriptions();
       await api.closeCore(

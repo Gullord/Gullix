@@ -53,20 +53,16 @@ func AuthInterceptor(ctx context.Context, req any, info *grpc.UnaryServerInfo, h
 // StartGRPCServer 启动核心引擎的常驻 gRPC 监听循环
 func StartGRPCServer(ctx context.Context, wg *sync.WaitGroup, core *JettyNat.NatInfoManager, addr string, certificatePath ...string) error {
 	if CorePassKey == "" {
-		err := errors.New("核心通信密钥为空，拒绝启动 gRPC 服务（请在 config/core.ini 配置 PassKey）")
-		logger.Sugar.Error(err)
-		return err
+		return errors.New("核心通信密钥为空，拒绝启动 gRPC 服务（请在 config/core.ini 配置 PassKey）")
 	}
 
 	cert, err := generateMemoryTLSCert()
 	if err != nil {
-		logger.Sugar.Errorf("生成本地安全证书失败: %v", err)
-		return err
+		return fmt.Errorf("生成本地安全证书失败: %w", err)
 	}
 
 	lis, err := net.Listen("tcp", addr)
 	if err != nil {
-		logger.Sugar.Errorf("监听地址失败 %s: %v", addr, err)
 		return fmt.Errorf("gRPC 监听 %s 失败: %w", addr, err)
 	}
 	// A duplicate launch must not replace the running core's certificate.

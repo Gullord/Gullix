@@ -57,7 +57,6 @@ func HandleQuicListener(ctx context.Context, ls *quic.Listener) {
 		go func(c *quic.Conn) {
 			_, err := NatInfoMgr.Register(c, 0, nil)
 			if err != nil {
-				logger.Sugar.Errorf("节点接入失败: %v", err)
 				err := c.CloseWithError(500, "Registration Failed")
 				if err != nil {
 					logger.Sugar.Warnf("CloseErr: %s", err)

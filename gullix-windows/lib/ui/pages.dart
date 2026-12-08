@@ -741,6 +741,8 @@ extension _Pages on _GullixShellState {
         ),
         const SizedBox(width: 15),
         Text(
+          '${a.error ? c.tr('错误', 'ERROR') : c.tr('信息', 'INFO')}  '
+          '${MaterialLocalizations.of(context).formatShortDate(a.time)} '
           '${a.time.hour.toString().padLeft(2, '0')}:${a.time.minute.toString().padLeft(2, '0')}:${a.time.second.toString().padLeft(2, '0')}',
           style: const TextStyle(fontSize: 10, color: Color(0xFF9AA5B7)),
         ),
@@ -1535,6 +1537,21 @@ extension _Pages on _GullixShellState {
                   onChanged: kIsWeb ? null : c.setCloseToTray,
                 ),
               ),
+              if (!kIsWeb) ...[
+                const Divider(),
+                settingRow(
+                  Icons.bug_report_outlined,
+                  c.tr('自动上报错误', 'Automatically report errors'),
+                  c.tr(
+                    '向 2t2t.top 发送错误类别、版本、平台和可用的代码位置。',
+                    'Send the error category, version, platform and available source location to 2t2t.top.',
+                  ),
+                  Switch(
+                    value: c.errorReporting,
+                    onChanged: c.setErrorReporting,
+                  ),
+                ),
+              ],
             ],
           ],
         ),

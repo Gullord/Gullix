@@ -321,7 +321,11 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 			if conn != nil && peerDenied(context.Cause(conn.Context())) && !errors.Is(err, ErrPeerDenied) {
 				err = fmt.Errorf("%w: 对方拒绝了接入请求", ErrPeerDenied)
 			}
-			logger.Sugar.Error("已拒绝连接: ", err)
+			if peerDenied(err) {
+				logger.Sugar.Infow("接入未获批准", "reason", err)
+			} else {
+				logger.Sugar.Errorw("节点接入失败", "error", err)
+			}
 
 			if info != nil {
 				info.mu.Lock()

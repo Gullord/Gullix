@@ -1,22 +1,50 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/controller.dart';
+import 'core/diagnostics.dart';
 import 'core/gateway.dart';
 import 'ui/app.dart';
 import 'ui/desktop.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final diagnostics = ErrorDiagnostics();
+  final presentFlutterError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    diagnostics.record(DiagnosticCode.flutterException, stack: details.stack);
+    presentFlutterError?.call(details);
+  };
+  final platformError = PlatformDispatcher.instance.onError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    diagnostics.record(
+      DiagnosticCode.unhandledException,
+      error: error,
+      stack: stack,
+    );
+    return platformError?.call(error, stack) ?? true;
+  };
+  try {
+    diagnostics.initialize(await SharedPreferences.getInstance());
+  } on Exception catch (error, stack) {
+    diagnostics.record(DiagnosticCode.appStart, error: error, stack: stack);
+  }
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'Gullix',
     ], await rootBundle.loadString('LICENSE'));
   });
-  final controller = AppController(createGateway());
-  await initializeDesktop(controller);
+  final controller = AppController(createGateway(), diagnostics: diagnostics);
+  try {
+    await initializeDesktop(controller);
+  } catch (error, stack) {
+    diagnostics.record(DiagnosticCode.appStart, error: error, stack: stack);
+  }
   runApp(GullixApp(controller: controller));
   await controller.initialize();
 }

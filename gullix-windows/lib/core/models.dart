@@ -198,6 +198,8 @@ class CoreEvent {
   const CoreEvent(
     this.message, {
     this.error = false,
+    this.diagnosticSource,
+    this.unexpectedExit = false,
     this.up,
     this.down,
     this.request,
@@ -209,6 +211,8 @@ class CoreEvent {
   final bool approvalsReset;
   final String message;
   final bool error;
+  final String? diagnosticSource;
+  final bool unexpectedExit;
   final double? up, down;
 }
 

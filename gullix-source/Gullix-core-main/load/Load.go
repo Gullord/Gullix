@@ -5,7 +5,6 @@ import (
 	"core/account"
 	"core/engine"
 	JettyNat "core/jetty_nat"
-	"core/logger"
 	"core/telemetry"
 	"core/tun"
 	"fmt"
@@ -16,8 +15,7 @@ import (
 func Load(ctx context.Context, cancel context.CancelFunc) (wge *sync.WaitGroup, err error) {
 	appCfg, err := JettyNat.LoadConfig(JettyNat.ConfigPath)
 	if err != nil {
-		logger.Sugar.Error("加载配置文件失败:", err)
-		return nil, err
+		return nil, fmt.Errorf("加载配置文件失败: %w", err)
 	}
 
 	// A macOS helper is authorized for one running core. Wait for consent

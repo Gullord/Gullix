@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:grpc/grpc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'diagnostics.dart';
 import 'models.dart';
 
 class Activity {
@@ -35,8 +37,17 @@ enum OverviewRatio {
 typedef OverviewSize = ({OverviewWidth width, OverviewRatio ratio});
 
 class AppController extends ChangeNotifier {
-  AppController(this.gateway);
+  AppController(this.gateway, {this.diagnostics});
   final CoreGateway gateway;
+  final ErrorDiagnostics? diagnostics;
+  bool get errorReporting => diagnostics?.enabled ?? false;
+
+  Future<void> setErrorReporting(bool value) async {
+    final saved = diagnostics?.setEnabled(value);
+    notifyListeners();
+    await saved;
+  }
+
   CoreSnapshot snapshot = const CoreSnapshot();
   bool loading = true, connected = false, busy = false;
   String get lighthouseLabel => !connected
@@ -230,13 +241,20 @@ class AppController extends ChangeNotifier {
           history.removeAt(0);
           history.add(down);
         }
+        if (e.diagnosticSource case final source?) {
+          diagnostics?.record(DiagnosticCode.coreError, source: source);
+          return;
+        }
+        if (e.unexpectedExit) diagnostics?.record(DiagnosticCode.coreExit);
         if (e.message.isNotEmpty) addActivity(e.message, error: e.error);
         if (!_disposed) notifyListeners();
       });
       await refresh();
       _poll = Timer.periodic(const Duration(seconds: 4), (_) => refresh());
-    } catch (e) {
+    } catch (e, stack) {
       error = readableError(e);
+      addActivity(error!, error: true);
+      diagnostics?.record(DiagnosticCode.appStart, error: e, stack: stack);
     } finally {
       loading = false;
       notifyListeners();
@@ -264,8 +282,18 @@ class AppController extends ChangeNotifier {
       up = 0;
       down = 0;
       error = null;
-    } catch (e) {
-      if (connected) addActivity('与本地核心的连接已断开', error: true);
+    } catch (e, stack) {
+      if (connected) {
+        addActivity(
+          tr('与本地核心的连接已断开', 'Lost connection to the local core'),
+          error: true,
+        );
+        diagnostics?.record(
+          DiagnosticCode.coreDisconnect,
+          error: e,
+          stack: stack,
+        );
+      }
       connected = false;
       up = 0;
       down = 0;
@@ -284,9 +312,23 @@ class AppController extends ChangeNotifier {
     try {
       await task();
       if (success != null) addActivity(success);
-    } catch (e) {
+    } catch (e, stack) {
       failure = localizedError(e);
       addActivity(failure, error: true);
+      if (!_disposed) notifyListeners();
+      if (e is Error && e is! StateError ||
+          e is CoreStartTimeout ||
+          e is CoreCommunicationError ||
+          e is TimeoutException ||
+          e is GrpcError && e.code == StatusCode.internal ||
+          e is AndroidVpnError &&
+              e.failure == AndroidVpnFailure.serviceUnavailable) {
+        diagnostics?.record(
+          DiagnosticCode.operationFailure,
+          error: e,
+          stack: stack,
+        );
+      }
     } finally {
       busy = false;
       await refresh();

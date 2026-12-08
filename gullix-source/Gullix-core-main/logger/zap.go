@@ -1,6 +1,7 @@
 package logger
 
 import (
+	"fmt"
 	"os"
 	"time"
 
@@ -33,7 +34,7 @@ func init() {
 }
 
 // InitLogger 初始化全局日志器，支持双端输出 (文件 + 控制台)
-func InitLogger(logFilePath string, isDebug bool) {
+func InitLogger(logFilePath string, isDebug, diagnosticEvents bool) {
 	hook := &lumberjack.Logger{
 		Filename:   logFilePath, // 日志文件路径，如 "./logs/gullix.log"
 		MaxSize:    10,          // 每个日志文件最大尺寸 (MB)
@@ -69,19 +70,28 @@ func InitLogger(logFilePath string, isDebug bool) {
 		)
 	}
 
-	Log = zap.New(core, zap.AddCaller())
+	options := []zap.Option{zap.AddCaller(), zap.AddStacktrace(zap.ErrorLevel)}
+	if diagnosticEvents {
+		options = append(options, zap.Hooks(func(entry zapcore.Entry) error {
+			if entry.Level >= zap.ErrorLevel && entry.Caller.Defined {
+				// The client receives a code location only. Messages and fields stay in core.log.
+				_, _ = fmt.Fprintln(os.Stderr, "GULLIX_DIAGNOSTIC", entry.Caller.TrimmedPath())
+			}
+			return nil
+		}))
+	}
+	Log = zap.New(core, options...)
 	Sugar = Log.Sugar()
 
 	Sugar.Infof("系统日志模块初始化成功，输出路径: %s", logFilePath)
 }
 
-// customTimeEncoder 自定义时间格式 (比如 2026-04-17 15:04:05)
+// Include the timezone so logs from different hosts can be correlated.
 func customTimeEncoder(t time.Time, enc zapcore.PrimitiveArrayEncoder) {
-	enc.AppendString(t.Format("2006-01-02 15:04:05.000"))
+	enc.AppendString(t.Format("2006-01-02T15:04:05.000Z07:00"))
 }
 
 // Sync 释放缓冲，通常在程序退出 (defer) 时调用
 func Sync() {
 	_ = Log.Sync()
-	_ = Sugar.Sync()
 }

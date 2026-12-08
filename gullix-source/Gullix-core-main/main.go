@@ -28,6 +28,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 	"time"
 )
@@ -51,11 +52,13 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	logger.InitLogger("logs/core.log", !*managed)
+	diagnosticEvents := os.Getenv("GULLIX_DIAGNOSTIC_EVENTS") == "1"
+	logger.InitLogger("logs/core.log", !*managed && !diagnosticEvents, diagnosticEvents)
 	err := run(*managed, *clockNotBefore)
 	if err != nil {
-		logger.Sugar.Errorf("核心启动或运行失败: %v", err)
-		_, _ = fmt.Fprintf(os.Stderr, "Gullix 核心启动或运行失败：%v\n", err)
+		if !diagnosticEvents {
+			_, _ = fmt.Fprintf(os.Stderr, "Gullix 核心启动或运行失败：%v\n", err)
+		}
 		logger.Sync()
 		if !*noPause {
 			pauseOnFailure()
@@ -69,6 +72,9 @@ func run(managed bool, clockNotBefore int64) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("核心引擎发生致命崩溃 (Panic): %v", r)
+			logger.Sugar.Errorw("核心引擎发生致命崩溃", "error", err, "panic_stack", string(debug.Stack()))
+		} else if err != nil {
+			logger.Sugar.Errorw("核心启动或运行失败", "error", err)
 		}
 		if m := JettyNat.GetManager(); m != nil {
 			m.Cancel()
