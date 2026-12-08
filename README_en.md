@@ -8,13 +8,14 @@
 
 [简体中文](README.md) · **English**
 
+[![Website](https://img.shields.io/badge/website-2t2t.top-1F6FEB?style=flat-square&logo=googlechrome&logoColor=white)](https://2t2t.top)
 ![Version](https://img.shields.io/badge/version-0.7.5-2563EB?style=flat-square)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-3DA639?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-4B5563?style=flat-square)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-3.47.6-02569B?style=flat-square&logo=flutter&logoColor=white)
 
-[Features](#features) · [Screenshots](#screenshots) · [Download](#download) · [Quick start](#quick-start) · [Architecture](#architecture) · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md)
+[Website](https://2t2t.top) · [Features](#features) · [Screenshots](#screenshots) · [Download](#download) · [Quick start](#quick-start) · [Architecture](#architecture) · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -29,7 +30,7 @@ Gullix gives every device its own identity, connects nodes once both sides appro
 
 The network core originates from **[X140J/Gullix-core](https://github.com/X140J/Gullix-core)** and keeps evolving here. The desktop client is built with Flutter, with sidebar and card interactions inspired by FlClash.
 
-This repository holds the sources, protocols, tests and build tooling for the client and the network core. Account activation and the web portal are provided by a separately deployed service whose source is not part of this repository.
+This repository holds the sources, protocols, tests and build tooling for the client and the network core. Account activation and the web portal ([2t2t.top](https://2t2t.top)) are provided by a separately deployed service whose source is not part of this repository.
 
 ## Features
 
@@ -52,7 +53,9 @@ The interface supports light, dark and system themes, adapts from a full sidebar
 
 ## Download
 
-Release packages are produced by the **Build release packages** and **Build and verify Gullix TUI** GitHub Actions workflows. Workflow artifacts are private build outputs; verified packages are staged on the download server.
+Get the installers from the official download page: **[2t2t.top/download](https://2t2t.top/download.html)** (or the [English site](https://2t2t.top/en/index_en.html)).
+
+Release packages are produced by the **Build release packages** and **Build and verify Gullix TUI** GitHub Actions workflows. Workflow artifacts are private build outputs; verified packages are staged on the official download directory. The tables below list each file name so checksums can be matched.
 
 **Graphical client**
 
@@ -88,7 +91,7 @@ flutter run -d windows
 
 On first launch, create an identity or pick an existing data directory, then import the activation key issued by the account service. The device private key, activation key, local IPC passkey and device token serve different purposes and are not interchangeable.
 
-The client connects to the project's account service by default. To use your own deployment, set the environment variable before starting the client:
+The client connects to the official account service at `https://2t2t.top` by default (defined in `account/client.go`). Register at the [website](https://2t2t.top), verify your email and import the activation key it issues. To use your own deployment, set the environment variable before starting the client:
 
 ~~~powershell
 $env:GULLIX_PORTAL_URL = 'https://portal.example.com'
@@ -110,7 +113,7 @@ Keys `1`–`7` switch between overview, devices, services, topology, approvals, 
 
 ### Lighthouses
 
-Running a lighthouse needs a Linux host with a public UDP entry point: the install script writes the service configuration, starts the service and prints its public key, after which the address and key are registered with the account service candidate pool. Clients pin the public key and pick a discovery service from their probe results. Deployment steps, rate limits and troubleshooting are in the [lighthouse guide](gullix-source/Gullix-core-main/deploy/lighthouse/README.md).
+Running a lighthouse needs a Linux host with a public UDP entry point: the install script writes the service configuration, starts the service and prints its public key, after which the address and key are registered with the [public lighthouse pool](https://2t2t.top/lighthouse-pool.html). Clients pin the public key and pick a discovery service from their probe results. Deployment steps, rate limits and troubleshooting are in the [lighthouse guide](gullix-source/Gullix-core-main/deploy/lighthouse/README.md).
 
 ## Architecture
 

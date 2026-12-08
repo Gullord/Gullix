@@ -2,7 +2,7 @@
 
 ## 仓库整理
 
-- 重写 README：改为以截图、平台矩阵与来源说明组织的总览页，新增 `README_en.md` 英文版本与 `docs/images/` 截图资源；网络核心的起源项目 [X140J/Gullix-core](https://github.com/X140J/Gullix-core) 在 README 与 `THIRD_PARTY_NOTICES.md` 中提名致谢。
+- 重写 README：改为以截图、平台矩阵与来源说明组织的总览页，页首与下载、账号、灯塔段落加入官网 [2t2t.top](https://2t2t.top) 入口；新增 `README_en.md` 英文版本与 `docs/images/` 截图资源；网络核心的起源项目 [X140J/Gullix-core](https://github.com/X140J/Gullix-core) 在 README 与 `THIRD_PARTY_NOTICES.md` 中提名致谢。
 - 公开仓库只保留 Go 网络核心、桌面客户端与终端工作台；账号与官网门户源码移出本仓库，客户端仍通过 HTTPS 账号接口工作。
 - 移除内部开发流程文档与提交钩子，文档中的模块与测试说明同步更新。
 

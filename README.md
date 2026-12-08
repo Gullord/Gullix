@@ -8,13 +8,14 @@
 
 **简体中文** · [English](README_en.md)
 
+[![官网](https://img.shields.io/badge/website-2t2t.top-1F6FEB?style=flat-square&logo=googlechrome&logoColor=white)](https://2t2t.top)
 ![Version](https://img.shields.io/badge/version-0.7.5-2563EB?style=flat-square)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-3DA639?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-4B5563?style=flat-square)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-3.47.6-02569B?style=flat-square&logo=flutter&logoColor=white)
 
-[主要功能](#主要功能) · [界面一览](#界面一览) · [下载](#下载) · [快速开始](#快速开始) · [系统架构](#系统架构) · [从源码构建](#从源码构建) · [更新日志](CHANGELOG.md)
+[官网](https://2t2t.top) · [主要功能](#主要功能) · [界面一览](#界面一览) · [下载](#下载) · [快速开始](#快速开始) · [系统架构](#系统架构) · [从源码构建](#从源码构建) · [更新日志](CHANGELOG.md)
 
 </div>
 
@@ -29,7 +30,7 @@ Gullix 为每台设备生成独立身份，在双方授权后建立节点连接�
 
 网络核心源自 **[X140J/Gullix-core](https://github.com/X140J/Gullix-core)**，本仓库在其基础上继续演进；桌面客户端以 Flutter 实现，界面交互参考 FlClash。
 
-本仓库包含客户端与网络核心的源码、协议、测试与构建工具。账号激活与官网门户属于独立部署的服务，源码不在本仓库内。
+本仓库包含客户端与网络核心的源码、协议、测试与构建工具。账号激活与官网门户（[2t2t.top](https://2t2t.top)）属于独立部署的服务，源码不在本仓库内。
 
 ## 主要功能
 
@@ -52,7 +53,9 @@ Gullix 为每台设备生成独立身份，在双方授权后建立节点连接�
 
 ## 下载
 
-发布包由 GitHub Actions 的 **Build release packages** 与 **Build and verify Gullix TUI** 工作流构建；流水线产物为私有构建输出，验证后统一投放到下载服务器。
+安装包从官网下载页获取：**[2t2t.top/download](https://2t2t.top/download.html)**。
+
+发布包由 GitHub Actions 的 **Build release packages** 与 **Build and verify Gullix TUI** 工作流构建；流水线产物为私有构建输出，验证后统一投放到官网下载目录。下表列出各平台的文件名，便于核对校验记录。
 
 **图形客户端**
 
@@ -88,7 +91,7 @@ flutter run -d windows
 
 首次启动时创建身份或选择已有数据目录，随后按提示导入账号服务分配的激活 Key。设备私钥、激活 Key、本机 IPC PassKey 与设备 token 各自承担不同职责，不能互相替代。
 
-客户端默认连接项目运营的账号服务。需要使用自建服务时，在启动客户端前设置环境变量：
+客户端默认连接官网账号服务 `https://2t2t.top`（定义在 `account/client.go`）。可在 [官网](https://2t2t.top) 注册账号、完成邮箱验证并获取激活 Key。需要使用自建服务时，在启动客户端前设置环境变量：
 
 ~~~powershell
 $env:GULLIX_PORTAL_URL = 'https://portal.example.com'
@@ -110,7 +113,7 @@ systemctl --user status gullix-core.service
 
 ### 灯塔
 
-自建灯塔需要一台有公网 UDP 入口的 Linux 主机：安装脚本会写入服务配置、启动服务并打印本机公钥，随后把「地址 + 公钥」登记到账号服务的候选池。客户端会校验固定公钥，并按探测结果选择发现服务。部署步骤、限速与故障排查见 [灯塔部署手册](gullix-source/Gullix-core-main/deploy/lighthouse/README.md)。
+自建灯塔需要一台有公网 UDP 入口的 Linux 主机：安装脚本会写入服务配置、启动服务并打印本机公钥，随后把「地址 + 公钥」登记到官网的[公共灯塔池](https://2t2t.top/lighthouse-pool.html)。客户端会校验固定公钥，并按探测结果选择发现服务。部署步骤、限速与故障排查见 [灯塔部署手册](gullix-source/Gullix-core-main/deploy/lighthouse/README.md)。
 
 ## 系统架构
 
