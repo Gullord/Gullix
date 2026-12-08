@@ -1,237 +1,197 @@
+<div align="center">
+
+<img src="icon.png" alt="Gullix" width="96">
+
+# Gullix
+
+**面向个人设备互联、服务共享与私有网络探索的 P2P 网络系统。**
+
+**简体中文** · [English](README_en.md)
+
+![Version](https://img.shields.io/badge/version-0.7.5-2563EB?style=flat-square)
+![License](https://img.shields.io/badge/license-AGPL--3.0-3DA639?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-4B5563?style=flat-square)
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-3.47.6-02569B?style=flat-square&logo=flutter&logoColor=white)
+
+[主要功能](#主要功能) · [界面一览](#界面一览) · [下载](#下载) · [快速开始](#快速开始) · [系统架构](#系统架构) · [从源码构建](#从源码构建) · [更新日志](CHANGELOG.md)
+
+</div>
+
 <p align="center">
-  <img src="icon.png" alt="Gullix 海鸥 Logo" width="160">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+    <img alt="Gullix 桌面客户端总览" src="docs/images/hero-light.png" width="92%">
+  </picture>
 </p>
 
-<h1 align="center">Gullix</h1>
+Gullix 为每台设备生成独立身份，在双方授权后建立节点连接，并把本机 TCP/UDP 服务开放给可信设备。灯塔只负责节点发现与连接引导，业务数据始终经由设备之间的 QUIC 链路传输。
+
+网络核心源自 **[X140J/Gullix-core](https://github.com/X140J/Gullix-core)**，本仓库在其基础上继续演进；桌面客户端以 Flutter 实现，界面交互参考 FlClash。
+
+本仓库包含客户端与网络核心的源码、协议、测试与构建工具。账号激活与官网门户属于独立部署的服务，源码不在本仓库内。
+
+## 主要功能
+
+- **一套客户端，四个平台**：Windows amd64/arm64、Linux amd64/arm64、macOS 13+ Universal，以及 Android arm64-v8a/x86_64。
+- **设备身份自持**：Ed25519 密钥在本机生成，节点以设备公钥识别，私钥不出本机。
+- **双方授权的直连**：可达地址直连或经灯塔按公钥发现，双方白名单互信后才建立 QUIC 链路。
+- **服务共享**：把本机 TCP/UDP 服务发布给可信设备，远端服务映射到本机回环端口访问。
+- **灯塔发现**：固定公钥校验、候选池探测，按成功率与延迟波动评分并自动切换发现服务。
+- **虚拟组网**：双方启用 TUN 后协商虚拟 IPv4，跨网络访问对端设备。
+- **终端工作台**：单二进制 TUI 覆盖 Windows、Linux amd64/arm64/armv7、全志 V3s 与 Docker，可作为 systemd 用户服务常驻。
+- **开源**：AGPL-3.0，附带架构文档、测试与多平台发布流程。
+
+## 界面一览
 
 <p align="center">
-  <strong>面向个人设备互联、服务共享与私有网络探索的 P2P 网络系统。</strong>
+  <img src="docs/images/tour-zh.png" alt="Gullix 的设备、服务与设置页面" width="92%">
 </p>
 
-Gullix 将 Go 网络核心与 Flutter 桌面客户端组织在同一仓库。用户可以为设备创建独立身份，在双方授权后建立节点连接，并将本机 TCP/UDP 服务提供给可信设备。灯塔负责节点发现与连接引导，设备业务数据通过建立的节点链路传输。
+界面支持浅色、深色与跟随系统主题，并随窗口宽度在桌面侧栏与窄屏图标栏之间自适应，界面语言可切换简体中文与 English。以上截图取自客户端的浏览器演示模式，使用内存示例数据。
 
-Gullix **0.7.5** 提供 Windows amd64/arm64、Linux amd64/arm64、macOS 13+ Universal 客户端和 Android arm64-v8a/x86_64 APK。终端工作台支持 Windows amd64/arm64、Linux amd64/arm64/armv7 和 Docker amd64/arm64，另有 V3s 专用软件包。构建和安装见[多平台发布说明](docs/MULTIPLATFORM_RELEASES.md)。
+## 下载
 
-本仓库只包含客户端与网络核心的技术源码、协议、测试和通用构建工具。账号激活与官网门户由独立服务提供，其源码不在本仓库；客户端通过 HTTPS 账号接口完成设备绑定与启动前状态校验。
+发布包由 GitHub Actions 的 **Build release packages** 与 **Build and verify Gullix TUI** 工作流构建；流水线产物为私有构建输出，验证后统一投放到下载服务器。
 
-## 目录导航
+**图形客户端**
 
-- [项目定位与实现范围](#项目定位与实现范围)
-- [系统架构](#系统架构)
-- [主要功能](#主要功能)
-- [技术栈与目录结构](#技术栈与目录结构)
-- [快速开始](#快速开始)
-- [构建与部署](#构建与部署)
-- [测试与验证](#测试与验证)
-- [安全与数据管理](#安全与数据管理)
-- [当前限制与后续方向](#当前限制与后续方向)
+| 平台 | 安装包 | 说明 |
+| --- | --- | --- |
+| Windows 10 及以上 | `Gullix-Windows-Setup.exe`（安装向导）<br>`Gullix-0.7.5-windows-{amd64,arm64}.zip`（便携） | amd64 与 arm64 分别构建，包内含 Go 核心与匹配架构的 Wintun 驱动 |
+| macOS 13 及以上 | `Gullix-0.7.5-macos-universal.dmg` | Universal（Apple Silicon / Intel），ad hoc 签名；首次启动需在「隐私与安全性」中选择「仍要打开」 |
+| Linux | `Gullix-0.7.5-linux-{amd64,arm64}.tar.gz` | 含 GTK 桌面客户端与核心；托盘图标依赖 AppIndicator |
+| Android 7.0 及以上 | `Gullix-0.7.5-android-unsigned.apk` | arm64-v8a 与 x86_64，未签名，安装前需自行签名 |
 
-开发环境约定见 [开发指南](CONTRIBUTING.md)，版本变化见 [版本记录](CHANGELOG.md)。
+**终端工作台与节点**
 
-## 项目定位与实现范围
+| 平台 | 安装包 | 说明 |
+| --- | --- | --- |
+| Windows 10/11 | `Gullix-TUI-0.7.5-windows-{amd64,arm64}-Setup.exe` | 安装向导支持简体中文 / English，默认按当前用户安装 |
+| Linux | `Gullix-node-0.7.5-linux-{amd64,arm64,armv7}.tar.gz` | 含核心、身份初始化器、TUI 与 `install.sh` |
+| 全志 V3s | `Gullix-V3S-0.7.5-linux-armv7.tar.gz`<br>`gullix-v3s_0.7.5_*.ipk` | Buildroot 使用 opkg 包，随包提供 BusyBox 服务脚本 |
+| Docker | `Gullix-TUI-0.7.5-docker-{amd64,arm64}.tar` | `docker load` 后以容器运行终端工作台 |
 
-项目围绕“让可信设备能够直接连接并共享服务”展开，适合个人电脑互联、远程访问自有设备上的服务、多设备协作，以及 P2P 网络与嵌入式节点的研究。
+各安装包带独立的 SHA-256 校验记录。macOS 首次启动、Linux 托盘依赖等平台细节见 [多平台发布说明](docs/MULTIPLATFORM_RELEASES.md)。
 
-系统采用分层设计：网络核心处理节点身份、QUIC 连接、发现与转发；桌面客户端提供设备和服务管理；账号服务处理账号注册、设备绑定和激活状态，由运营方独立部署。节点间通信采用 P2P 思路，账号校验与灯塔发现仍依赖相应服务。
+## 快速开始
 
-| 能力 | 当前范围 |
-| --- | --- |
-| 节点身份 | 本地生成 Ed25519 密钥，使用设备公钥识别节点 |
-| 设备连接 | 可达 UDP 地址直连、经灯塔按公钥发现、双方白名单授权 |
-| 服务共享 | TCP/UDP 服务发布与远端服务映射 |
-| 桌面端 | 真实核心接入、设备与服务管理、状态、主题、托盘和自启动设置 |
-| 账号激活 | 客户端依赖外部账号服务的激活 Key、设备绑定与启动前状态校验 |
-| 灯塔 | 固定公钥校验、发现服务、候选池探测、稳定性评分与切换策略 |
-| 虚拟组网 | 双方信任并启用 TUN 后协商连接；需要管理员权限、Wintun 和实际网络环境验证 |
-| Linux | 桌面客户端 amd64/arm64；无界面核心与 TUI 支持 amd64/arm64/armv7 |
-| 嵌入式硬件 | 全志 V3s ARMv7 专用软件、opkg 安装包和 BusyBox 服务；完整系统位于 hardware 分支，实机验证待完成 |
+### 桌面客户端
+
+~~~powershell
+git clone https://github.com/Gullord/Gullix.git
+cd Gullix/gullix-windows
+flutter pub get
+./scripts/build-core.ps1
+flutter run -d windows
+~~~
+
+首次启动时创建身份或选择已有数据目录，随后按提示导入账号服务分配的激活 Key。设备私钥、激活 Key、本机 IPC PassKey 与设备 token 各自承担不同职责，不能互相替代。
+
+客户端默认连接项目运营的账号服务。需要使用自建服务时，在启动客户端前设置环境变量：
+
+~~~powershell
+$env:GULLIX_PORTAL_URL = 'https://portal.example.com'
+~~~
+
+开发地址只允许回环 HTTP，其他地址必须使用 HTTPS。
+
+### 终端工作台
+
+Linux 上解压对应架构的 `Gullix-node-0.7.5-linux-*.tar.gz` 后，一条命令完成安装、建档与启动：
+
+~~~sh
+sh install.sh --service --name MyNode
+systemctl --user status gullix-core.service
+"$HOME/.local/bin/gullix-tui"
+~~~
+
+按键 `1`–`7` 依次切换总览、设备、服务、拓扑、审批、活动与设置；`:language zh-CN` 与 `:language en` 切换界面语言。完整按键表、受管集群接入与升级方式见 [终端工作台指南](gullix-source/Gullix-core-main/deploy/node/README.md)。
+
+### 灯塔
+
+自建灯塔需要一台有公网 UDP 入口的 Linux 主机：安装脚本会写入服务配置、启动服务并打印本机公钥，随后把「地址 + 公钥」登记到账号服务的候选池。客户端会校验固定公钥，并按探测结果选择发现服务。部署步骤、限速与故障排查见 [灯塔部署手册](gullix-source/Gullix-core-main/deploy/lighthouse/README.md)。
 
 ## 系统架构
 
-~~~mermaid
+```mermaid
 flowchart TB
     User[用户] --> Desktop[Flutter 桌面客户端]
     Desktop -->|HTTPS 账号激活与灯塔候选池| Portal[账号服务 · 独立部署]
     Desktop -->|TLS gRPC + 本地 PassKey| CoreA[本机 Go 核心]
     CoreA <-->|节点注册与公钥发现| Lighthouse[灯塔节点]
     CoreB[可信设备 Go 核心] <-->|节点注册与公钥发现| Lighthouse
-    CoreA <-->|QUIC 节点链路 / TCP与UDP服务转发| CoreB
+    CoreA <-->|QUIC 节点链路 / TCP 与 UDP 服务转发| CoreB
     CoreB --> Service[远端应用服务]
-~~~
+```
 
-### 1. 网络核心
-
-核心负责节点连接、密钥身份、QUIC 数据链路、白名单、灯塔发现、事件通知、TCP/UDP 转发和虚拟网络接口。核心与本机界面之间使用独立的控制协议；节点间协议与本机 gRPC 控制接口分开定义。
-
-初始化器显式创建数据目录和设备身份，拒绝覆盖已有身份。常驻核心启动时读取已有配置，配置或身份缺失时报告错误。桌面端以用户数据目录作为核心工作目录，控制安装文件与运行数据的存放位置。
-
-### 2. 桌面客户端
-
-客户端通过 TLS gRPC 操作 Go 核心，普通请求和订阅携带本机 PassKey。它提供总览、设备、服务和设置页面，管理自己启动的核心进程，并将底层连接与授权错误转为可操作提示。浏览器预览使用内存演示数据；桌面与移动构建接入真实核心。
-
-### 3. 账号激活
-
-设备在本机生成身份后，使用账号服务签发的激活 Key 与设备签名完成绑定，后续凭设备 token 和签名验证状态。设备私钥留在本机。
-
-账号服务是独立部署的外部依赖，源码不在本仓库。客户端只依赖公开的 HTTPS 接口和 `GULLIX_PORTAL_URL` 环境变量；生产默认地址定义在 `account/client.go`。自建服务需自行提供同协议的注册、验证、激活与查询接口。
-
-### 4. 灯塔发现
-
-灯塔帮助设备查找公钥对应的网络地址，并辅助连接协商。客户端从账号服务获取候选池，校验固定公钥，按成功率、延迟和波动评分选择发现服务。灯塔授权只提供发现能力，业务设备之间仍需单独建立互信。
-
-详见 [架构与工作流程](docs/ARCHITECTURE.md)。
-
-## 主要功能
-
-### 设备管理
-
-- 创建设备身份，选择并接入已有数据目录。
-- 使用设备公钥建立信任，支持“仅授权，等待对方”。
-- 账号服务为设备分配带用户名标签的显示名，设备认证与寻址仍使用公钥。
-- 使用可达地址或灯塔公钥发现发起连接。
-- 查看设备详情、连接状态，执行收藏、重连、断开和移除。
-- 保留双方授权要求；账号激活 Key 与设备公钥承担不同职责。
-
-### 服务共享
-
-- 将本机 TCP/UDP 服务发布到节点网络。
-- 将可信设备发布的服务映射到本机回环端口。
-- 查看与管理服务和转发规则。
-- 对端口占用等失败情况提供反馈。
-
-### 状态与桌面体验
-
-- 总览展示核心状态、在线设备、转发服务、UDP 收发速率与最近活动。
-- 区分本地核心状态与灯塔发现服务状态。
-- 提供浅色、深色和跟随系统主题。
-- 在设置中控制 TUN 组网；设备双方均需启用，灯塔不参与设备虚拟组网。
-- 支持设备名称设置、诊断记录、托盘与 Windows 自启动配置。
-- 关闭窗口默认进入托盘；从托盘退出时停止客户端启动的核心。
-
-### 账号与设备激活
-
-- 客户端完成用户名与邮箱注册、邮箱验证码验证、登录和退出。
-- 账号服务在验证后分配激活 Key，并在账号控制台管理设备。
-- 提供短时设备签名挑战、激活、启动前认证与解绑。
-- 当前账号绑定没有配置设备数量配额或到期时间。
-- 解绑阻止旧凭据后续通过认证；已运行核心没有实时强制下线机制。
-- 客户端界面包含多语言文案，验证码邮件由账号服务发送。
-
-## 技术栈与目录结构
-
-| 层次 | 技术 |
+| 组件 | 职责 |
 | --- | --- |
-| 网络核心 | Go、QUIC / quic-go、Ed25519、gRPC / Protocol Buffers、INI、zap |
-| 桌面客户端 | Flutter、Dart、Material、gRPC、Windows / Linux / macOS 桌面插件 |
-| 灯塔与部署 | UDP 发现、systemd、Docker、主机防火墙 |
-| Windows 分发 | PowerShell、Visual Studio C++ 工具链、Inno Setup |
-| 验证 | Go 测试、Flutter 测试、真实核心进程联调 |
+| 网络核心 | 节点身份、QUIC 链路、白名单信任、灯塔发现、事件通知、TCP/UDP 转发与 TUN 接口 |
+| 桌面客户端 | 通过 TLS gRPC 操作本机核心，管理设备、服务、状态、主题与托盘，并托管核心进程 |
+| 账号服务 | 注册、邮箱验证、激活 Key 签发、设备绑定与启动前状态校验（独立部署） |
+| 灯塔 | 按公钥提供地址发现与连接引导；不接触业务数据，也不替设备授权 |
 
-~~~text
-Gullix/
-├── README.md                          # 项目总览与启动入口
-├── LICENSE                            # AGPL v3 许可文本
-├── THIRD_PARTY_NOTICES.md              # 来源与第三方说明
-├── CONTRIBUTING.md                     # 开发环境与提交约定
-├── CHANGELOG.md                        # 版本记录
-├── docs/
-│   ├── ARCHITECTURE.md                 # 架构、身份与连接流程
-│   ├── MULTIPLATFORM_RELEASES.md       # 多平台构建与发布
-│   └── VERIFICATION.md                 # 测试方法与验证记录
-├── gullix-source/Gullix-core-main/
-│   ├── main.go                        # 常驻核心入口
-│   ├── cmd/main.go                    # 终端界面入口
-│   ├── cmd/init/                      # 身份初始化与账号认证工具
-│   ├── account/                       # 账号激活接口客户端
-│   ├── auth/                          # 密钥、签名与本地认证
-│   ├── desktopinit/                   # 桌面数据目录初始化
-│   ├── engine/                        # 本地控制接口与事件
-│   ├── core_grpc/                     # 本机控制协议
-│   ├── jetty_grpc/                    # 节点间控制协议
-│   ├── jetty_nat/                     # 网络、发现、信任与转发
-│   ├── tun/                           # 虚拟网卡与隧道
-│   ├── integration/                   # 真实核心进程集成测试
-│   └── deploy/                        # 灯塔与节点部署材料
-└── gullix-windows/
-    ├── lib/core/                      # 网关、状态与灯塔调度
-    ├── lib/ui/                        # 桌面界面
-    ├── lib/generated/                 # Dart 控制协议生成代码
-    ├── assets/branding/               # 品牌图片与图标
-    ├── windows/                       # Windows 原生工程
-    ├── linux/ macos/ android/ web/    # 其他平台工程
-    ├── scripts/                       # 核心、GUI、安装包与联调脚本
-    ├── installer/                     # Inno Setup 安装配置
-    └── test/                          # 界面、状态与核心接入测试
-~~~
+核心与本机界面使用独立的控制协议，节点间协议与本地 gRPC 控制接口分开定义；初始化器显式创建数据目录与设备身份，并拒绝覆盖已有身份。协议细节与连接流程见 [架构与工作流程](docs/ARCHITECTURE.md)。
 
-Windows 构建脚本按相对路径定位核心源码，保持现有目录关系即可。
+## 从源码构建
 
-## 快速开始
-
-### 环境准备
-
-- Git。
-- Go：模块声明 go 1.27.0；启用工具链自动选择时，首次执行可能下载所需工具链。
-- Flutter 与 Dart：客户端声明 Dart >=3.10.0 <4.0.0，依赖版本锁定于 pubspec.lock。
-- Windows 桌面编译：Visual Studio 2022 或 Build Tools、C++ 桌面开发组件、MSVC、CMake、Windows SDK；插件符号链接需要相应系统支持。
-- 创建 Windows 安装包另需 Inno Setup 6。
+| 依赖 | 版本与用途 |
+| --- | --- |
+| Go | 模块声明 `go 1.27.0`；构建核心、初始化器与 TUI |
+| Flutter / Dart | 发布构建使用 Flutter 3.47.6，Dart `>=3.10.0 <4.0.0`；构建桌面与 Android 客户端 |
+| Visual Studio 2022 / Build Tools | C++ 桌面开发组件、MSVC、CMake、Windows SDK；Windows 客户端 |
+| Inno Setup 6 | 生成 Windows 安装向导 |
+| Android SDK 36 / NDK 28.2.13676358 / JDK 17 | 构建 APK |
 
 ~~~powershell
-git clone https://github.com/Gullord/Gullix.git
-cd Gullix
-~~~
-
-### 本地运行 Windows 客户端
-
-~~~powershell
+# Windows 图形客户端与安装包（产物在 gullix-windows/dist/）
 cd gullix-windows
-flutter pub get
-./scripts/build-core.ps1
-flutter run -d windows
-~~~
+./scripts/build-windows.ps1
 
-首次使用时创建身份或选择已有数据目录，然后按照客户端提示导入账号服务分配的 Key。账号服务、灯塔候选池和激活约定见各模块文档。
-
-客户端默认连接项目运营的账号服务。需要使用自建服务时，在启动客户端前设置 `GULLIX_PORTAL_URL`；开发地址只允许回环 HTTP，其他地址必须使用 HTTPS。
-
-### Windows / Linux 终端工作台
-
-Gullix TUI 0.7.5 提供总览、设备、服务、拓扑、审批、活动和设置。Linux 可一键安装并配置 systemd 用户服务，Windows 提供独立 EXE 安装程序。构建、安装和键盘说明见 [终端工作台部署指南](gullix-source/Gullix-core-main/deploy/node/README.md)。
-
-### 独立构建 Go 核心与初始化器
-
-~~~powershell
+# 仅构建 Go 核心与初始化器
 cd gullix-source/Gullix-core-main
 New-Item -ItemType Directory -Path dist -Force
 go build -trimpath -o dist/gullix-core.exe .
 go build -trimpath -o dist/gullix-init.exe ./cmd/init
-./dist/gullix-init.exe --dir (Join-Path $HOME 'GullixData/node-a') --name '我的电脑'
 ~~~
 
-初始化完成后，将核心程序放到可执行位置，并以生成的数据目录为工作目录运行。直接运行核心需要已有 config/core.ini；配置模板中的空密钥不能直接使用。独立核心的账号校验行为与桌面端启动前校验有区别，详见架构文档。
+~~~bash
+# Linux / macOS 桌面客户端
+bash gullix-windows/scripts/build-desktop.sh
 
-## 构建与部署
-
-### Windows 发布包
-
-~~~powershell
-cd gullix-windows
-./scripts/build-windows.ps1
+# Linux 无界面节点包（核心 + 初始化器 + TUI）
+./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version 0.7.5
 ~~~
 
-脚本构建 Go 核心、初始化器与 Flutter Release，整理 runtime 和运行库，并调用 Inno Setup 生成安装包。输出位于 gullix-windows/dist/，包含 Gullix-Windows-Setup.exe 和版本分发 ZIP。
-
-工作目录包含中文时，可使用独立英文目录暂存构建：
+工作目录含中文或非 ASCII 字符时，用独立英文目录暂存构建：
 
 ~~~powershell
 ./scripts/build-release-ascii.ps1 -BuildRoot 'C:/GullixBuild' -Flutter 'C:/path/to/flutter/bin/flutter.bat'
 ~~~
 
-选择一个现有磁盘上的独立英文路径作为 `-BuildRoot`；Flutter 在 PATH 中时可省略 `-Flutter`。源码库排除了预编译 EXE、DLL、安装包与缓存。若需要 TUN 功能，应另行准备与目标架构匹配的 Wintun DLL，放到核心目录中的 wintun.dll，使打包脚本将它复制到 runtime。使用时保留相应发行许可。
+Windows 构建脚本按相对路径定位核心源码，保持仓库现有目录关系即可。需要 TUN 时另行准备与目标架构匹配的 Wintun 运行库，并保留其发行许可；macOS 的 Developer ID 签名与公证需要账号持有者的凭据，当前发布使用 ad hoc 签名。
 
-### 灯塔
+## 仓库结构
 
-[灯塔部署说明](gullix-source/Gullix-core-main/deploy/lighthouse/README.md) 提供 Linux 安装脚本、服务配置、UDP 端口要求和自建流程。新增灯塔需要验证地址、公钥和可达性，再加入账号服务的候选池。部署服务本身不会自动完成所有云安全组、路由器和本机防火墙配置。
+~~~text
+Gullix/
+├── gullix-source/Gullix-core-main/      # Go 网络核心
+│   ├── main.go                         # 常驻核心入口
+│   ├── cmd/                            # TUI 入口、身份初始化与账号工具
+│   ├── account/  auth/  desktopinit/    # 账号接口、密钥签名、数据目录初始化
+│   ├── engine/  core_grpc/  jetty_grpc/ # 本机控制接口与节点间协议
+│   ├── jetty_nat/                      # 网络、发现、信任与转发
+│   ├── tun/                            # 虚拟网卡与隧道
+│   ├── integration/                    # 真实核心进程集成测试
+│   └── deploy/                         # 灯塔、节点与 V3s 部署材料
+├── gullix-windows/                     # Flutter 客户端（Windows/Linux/macOS/Android/web）
+│   ├── lib/core/  lib/ui/              # 网关与状态、界面
+│   ├── scripts/  installer/            # 核心、GUI、安装包与联调脚本
+│   └── test/                           # 界面、状态与核心接入测试
+├── docs/                               # 架构、发布与验证文档
+└── .github/workflows/                  # 发布、TUI、V3s 与发布校验流水线
+~~~
 
 ## 测试与验证
 
@@ -241,45 +201,54 @@ cd gullix-source/Gullix-core-main
 go test ./...
 go vet ./...
 
-# Windows 客户端：从仓库根目录进入该模块
+# 客户端：从仓库根目录进入该模块
 cd gullix-windows
 flutter analyze
 flutter test
 ./scripts/verify-integration.ps1
 ~~~
 
-两个模块的目录均相对仓库根目录；执行下一模块前回到根目录。
-
-Windows 原生集成测试与灯塔测试需要分别启用 GULLIX_NATIVE_SMOKE=1 和 GULLIX_LIGHTHOUSE_SMOKE=1，测试会创建临时身份并运行真实核心进程。Go 进程集成测试由 GULLIX_TEST_BINARY 指定核心程序。默认 go test 不能替代这些显式启用的进程测试。
-
-账号接口联调需要独立的账号服务实例；测试凭据保存在源码库外。测试范围、运行方式和验证限制见 [验证记录](docs/VERIFICATION.md)。
+Windows 原生集成测试与灯塔测试需要分别启用 `GULLIX_NATIVE_SMOKE=1` 和 `GULLIX_LIGHTHOUSE_SMOKE=1`，Go 进程集成测试由 `GULLIX_TEST_BINARY` 指定核心程序。默认 `go test` 不能替代这些显式启用的进程测试；账号接口联调需要独立的账号服务实例，凭据保存在源码库外。测试范围与已验证/未验证项见 [验证记录](docs/VERIFICATION.md)。
 
 ## 安全与数据管理
 
-账号激活 Key、设备 Ed25519 私钥、本机 IPC PassKey 和设备 token 分别承担不同职责，不能互换。设备互联使用双方设备公钥进行信任授权；账号验证和灯塔发现都不会替远端设备授予业务访问权限。
-
-- 设备私钥在本机生成和保存；不要通过消息或源码分享。
+- 设备私钥在本机生成和保存，不要通过消息或源码分享。
 - 本地控制接口使用 TLS 与 PassKey，绑定地址应保持在回环接口。
-- 灯塔固定公钥负责发现服务身份校验。
-- 数据库、真实邮件、运行配置、设备凭据、SSH 私钥与生产环境文件不提交。
-- 备份运行数据目录，按实际部署控制访问权限。
-- 诊断日志可能包含设备名、公钥或网络地址，应按运维数据保管。
+- 灯塔固定公钥负责发现服务的身份校验；灯塔授权不替远端设备授予业务访问权限。
+- 数据库、真实邮件配置、设备凭据、SSH 私钥与生产环境文件不提交到仓库。
+- 诊断日志可能包含设备名、公钥或网络地址，应按运维数据保管，并定期备份数据目录。
 
-本仓库仅保留无真实私钥的配置模板。根目录和各模块的 .gitignore 排除运行数据、缓存与分发文件。账号服务的数据库、主密钥与邮件配置由该服务的运营方保管，不在本仓库。
+仓库仅保留无真实私钥的配置模板，根目录与各模块 `.gitignore` 排除运行数据、缓存与分发文件。
 
-## 当前限制与后续方向
+## 当前限制
 
-1. 跨不同运营商、不同 NAT 或严格防火墙环境的连接仍需系统验证，灯塔无法保证任意网络都可打洞。
-2. 当前连接流程没有自动通用中继兜底机制。
+1. 跨运营商、多层 NAT 与严格防火墙环境的连接仍需逐项验证，灯塔无法保证任意网络都可打洞。
+2. 连接流程没有自动通用中继兜底。
 3. TUN、路由与 hosts 操作涉及系统权限，真实虚拟网卡场景需独立验收。
-4. 账号解绑影响后续认证，已经运行的核心没有实时踢下线。
+4. 设备解绑会阻止后续认证，但已运行的核心没有实时强制下线机制。
 5. Windows 安装包签名、完整人工桌面验收及更多环境兼容性仍可完善。
-6. 全志 V3s 系统源码位于独立 hardware 分支，主仓库提供 ARMv7 节点软件和 BusyBox 服务；实机验证仍需单独完成。
-7. Linux 核心与灯塔已有部署路径，完整 Linux 设备激活产品流程尚未提供。
-8. 账号激活依赖外部账号服务；本仓库不包含该服务的实现与部署材料。
+6. 全志 V3s 完整系统位于 `hardware` 分支，主仓库提供 armv7 节点软件与 BusyBox 服务，实机验证待完成。
+7. 账号激活依赖外部账号服务，本仓库不包含该服务的实现与部署材料。
 
-## 许可证与来源
+## 鸣谢与来源
 
-仓库保留 GNU Affero General Public License v3 许可文本。原核心的部分源码头注明 AGPL-3.0-or-later，文件自身声明应一并保留。各依赖沿用自身许可。
+Gullix 能够运行，首先归功于最初把这些技术公开出来的人。
 
-网络核心来源于 Gullix 原项目及其贡献者；Windows 客户端为 Flutter 实现，视觉参考 FlClash 的侧栏与卡片交互。来源、品牌素材与依赖说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 和 [Windows 模块说明](gullix-windows/THIRD_PARTY_NOTICES.md)。
+**[X140J/Gullix-core](https://github.com/X140J/Gullix-core)** 是 Gullix 网络核心的起源项目：节点身份、QUIC 链路、灯塔发现与服务转发的早期设计来自这里，本仓库的 `gullix-source/Gullix-core-main` 在其基础上继续演进。感谢 [X140J](https://github.com/X140J) 及其贡献者的工作——这些公开的源码与思路，让个人设备直连、服务共享和私有网络探索成为可以复现、可以改进的工程问题。本项目的提名与后续修订均以这份原始实现为基础，相关版权声明与许可一并保留。
+
+| 项目 | 与本项目的关系 |
+| --- | --- |
+| [X140J/Gullix-core](https://github.com/X140J/Gullix-core) | 网络核心的原始实现与设计来源 |
+| [concord-net/FlClash](https://github.com/concord-net/FlClash) | 桌面客户端侧栏、卡片与主题交互的视觉参考 |
+| [quic-go](https://github.com/quic-go/quic-go)、[gRPC-Go](https://github.com/grpc/grpc-go) 等 | Go 侧网络与接口依赖，许可见各模块 `go.mod` / `go.sum` |
+| Flutter 及插件 | 客户端框架与桌面集成，许可见 `pubspec.lock` 与 Flutter 许可页 |
+
+各源文件的原始版权声明与 AGPL 许可一并保留，部分文件标注 `AGPL-3.0-or-later`。完整来源索引见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [客户端模块说明](gullix-windows/THIRD_PARTY_NOTICES.md)。
+
+## 参与贡献
+
+给仓库点一个 Star 是最简单的支持方式。开发环境、提交与代码约定见 [开发指南](CONTRIBUTING.md)。问题与建议请提交到 Issues；安全问题请通过仓库所有者提供的私有渠道报告，不要公开披露未修复的漏洞。
+
+## 许可证
+
+Gullix 以 [GNU Affero General Public License v3](LICENSE) 发布，网络核心部分文件为 AGPL-3.0-or-later。

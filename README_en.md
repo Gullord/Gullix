@@ -1,0 +1,254 @@
+<div align="center">
+
+<img src="icon.png" alt="Gullix" width="96">
+
+# Gullix
+
+**A peer-to-peer network for personal devices, shared services and private networks.**
+
+[简体中文](README.md) · **English**
+
+![Version](https://img.shields.io/badge/version-0.7.5-2563EB?style=flat-square)
+![License](https://img.shields.io/badge/license-AGPL--3.0-3DA639?style=flat-square)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-4B5563?style=flat-square)
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
+![Flutter](https://img.shields.io/badge/Flutter-3.47.6-02569B?style=flat-square&logo=flutter&logoColor=white)
+
+[Features](#features) · [Screenshots](#screenshots) · [Download](#download) · [Quick start](#quick-start) · [Architecture](#architecture) · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md)
+
+</div>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-en-dark.png">
+    <img alt="Gullix desktop client overview" src="docs/images/hero-en.png" width="92%">
+  </picture>
+</p>
+
+Gullix gives every device its own identity, connects nodes once both sides approve, and shares local TCP/UDP services with trusted devices. Lighthouses only handle discovery and connection brokering; application traffic always travels over the QUIC link between the two devices.
+
+The network core originates from **[X140J/Gullix-core](https://github.com/X140J/Gullix-core)** and keeps evolving here. The desktop client is built with Flutter, with sidebar and card interactions inspired by FlClash.
+
+This repository holds the sources, protocols, tests and build tooling for the client and the network core. Account activation and the web portal are provided by a separately deployed service whose source is not part of this repository.
+
+## Features
+
+- **One client, four platforms**: Windows amd64/arm64, Linux amd64/arm64, macOS 13+ Universal, and Android arm64-v8a/x86_64.
+- **Device-owned identity**: Ed25519 keys are generated locally and nodes are addressed by public key. The private key never leaves the device.
+- **Mutually approved connections**: connect over a reachable address or find the peer by public key through a lighthouse, then establish a QUIC link only after both allowlists agree.
+- **Service sharing**: publish local TCP/UDP services to trusted devices, and map remote services onto a loopback port.
+- **Lighthouse discovery**: pinned public keys, candidate pool probing, and automatic switching based on success rate and latency jitter.
+- **Virtual networking**: once both sides enable TUN, agree on a virtual IPv4 address and reach the peer across networks.
+- **Terminal workspace**: a single-binary TUI for Windows, Linux amd64/arm64/armv7, Allwinner V3s and Docker, optionally running as a systemd user service.
+- **Open source**: AGPL-3.0, with architecture docs, tests and a multi-platform release pipeline.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/images/tour-en.png" alt="Gullix devices, services and settings pages" width="92%">
+</p>
+
+The interface supports light, dark and system themes, adapts from a full sidebar to a narrow icon rail, and switches between Simplified Chinese and English. Screenshots are taken from the client's browser demo mode, which uses in-memory sample data.
+
+## Download
+
+Release packages are produced by the **Build release packages** and **Build and verify Gullix TUI** GitHub Actions workflows. Workflow artifacts are private build outputs; verified packages are staged on the download server.
+
+**Graphical client**
+
+| Platform | Packages | Notes |
+| --- | --- | --- |
+| Windows 10 and later | `Gullix-Windows-Setup.exe` (installer)<br>`Gullix-0.7.5-windows-{amd64,arm64}.zip` (portable) | amd64 and arm64 are built separately; each bundle ships the Go core and a matching Wintun driver |
+| macOS 13 and later | `Gullix-0.7.5-macos-universal.dmg` | Universal (Apple Silicon / Intel), ad hoc signed; on first launch choose Open Anyway under Privacy & Security |
+| Linux | `Gullix-0.7.5-linux-{amd64,arm64}.tar.gz` | GTK desktop client with the core; the tray icon needs AppIndicator |
+| Android 7.0 and later | `Gullix-0.7.5-android-unsigned.apk` | arm64-v8a and x86_64; unsigned, sign it before installing |
+
+**Terminal workspace and nodes**
+
+| Platform | Packages | Notes |
+| --- | --- | --- |
+| Windows 10/11 | `Gullix-TUI-0.7.5-windows-{amd64,arm64}-Setup.exe` | Installer available in Simplified Chinese or English, per-user by default |
+| Linux | `Gullix-node-0.7.5-linux-{amd64,arm64,armv7}.tar.gz` | Core, identity initializer, TUI and `install.sh` |
+| Allwinner V3s | `Gullix-V3S-0.7.5-linux-armv7.tar.gz`<br>`gullix-v3s_0.7.5_*.ipk` | opkg package for Buildroot, includes a BusyBox service script |
+| Docker | `Gullix-TUI-0.7.5-docker-{amd64,arm64}.tar` | `docker load`, then run the terminal workspace in a container |
+
+Every package ships with its own SHA-256 checksum. Platform notes such as the macOS first launch and Linux tray dependency are in [Multi-platform releases](docs/MULTIPLATFORM_RELEASES.md).
+
+## Quick start
+
+### Desktop client
+
+~~~powershell
+git clone https://github.com/Gullord/Gullix.git
+cd Gullix/gullix-windows
+flutter pub get
+./scripts/build-core.ps1
+flutter run -d windows
+~~~
+
+On first launch, create an identity or pick an existing data directory, then import the activation key issued by the account service. The device private key, activation key, local IPC passkey and device token serve different purposes and are not interchangeable.
+
+The client connects to the project's account service by default. To use your own deployment, set the environment variable before starting the client:
+
+~~~powershell
+$env:GULLIX_PORTAL_URL = 'https://portal.example.com'
+~~~
+
+Loopback HTTP is accepted for development only; every other address must use HTTPS.
+
+### Terminal workspace
+
+On Linux, extract the matching `Gullix-node-0.7.5-linux-*.tar.gz` and one command installs, creates the identity and starts the service:
+
+~~~sh
+sh install.sh --service --name MyNode
+systemctl --user status gullix-core.service
+"$HOME/.local/bin/gullix-tui"
+~~~
+
+Keys `1`–`7` switch between overview, devices, services, topology, approvals, activity and settings, and `:language zh-CN` / `:language en` switches the interface language. The full key map, managed cluster access and upgrade path are documented in the [terminal workspace guide](gullix-source/Gullix-core-main/deploy/node/README.md).
+
+### Lighthouses
+
+Running a lighthouse needs a Linux host with a public UDP entry point: the install script writes the service configuration, starts the service and prints its public key, after which the address and key are registered with the account service candidate pool. Clients pin the public key and pick a discovery service from their probe results. Deployment steps, rate limits and troubleshooting are in the [lighthouse guide](gullix-source/Gullix-core-main/deploy/lighthouse/README.md).
+
+## Architecture
+
+```mermaid
+flowchart TB
+    User[User] --> Desktop[Flutter desktop client]
+    Desktop -->|HTTPS activation and lighthouse pool| Portal[Account service · separate deployment]
+    Desktop -->|TLS gRPC + local passkey| CoreA[Local Go core]
+    CoreA <-->|Node registration and key lookup| Lighthouse[Lighthouse node]
+    CoreB[Peer Go core] <-->|Node registration and key lookup| Lighthouse
+    CoreA <-->|QUIC node link / TCP and UDP forwarding| CoreB
+    CoreB --> Service[Remote application service]
+```
+
+| Component | Responsibility |
+| --- | --- |
+| Network core | Node identity, QUIC links, allowlist trust, lighthouse discovery, events, TCP/UDP forwarding and the TUN interface |
+| Desktop client | Talks to the local core over TLS gRPC, manages devices, services, status, theme and tray, and supervises the core process |
+| Account service | Registration, email verification, activation keys, device binding and pre-start status checks (deployed separately) |
+| Lighthouse | Address discovery and connection brokering by public key; it never sees application traffic and grants no device access |
+
+The core and the local UI use a dedicated control protocol: the inter-node protocol and the local gRPC control surface are defined separately. The initializer creates the data directory and device identity explicitly and refuses to overwrite an existing one. Protocols and connection flows are covered in [Architecture and workflows](docs/ARCHITECTURE.md).
+
+## Build from source
+
+| Requirement | Version and purpose |
+| --- | --- |
+| Go | The module declares `go 1.27.0`; builds the core, initializer and TUI |
+| Flutter / Dart | Release builds use Flutter 3.47.6; Dart `>=3.10.0 <4.0.0` for the desktop and Android clients |
+| Visual Studio 2022 / Build Tools | C++ desktop workload, MSVC, CMake and the Windows SDK for the Windows client |
+| Inno Setup 6 | Produces the Windows installer |
+| Android SDK 36 / NDK 28.2.13676358 / JDK 17 | Builds the APK |
+
+~~~powershell
+# Windows client and installer (output in gullix-windows/dist/)
+cd gullix-windows
+./scripts/build-windows.ps1
+
+# Core and initializer only
+cd gullix-source/Gullix-core-main
+New-Item -ItemType Directory -Path dist -Force
+go build -trimpath -o dist/gullix-core.exe .
+go build -trimpath -o dist/gullix-init.exe ./cmd/init
+~~~
+
+~~~bash
+# Linux / macOS desktop client
+bash gullix-windows/scripts/build-desktop.sh
+
+# Headless Linux node packages (core + initializer + TUI)
+./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version 0.7.5
+~~~
+
+When the working directory contains non-ASCII characters, stage the build in a separate ASCII path:
+
+~~~powershell
+./scripts/build-release-ascii.ps1 -BuildRoot 'C:/GullixBuild' -Flutter 'C:/path/to/flutter/bin/flutter.bat'
+~~~
+
+The Windows scripts locate the core sources by relative path, so keep the repository layout intact. TUN needs a Wintun runtime matching the target architecture together with its license. macOS Developer ID signing and notarization require the account owner's credentials; current releases are ad hoc signed.
+
+## Repository layout
+
+~~~text
+Gullix/
+├── gullix-source/Gullix-core-main/      # Go network core
+│   ├── main.go                         # Long-running core entry point
+│   ├── cmd/                            # TUI entry, identity init and account tools
+│   ├── account/  auth/  desktopinit/    # Account API, keys and signing, data directory setup
+│   ├── engine/  core_grpc/  jetty_grpc/ # Local control surface and inter-node protocol
+│   ├── jetty_nat/                      # Networking, discovery, trust and forwarding
+│   ├── tun/                            # Virtual adapter and tunnel
+│   ├── integration/                    # Integration tests with a real core process
+│   └── deploy/                         # Lighthouse, node and V3s deployment material
+├── gullix-windows/                     # Flutter client (Windows/Linux/macOS/Android/web)
+│   ├── lib/core/  lib/ui/              # Gateway and state, interface
+│   ├── scripts/  installer/            # Core, GUI, packaging and integration scripts
+│   └── test/                           # UI, state and core integration tests
+├── docs/                               # Architecture, release and verification docs
+└── .github/workflows/                  # Release, TUI, V3s and release verification pipelines
+~~~
+
+## Tests and verification
+
+~~~powershell
+# Network core
+cd gullix-source/Gullix-core-main
+go test ./...
+go vet ./...
+
+# Client: enter the module from the repository root
+cd gullix-windows
+flutter analyze
+flutter test
+./scripts/verify-integration.ps1
+~~~
+
+Native integration and lighthouse tests are opt-in through `GULLIX_NATIVE_SMOKE=1` and `GULLIX_LIGHTHOUSE_SMOKE=1`; Go process tests take the core binary from `GULLIX_TEST_BINARY`. A plain `go test` does not replace those process-level tests. Account API testing needs a separate account service instance, with credentials kept outside the repository. Scope and verified/unverified items are listed in [Verification](docs/VERIFICATION.md).
+
+## Security and data handling
+
+- Device private keys are generated and stored locally; never share them through messages or source code.
+- The local control interface uses TLS and a passkey and should stay bound to loopback.
+- Pinned lighthouse public keys authenticate the discovery service; a lighthouse never grants a peer access to your services.
+- Databases, real mail configuration, device credentials, SSH keys and production files stay out of the repository.
+- Diagnostic logs may contain device names, public keys or network addresses; treat them as operational data and back up the data directory.
+
+The repository only ships configuration templates without real keys. The root and module `.gitignore` files exclude runtime data, caches and distribution artifacts.
+
+## Current limitations
+
+1. Connections across carriers, layered NAT and strict firewalls still need case-by-case verification; no lighthouse can guarantee hole punching everywhere.
+2. There is no automatic general-purpose relay fallback.
+3. TUN, routing and hosts changes need system privileges; real virtual-adapter scenarios require separate acceptance testing.
+4. Unbinding a device blocks future authentication, but a running core is not forcibly disconnected.
+5. Windows installer signing, full manual desktop acceptance and broader environment coverage can still improve.
+6. The complete Allwinner V3s system lives on the `hardware` branch; this repository provides the armv7 node software and BusyBox service, with on-device verification pending.
+7. Account activation depends on an external account service; this repository does not include that service or its deployment material.
+
+## Credits
+
+Gullix runs because someone published the foundations first.
+
+**[X140J/Gullix-core](https://github.com/X140J/Gullix-core)** is where the Gullix network core began: node identity, QUIC links, lighthouse discovery and service forwarding were first designed there, and `gullix-source/Gullix-core-main` continues that line of work. Thanks to [X140J](https://github.com/X140J) and the project's contributors — their public source and reasoning turned device-to-device connectivity, service sharing and private networking into a reproducible, improvable engineering problem. This project's nomination and later revisions build on that original implementation, and the upstream copyright notices and license are preserved.
+
+| Project | Relation to this repository |
+| --- | --- |
+| [X140J/Gullix-core](https://github.com/X140J/Gullix-core) | Original implementation and design source of the network core |
+| [concord-net/FlClash](https://github.com/concord-net/FlClash) | Visual reference for the sidebar, cards and theme interactions |
+| [quic-go](https://github.com/quic-go/quic-go), [gRPC-Go](https://github.com/grpc/grpc-go) and others | Go networking and API dependencies, licensed per module `go.mod` / `go.sum` |
+| Flutter and plugins | Client framework and desktop integration, licensed per `pubspec.lock` and the Flutter license page |
+
+Original copyright headers and the AGPL license stay in place; some files are marked `AGPL-3.0-or-later`. The full source index is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the [client module notice](gullix-windows/THIRD_PARTY_NOTICES.md).
+
+## Contributing
+
+Starring the repository is the easiest way to support the project. See the [development guide](CONTRIBUTING.md) for environment, commit and code conventions. Open issues for bugs and ideas; report security problems through the private channel offered by the repository owners rather than publicly disclosing unfixed vulnerabilities.
+
+## License
+
+Gullix is released under the [GNU Affero General Public License v3](LICENSE); parts of the network core are AGPL-3.0-or-later.
