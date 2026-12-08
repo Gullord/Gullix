@@ -50,11 +50,10 @@ jetty-core-linux-armv7
 
 # Local verification reports containing live account data
 **/docs/qa/
-# Keep this repository focused on the product. Local research and archives stay local.
+# Keep this repository focused on the public product. Local research and archives stay local.
 /*
 !/.gitignore
 !/.gitattributes
-!/AGENTS.md
 !/README.md
 !/LICENSE
 !/THIRD_PARTY_NOTICES.md
@@ -62,25 +61,18 @@ jetty-core-linux-armv7
 !/CHANGELOG.md
 !/icon.png
 !/docs/
-!/scripts/
 !/.github/
-!/.githooks/
 !/gullix-source/
 !/gullix-windows/
-!/gullix-website/
 /gullix-source/*
 !/gullix-source/Gullix-core-main/
 /gullix-source/Gullix-core-main/.github/
 /gullix-source/Gullix-core-main/IDEA.md
 /gullix-windows/docs/
-/gullix-website/docs/*.json
+
+# The account and web portal is maintained outside this repository and stays local.
+/gullix-website/
 
 # Production site content and operations remain local.
 **/business/
 **/site-content/
-/gullix-website/release-guides/
-/gullix-website/scripts/download-release.py
-/gullix-website/scripts/patch-site-links.py
-/gullix-website/scripts/production-qa.cjs
-/gullix-website/scripts/publish-download-pages.py
-/gullix-website/scripts/verify-production-links.py

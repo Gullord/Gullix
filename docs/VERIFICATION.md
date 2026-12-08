@@ -4,7 +4,7 @@
 
 ## 模块测试
 
-分别在 `gullix-source/Gullix-core-main` 和 `gullix-website` 中运行：
+在 `gullix-source/Gullix-core-main` 中运行：
 
 ```powershell
 go test ./...
@@ -36,11 +36,11 @@ flutter test --no-pub test/native_gateway_test.dart test/lighthouse_gateway_test
 
 直接执行 Go 集成测试时，需将 `GULLIX_TEST_BINARY` 设置为实际核心可执行文件路径；否则相关测试按设计跳过。
 
-## 账号部署验收
+## 账号接口联调
 
-账号运行测试需显式设置 `GULLIX_ACCOUNT_SMOKE=1`、`GULLIX_ACCOUNT_QA_FILE` 和 `GULLIX_ACCOUNT_RUNTIME`，再运行 `test/account_activation_test.dart`。它可能访问真实账号服务并创建临时设备绑定，应使用受控测试账号。凭据文件保存在源码库外。
+账号激活联调需显式设置 `GULLIX_ACCOUNT_SMOKE=1`、`GULLIX_ACCOUNT_QA_FILE` 和 `GULLIX_ACCOUNT_RUNTIME`，再运行 `test/account_activation_test.dart`。测试指向独立部署的账号服务并可能创建临时设备绑定，应使用受控测试账号。凭据文件保存在源码库外。
 
-服务器上线应单独检查 HTTPS、真实邮件投递、注册与验证、设备激活、解绑后拒绝后续认证，以及下载文件完整性。跨网络场景需要不同网络中的真实设备；TUN 还需管理员权限、匹配架构的驱动和双机通信验收。
+账号服务由运营方独立部署与验收，其源码、数据库和邮件配置不在本仓库。客户端侧应检查 HTTPS、真实邮件验证码流程、设备激活、解绑后拒绝后续认证等可见行为。跨网络场景需要不同网络中的真实设备；TUN 还需管理员权限、匹配架构的驱动和双机通信验收。
 
 ## 0.4.0 源码检查记录
 
@@ -49,7 +49,6 @@ flutter test --no-pub test/native_gateway_test.dart test/lighthouse_gateway_test
 | 检查 | 结果 |
 | --- | --- |
 | Go 核心测试与 go vet | 通过，包含设备名称、TUN 与隧道新增测试 |
-| 官网服务测试与 go vet | 通过，包含设备命名和迁移测试 |
 | Flutter 依赖解析与静态检查 | 通过，无静态检查问题 |
 | Flutter 常规测试 | 7 项通过；3 项按环境开关跳过 |
 | 核心与初始化器源码构建 | 通过 |

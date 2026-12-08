@@ -1,8 +1,9 @@
 # Multi-platform releases
 
 Gullix 0.7.5 distributes desktop clients, an Android APK, node packages with
-TUI, V3s software and Docker TUI images. Keep the source repository private and
-publish reviewed binary packages and license notices to the download server.
+TUI, V3s software and Docker TUI images. Keep the account and web portal source
+private and publish reviewed binary packages and license notices to the download
+server.
 
 ## Build
 
