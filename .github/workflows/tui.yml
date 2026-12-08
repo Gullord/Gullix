@@ -6,6 +6,11 @@ on:
       - 'gullix-source/Gullix-core-main/**'
       - '.github/workflows/tui.yml'
   workflow_dispatch:
+    inputs:
+      upload_artifacts:
+        description: Upload verified packages for download
+        type: boolean
+        default: true
 permissions:
   contents: read
 env:
@@ -103,6 +108,7 @@ jobs:
           wait "$pid"
           trap - EXIT
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
         with:
           name: gullix-tui-linux
           path: |
@@ -110,6 +116,7 @@ jobs:
             gullix-source/Gullix-core-main/dist/node/gullix-v3s_${{ env.TUI_VERSION }}_*.ipk
             gullix-source/Gullix-core-main/dist/node/Gullix-V3S-${{ env.TUI_VERSION }}-linux-armv7.tar.gz
           if-no-files-found: error
+          retention-days: 7
   windows:
     runs-on: windows-2025
     timeout-minutes: 35
@@ -157,7 +164,9 @@ jobs:
           & $tui --data-dir $identity --init 'Windows-Smoke'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
         with:
           name: gullix-tui-windows
           path: gullix-source/Gullix-core-main/dist/node/Gullix-TUI-${{ env.TUI_VERSION }}-windows-*-Setup.exe*
           if-no-files-found: error
+          retention-days: 7

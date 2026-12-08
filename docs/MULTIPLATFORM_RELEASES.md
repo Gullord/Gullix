@@ -10,8 +10,10 @@ server.
 Use **Build release packages** in GitHub Actions for Windows amd64/arm64,
 Linux amd64/arm64 desktops, the macOS universal app, the Android APK and
 Docker TUI archives. Use **Build and verify Gullix TUI** for Linux node packages,
-Windows TUI installers and the V3s packages. Actions artifacts are private build
-outputs. Stage the release on the download server after verification.
+Windows TUI installers and the V3s packages. Run it manually with **Upload verified
+packages for download** enabled to download the outputs within seven days. Pushes
+run the same build and verification checks and skip artifact upload. Stage the
+release on the download server after verification.
 
 Local Windows builds use `gullix-windows/scripts/build-windows.ps1` with
 `-Architecture amd64` or `arm64`. Use `build-release-ascii.ps1` when the source
