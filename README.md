@@ -117,17 +117,6 @@ systemctl --user status gullix-core.service
 
 ## 系统架构
 
-```mermaid
-flowchart TB
-    User[用户] --> Desktop[Flutter 桌面客户端]
-    Desktop -->|HTTPS 账号激活与灯塔候选池| Portal[账号服务 · 独立部署]
-    Desktop -->|TLS gRPC + 本地 PassKey| CoreA[本机 Go 核心]
-    CoreA <-->|节点注册与公钥发现| Lighthouse[灯塔节点]
-    CoreB[可信设备 Go 核心] <-->|节点注册与公钥发现| Lighthouse
-    CoreA <-->|QUIC 节点链路 / TCP 与 UDP 服务转发| CoreB
-    CoreB --> Service[远端应用服务]
-```
-
 | 组件 | 职责 |
 | --- | --- |
 | 网络核心 | 节点身份、QUIC 链路、白名单信任、灯塔发现、事件通知、TCP/UDP 转发与 TUN 接口 |
