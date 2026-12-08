@@ -68,14 +68,22 @@ jobs:
               try:
                   screen = pyte.Screen(110, 28)
                   stream = pyte.ByteStream(screen)
+                  def display_lines():
+                      # pyte 0.8.2 indexes char[0] while rendering its display.
+                      # Wide characters can leave empty continuation cells.
+                      # Join the cell text directly, skipping empty cells.
+                      return [
+                          ''.join(screen.buffer[y][x].data for x in range(screen.columns))
+                          for y in range(screen.lines)
+                      ]
                   def wait_for_status(status):
                       deadline = time.monotonic() + 8
                       while time.monotonic() < deadline:
                           if select.select([master], [], [], 0.25)[0]:
                               stream.feed(os.read(master, 65535))
-                          if any('GULLIX' in line and status in line for line in screen.display):
+                          if any('GULLIX' in line and status in line for line in display_lines()):
                               return
-                      raise AssertionError('Expected ' + status + '\n' + '\n'.join(screen.display))
+                      raise AssertionError('Expected ' + status + '\n' + '\n'.join(display_lines()))
                   wait_for_status(expected)
                   if switch_to_english:
                       os.write(master, b':language en\r')
