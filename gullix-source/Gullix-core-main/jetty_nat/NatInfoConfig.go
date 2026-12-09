@@ -62,6 +62,18 @@ func (m *NatInfoManager) init() error {
 	if m.Config.Lighthouse.ManagedRelay || m.Config.Lighthouse.CommunityRelay {
 		m.relayController = newManagedRelayController(m.registry)
 	}
+	var management *lighthouseManagement
+	if m.Config.Lighthouse.CommunityRelay {
+		policy := initialLighthousePolicy(m.Config.Lighthouse.RelayOwnerKeys)
+		if m.Config.Lighthouse.ManagementURL != "" {
+			management, err = newLighthouseManagement(m.Config, policy)
+			if err != nil {
+				return err
+			}
+			policy = management.applied.LighthousePolicy
+		}
+		m.relayController.setLocalPolicy(policy)
+	}
 	m.Config.TlsConfig = tlsConf
 	m.Config.QuicConfig = GetQUICConfig()
 	cfg := m.GetConfig()
@@ -127,6 +139,9 @@ func (m *NatInfoManager) init() error {
 		m.startNetworkDiagnostics(cfg.Network)
 	} else {
 		m.startFederation()
+		if management != nil {
+			go management.run(m.Ctx, m.relayController)
+		}
 	}
 	if cfg.Lighthouse.AutoConnect {
 		go func() {

@@ -46,9 +46,11 @@ class ReleaseInfo {
   }
 
   static List<int> _parts(String text) {
-    if (!RegExp(r'^\d{1,6}\.\d{1,6}\.\d{1,6}$').hasMatch(text)) {
+    if (!RegExp(r'^\d{1,6}\.\d{1,6}(?:\.\d{1,6})?$').hasMatch(text)) {
       throw const FormatException('Invalid version');
     }
-    return text.split('.').map(int.parse).toList();
+    final parts = text.split('.').map(int.parse).toList();
+    if (parts.length == 2) parts.add(0);
+    return parts;
   }
 }

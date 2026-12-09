@@ -14,21 +14,26 @@ type relayBandwidthLimiter struct {
 	mu             sync.Mutex
 	bytesPerSecond int64
 	next           time.Time
+	unthrottled    chan struct{}
 }
 
 func newRelayBandwidthLimiter(bytesPerSecond int64) *relayBandwidthLimiter {
 	if bytesPerSecond < 1 {
 		bytesPerSecond = defaultRelayBytesPerSecond
 	}
-	return &relayBandwidthLimiter{bytesPerSecond: bytesPerSecond}
+	return &relayBandwidthLimiter{bytesPerSecond: bytesPerSecond, unthrottled: make(chan struct{})}
 }
 
 func (l *relayBandwidthLimiter) setRate(rate int64) {
 	l.mu.Lock()
 	if l.bytesPerSecond != rate {
+		if l.bytesPerSecond == 0 {
+			l.unthrottled = make(chan struct{})
+		}
 		l.bytesPerSecond = rate
 		if rate == 0 {
 			l.next = time.Time{}
+			close(l.unthrottled)
 		}
 	}
 	l.mu.Unlock()
@@ -42,46 +47,50 @@ func (l *relayBandwidthLimiter) WaitN(ctx context.Context, size int64) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	now := time.Now()
-	l.mu.Lock()
-	if l.bytesPerSecond == 0 {
-		l.mu.Unlock()
-		return nil
-	}
-	previous := l.next
-	start := now
-	if previous.After(start) {
-		start = previous
-	}
-	interval := time.Duration(float64(size) / float64(l.bytesPerSecond) * float64(time.Second))
-	if interval < time.Nanosecond {
-		interval = time.Nanosecond
-	}
-	if deadline, ok := ctx.Deadline(); ok && !start.Before(deadline) {
-		l.mu.Unlock()
-		return context.DeadlineExceeded
-	}
-	l.next = start.Add(interval)
-	reservedUntil := l.next
-	l.mu.Unlock()
-	delay := time.Until(start)
-	if delay <= 0 {
-		return nil
-	}
-	timer := time.NewTimer(delay)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		l.mu.Lock()
-		if l.next.Equal(reservedUntil) {
-			l.next = previous
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
+		now := time.Now()
+		l.mu.Lock()
+		if l.bytesPerSecond == 0 {
+			l.mu.Unlock()
+			return nil
+		}
+		previous := l.next
+		start := now
+		if previous.After(start) {
+			start = previous
+		}
+		interval := time.Duration(float64(size) / float64(l.bytesPerSecond) * float64(time.Second))
+		if interval < time.Nanosecond {
+			interval = time.Nanosecond
+		}
+		if deadline, ok := ctx.Deadline(); ok && !start.Before(deadline) {
+			l.mu.Unlock()
+			return context.DeadlineExceeded
+		}
+		l.next = start.Add(interval)
+		reservedUntil, unthrottled := l.next, l.unthrottled
 		l.mu.Unlock()
-		return ctx.Err()
+		delay := time.Until(start)
+		if delay <= 0 {
+			return nil
+		}
+		timer := time.NewTimer(delay)
+		select {
+		case <-timer.C:
+			return nil
+		case <-unthrottled:
+			timer.Stop()
+		case <-ctx.Done():
+			timer.Stop()
+			l.mu.Lock()
+			if l.unthrottled == unthrottled && l.next.Equal(reservedUntil) {
+				l.next = previous
+			}
+			l.mu.Unlock()
+			return ctx.Err()
+		}
 	}
 }

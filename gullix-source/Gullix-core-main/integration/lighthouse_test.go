@@ -3,10 +3,15 @@ package integration
 import (
 	"context"
 	pb "core/core_grpc"
-	"gopkg.in/ini.v1"
+	"net"
 	"os"
+	"strings"
 	"testing"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"gopkg.in/ini.v1"
 )
 
 func TestLighthouseIdentityDiscoveryAndFailure(t *testing.T) {
@@ -29,6 +34,23 @@ func TestLighthouseIdentityDiscoveryAndFailure(t *testing.T) {
 	}
 	a := startNode(t, binary, "lighthouse-test-A")
 	b := startNode(t, binary, "lighthouse-test-B")
+	missingKey := strings.Repeat("af", 32)
+	checkFailure := func(target string, wantCode codes.Code, wantDetail string) {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(a.ctx, 15*time.Second)
+		defer cancel()
+		_, err := a.api.Connect(ctx, &pb.ConnectRequest{Target: target})
+		if status.Code(err) != wantCode || !strings.Contains(status.Convert(err).Message(), wantDetail) {
+			t.Fatalf("connect %s: got %v, want %v with %q", target, err, wantCode, wantDetail)
+		}
+	}
+	checkFailure(missingKey, codes.Unavailable, "本机没有可用的灯塔")
+	endpoint, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer endpoint.Close()
+	checkFailure(endpoint.LocalAddr().String(), codes.Unavailable, "无法连接目标地址")
 	for _, n := range []*node{a, b} {
 		r, e := n.api.TrustPeer(n.ctx, &pb.TrustPeerRequest{PublicKey: key, Label: "@lighthouse: integration"})
 		must(t, r, e)
@@ -53,6 +75,9 @@ func TestLighthouseIdentityDiscoveryAndFailure(t *testing.T) {
 	}
 	// Allow the server heartbeat to mark the target online before discovery.
 	time.Sleep(2300 * time.Millisecond)
+	if lighthouse != nil {
+		checkFailure(missingKey, codes.NotFound, "已查询的灯塔中没有该设备")
+	}
 	r, e := a.api.TrustPeer(a.ctx, &pb.TrustPeerRequest{PublicKey: b.pub, Label: "B"})
 	must(t, r, e)
 	r, e = b.api.TrustPeer(b.ctx, &pb.TrustPeerRequest{PublicKey: a.pub, Label: "A"})

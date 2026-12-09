@@ -32,6 +32,8 @@ import (
 	"core/logger"
 
 	"github.com/quic-go/quic-go"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 var (
@@ -507,7 +509,7 @@ func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, 
 		}
 	}
 	seen := map[string]bool{}
-	var denial error
+	var denial, dialFailure error
 	try := func(ep netip.AddrPort, timeout time.Duration) bool {
 		if seen[ep.String()] || denial != nil {
 			return false
@@ -516,6 +518,9 @@ func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, 
 		_, err := m.dialPeerWithApproval(parent, net.UDPAddrFromAddrPort(ep), nil, pubKey, timeout, discoveryOnly)
 		if peerDenied(err) {
 			denial = err
+		}
+		if err != nil {
+			dialFailure = err
 		}
 		return err == nil
 	}
@@ -580,7 +585,11 @@ func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, 
 	id, _ := uuid.New().MarshalText()
 	ctx, cancel := context.WithTimeout(parent, pubKProbe.probeTTL)
 	defer cancel()
-	addresses := make(chan string, len(candidates))
+	type discoveryResult struct {
+		address string
+		err     error
+	}
+	results := make(chan discoveryResult, len(candidates))
 	request := &jetty_grpc.JettyPubConnectRequest{UUID: id, FormPubkey: m.Config.Key.PublicKey, ToPubKey: pubKey, Time: time.Now().String()}
 	go func() {
 		var wg sync.WaitGroup
@@ -595,18 +604,27 @@ func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, 
 					return
 				}
 				response, err := target.peer.grpcClient.JettyPubConnect(ctx, request)
-				if err == nil && response.GetAddr() != "" {
-					addresses <- response.GetAddr()
-				}
+				results <- discoveryResult{response.GetAddr(), err}
 			})
 		}
 		wg.Wait()
-		close(addresses)
+		close(results)
 	}()
 	var ipv4Fallback []netip.AddrPort
-	for address := range addresses {
-		ep, ok := discoveryEndpoint(address)
+	var queryFailure error
+	missing := 0
+	for result := range results {
+		if result.err != nil {
+			if discoveryTargetMissing(result.err) {
+				missing++
+			} else if queryFailure == nil {
+				queryFailure = result.err
+			}
+			continue
+		}
+		ep, ok := discoveryEndpoint(result.address)
 		if !ok {
+			queryFailure = fmt.Errorf("%w：灯塔返回了无效的目标地址", ErrPeerNetwork)
 			continue
 		}
 		if preferIPv6 && ep.Addr().Is4() {
@@ -631,7 +649,28 @@ func (m *NatInfoManager) toPubKeyConnect(parent context.Context, pubKey string, 
 	if denial != nil {
 		return denial
 	}
-	return errors.New("未能直连目标，请检查双方灯塔连接与信任设置")
+	if err := parent.Err(); err != nil {
+		return err
+	}
+	if dialFailure != nil {
+		return fmt.Errorf("尝试连接目标地址失败：%w", dialFailure)
+	}
+	if len(candidates) == 0 {
+		return fmt.Errorf("%w：本机没有可用的灯塔，无法查找目标设备", ErrPeerNetwork)
+	}
+	if missing == len(candidates) {
+		return fmt.Errorf("%w：已查询的灯塔中没有该设备，可能是公钥有误或设备未上线", ErrTargetNotFound)
+	}
+	if queryFailure != nil {
+		message := status.Convert(queryFailure).Message()
+		switch status.Code(queryFailure) {
+		case codes.Unavailable, codes.DeadlineExceeded, codes.Canceled:
+			return fmt.Errorf("%w：灯塔查询失败：%s", ErrPeerNetwork, message)
+		default:
+			return fmt.Errorf("灯塔查询失败：%w", queryFailure)
+		}
+	}
+	return fmt.Errorf("%w：灯塔查询超时，无法确认目标是否在线", ErrPeerNetwork)
 }
 
 func (m *NatInfoManager) AddIPPool(pool *IPPool) {

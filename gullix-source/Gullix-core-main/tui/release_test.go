@@ -40,6 +40,8 @@ func TestCheckTUIRelease(t *testing.T) {
 		{"installed is ahead", "linux", "arm", "0.7.5", linuxOnly, linuxARMv7, "Installed version is newer than the published release", http.StatusOK, false},
 		{"desktop installer is excluded", "windows", "amd64", "0.7.3", linuxOnly, "", "No TUI package is published for this platform", 0, false},
 		{"missing installer is reported", "windows", "amd64", "0.7.9", windows, windowsX64, "The listed TUI package is unavailable for download", http.StatusNotFound, true},
+		{"annual release recognizes a hotfix", "windows", "amd64", "26.1", checksumEntry("Gullix-TUI-26.1-windows-amd64-Setup.exe") + checksumEntry("Gullix-TUI-26.1.1-windows-amd64-Setup.exe"), "Gullix-TUI-26.1.1-windows-amd64-Setup.exe", "Update available · 26.1.1", http.StatusOK, false},
+		{"legacy release recognizes a calendar release", "windows", "amd64", "0.7.5", checksumEntry("Gullix-TUI-26.1-windows-amd64-Setup.exe"), "Gullix-TUI-26.1-windows-amd64-Setup.exe", "Update available · 26.1", http.StatusOK, false},
 		{"HTML is not a checksum list", "windows", "amd64", "0.7.3", "<html>Maintenance</html>", "", "Invalid official checksum list", 0, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

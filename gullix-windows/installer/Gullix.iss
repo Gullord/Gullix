@@ -11,6 +11,7 @@
   #define OutputRoot "..\dist"
 #endif
 [Setup]
+SetupArchitecture=x64
 AppId={{B8C34FA9-4E29-4F68-A979-EE813B3A1977}
 AppName=Gullix
 AppVersion={#AppVersion}

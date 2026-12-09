@@ -23,6 +23,7 @@ import (
 	"core/load"
 	"core/logger"
 	"core/tun"
+	"core/version"
 	"flag"
 	"fmt"
 	"io"
@@ -34,6 +35,9 @@ import (
 )
 
 func main() {
+	if version.PrintIfRequested(os.Args[1:]) {
+		return
+	}
 	if handled, err := runPlatformHelper(os.Args[1:]); handled {
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -54,6 +58,7 @@ func main() {
 	}
 	diagnosticEvents := os.Getenv("GULLIX_DIAGNOSTIC_EVENTS") == "1"
 	logger.InitLogger("logs/core.log", !*managed && !diagnosticEvents, diagnosticEvents)
+	logger.Sugar.Infof("核心启动: %s", version.Full())
 	err := run(*managed, *clockNotBefore)
 	if err != nil {
 		if !diagnosticEvents {

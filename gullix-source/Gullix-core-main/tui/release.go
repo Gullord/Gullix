@@ -21,7 +21,7 @@ const (
 	maxChecksumList    = 256 * 1024
 )
 
-var releaseVersionPattern = regexp.MustCompile(`^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$`)
+var releaseVersionPattern = regexp.MustCompile(`^[0-9]{1,6}\.[0-9]{1,6}(\.[0-9]{1,6})?$`)
 
 func (m *terminal) checkUpdate(cmd *command) {
 	portal, version := account.PortalURL, m.version

@@ -201,7 +201,7 @@ class ErrorDiagnostics {
     'occurredAt': time,
     'code': code.wireName,
     'location': location,
-    'version': version,
+    'version': '.'.allMatches(version).length == 1 ? '$version.0' : version,
     'platform': defaultTargetPlatform.name,
     if ((publicKey.isNotEmpty ? publicKey : _publicKey).isNotEmpty)
       'publicKey': publicKey.isNotEmpty ? publicKey : _publicKey,

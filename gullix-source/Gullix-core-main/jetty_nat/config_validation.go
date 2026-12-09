@@ -100,6 +100,10 @@ func (a *AppConfig) Validate() error {
 		(a.Lighthouse.RegistryTokenFile == "" && a.Lighthouse.CommunityAddress == "")) {
 		return invalidConfig("LighthouseConfig.RegistryURL", "集群灯塔需开启 Serve，配置 HTTPS 地址和凭据文件")
 	}
+	if a.Lighthouse.ManagementURL != "" && (!a.Lighthouse.CommunityRelay || !validRegistryURL(a.Lighthouse.ManagementURL) ||
+		validateAutoConnAddr(a.Lighthouse.ManagementAddress) != nil) {
+		return invalidConfig("LighthouseConfig.ManagementURL", "网页管理需要自建灯塔、HTTPS 网址和灯塔 UDP 地址")
+	}
 	if a.Lighthouse.AutoConnect && a.Lighthouse.Addr != "" {
 		if err := validateAutoConnAddr(a.Lighthouse.Addr); err != nil {
 			return invalidConfig("LighthouseConfig.Addr", "自动连接地址格式无效")

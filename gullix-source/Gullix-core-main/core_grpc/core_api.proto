@@ -1,7 +1,7 @@
 syntax = "proto3";
 package JettyNat;
 
-option go_package = "./core_grpc/core_grpc;core_grpc";
+option go_package = "core/core_grpc;core_grpc";
 
 message InfoDTO {
   string Name = 1;
@@ -179,6 +179,16 @@ message GetViewInfoResponse {
   bool SupportsPinnedAddressFallback = 5;
 }
 
+// GetVersionResponse describes the running core binary.
+message GetVersionResponse {
+  string Version = 1;
+  string Commit = 2;
+  string Date = 3;
+  string Go = 4;
+  string Platform = 5;
+  bool Dirty = 6;
+}
+
 message ToPubKeyConnectRequest {
   string PubKey = 1;
 }
@@ -284,4 +294,5 @@ service CoreEngine {
   rpc SubscribeCoreMsg (SubscribeConnectRequest) returns (stream CoreMsg);
   // Stream unknown inbound peer requests to the local authenticated desktop for approval.
   rpc BindConnectEvent (stream Decision) returns (stream ConnEvent);
+  rpc GetVersion (NullRequest) returns (GetVersionResponse);
 }

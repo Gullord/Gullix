@@ -190,7 +190,10 @@ func (m *NatInfoManager) dialPeerWithApproval(ctx context.Context, addr net.Addr
 	}
 	conn, err := m.QUICTransport.Dial(dial, addr, m.Config.TlsConfig, m.Config.QuicConfig)
 	if err != nil {
-		return nil, err
+		if peerDenied(err) || ctx.Err() != nil {
+			return nil, err
+		}
+		return nil, fmt.Errorf("%w：无法连接目标地址 %s：%w", ErrPeerNetwork, addr, err)
 	}
 	stop := context.AfterFunc(ctx, func() { _ = conn.CloseWithError(0, "relay connection canceled") })
 	defer stop()

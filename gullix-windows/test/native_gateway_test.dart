@@ -22,6 +22,9 @@ void main() {
       try {
         await gateway.discover();
         expect(gateway.initialized, isFalse);
+        final installedVersion = await gateway.coreVersion();
+        expect(installedVersion, startsWith('v'));
+        expect(gateway.ownsProcess, isFalse);
         await gateway.createIdentity('Dart测试电脑');
         expect(gateway.initialized, isTrue);
         // Reserve ephemeral ports to avoid collisions with a user's running core.
@@ -50,6 +53,7 @@ void main() {
         });
         await gateway.start();
         expect(gateway.ownsProcess, isTrue);
+        expect(await gateway.coreVersion(), installedVersion);
         final snapshot = await gateway.refresh();
         expect(snapshot.name, 'Dart测试电脑');
         expect(snapshot.publicKey.length, 64);

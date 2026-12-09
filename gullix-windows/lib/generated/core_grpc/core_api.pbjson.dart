@@ -601,6 +601,25 @@ final $typed_data.Uint8List getViewInfoResponseDescriptor = $convert.base64Decod
     'tEaWFnbm9zdGljRFRPUhFOZXR3b3JrRGlhZ25vc3RpYxJECh1TdXBwb3J0c1Bpbm5lZEFkZHJl'
     'c3NGYWxsYmFjaxgFIAEoCFIdU3VwcG9ydHNQaW5uZWRBZGRyZXNzRmFsbGJhY2s=');
 
+@$core.Deprecated('Use getVersionResponseDescriptor instead')
+const GetVersionResponse$json = {
+  '1': 'GetVersionResponse',
+  '2': [
+    {'1': 'Version', '3': 1, '4': 1, '5': 9, '10': 'Version'},
+    {'1': 'Commit', '3': 2, '4': 1, '5': 9, '10': 'Commit'},
+    {'1': 'Date', '3': 3, '4': 1, '5': 9, '10': 'Date'},
+    {'1': 'Go', '3': 4, '4': 1, '5': 9, '10': 'Go'},
+    {'1': 'Platform', '3': 5, '4': 1, '5': 9, '10': 'Platform'},
+    {'1': 'Dirty', '3': 6, '4': 1, '5': 8, '10': 'Dirty'},
+  ],
+};
+
+/// Descriptor for `GetVersionResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getVersionResponseDescriptor = $convert.base64Decode(
+    'ChJHZXRWZXJzaW9uUmVzcG9uc2USGAoHVmVyc2lvbhgBIAEoCVIHVmVyc2lvbhIWCgZDb21taX'
+    'QYAiABKAlSBkNvbW1pdBISCgREYXRlGAMgASgJUgREYXRlEg4KAkdvGAQgASgJUgJHbxIaCghQ'
+    'bGF0Zm9ybRgFIAEoCVIIUGxhdGZvcm0SFAoFRGlydHkYBiABKAhSBURpcnR5');
+
 @$core.Deprecated('Use toPubKeyConnectRequestDescriptor instead')
 const ToPubKeyConnectRequest$json = {
   '1': 'ToPubKeyConnectRequest',

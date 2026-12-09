@@ -1,6 +1,6 @@
 # 自建 Gullix 灯塔部署手册
 
-本手册适用于 Gullix **0.7.5** 灯塔安装包。你可以在自己的 Linux 服务器上搭建一座灯塔，加入 Gullix 公共灯塔池，或通过地址和公钥手动配置给自己的设备。
+本手册适用于 Gullix **26.1** 灯塔安装包。你可以在自己的 Linux 服务器上搭建一座灯塔，加入 Gullix 公共灯塔池，或通过地址和公钥手动配置给自己的设备。
 
 ## 1. 选择部署模式
 
@@ -37,19 +37,13 @@ sudo ufw status verbose
 
 ## 3. 下载并校验安装包
 
-从[官网下载页](https://2t2t.top/download.html)选择 **Gullix 灯塔**。也可以直接下载 [Linux amd64 部署包](https://2t2t.top/downloads/Gullix-Lighthouse-0.7.5-linux-amd64.tar.gz)或 [Linux arm64 部署包](https://2t2t.top/downloads/Gullix-Lighthouse-0.7.5-linux-arm64.tar.gz)。两个文件的校验值均可在[官方 SHA-256 清单](https://2t2t.top/downloads/SHA256SUMS)查到。
+从 Gullix 26.1 的 GitHub Releases 下载与服务器架构匹配的灯塔包和 `SHA256SUMS`，放在同一目录并执行校验。64 位 ARM 服务器将第一行改成 `arch=arm64`。
 
-以下命令以 amd64 为例。64 位 ARM 服务器把第一行改为 `arch=arm64`。先在新建的临时目录里下载并校验文件。
-
-```sh
+~~~sh
 arch=amd64
-bundle="Gullix-Lighthouse-0.7.5-linux-$arch"
-base="https://2t2t.top/downloads"
-work_dir=$(mktemp -d) && cd "$work_dir" &&
-  curl -fLO "$base/$bundle.tar.gz" &&
-  curl -fLO "$base/SHA256SUMS" &&
-  awk -v file="$bundle.tar.gz" '$2 == file' SHA256SUMS | sha256sum -c -
-```
+bundle="Gullix-Lighthouse-26.1-linux-$arch"
+awk -v file="$bundle.tar.gz" '$2 == file' SHA256SUMS | sha256sum -c -
+~~~
 
 确认输出为 `OK` 后，在同一终端解压，并留在解压出来的目录执行下一步。若校验失败，请重新下载并复核架构及文件名。
 
@@ -129,6 +123,12 @@ sudo sh ./install.sh --community \
 ```
 
 灯塔会校验请求方持有对应私钥。该参数只控制这座灯塔的中继速率，设备之间仍按原有方式授权。每次传入 `--owner-key` 时应提供完整名单，脚本会替换原名单。省略该参数会保留原名单，使用 `--clear-owner-keys` 可清空。更新时带上原来的 `--private` 或 `--listen-port` 等模式和端口参数。
+
+### 在网页上管理豁免
+
+使用支持网页管理的灯塔包后，在个人控制台打开「我的灯塔」，输入灯塔公钥并生成绑定码。在服务器上重新执行原安装命令，加上 `--bind`，然后在终端提示中粘贴绑定码。绑定码有效期为 10 分钟。手动配置的灯塔也可以绑定，执行时保留 `--private`。服务器需要能通过出站 HTTPS 访问管理网站。
+
+首次绑定会导入现有 `--owner-key` 名单。之后在「我的灯塔」里选择已绑定设备或录入设备公钥，保存中继豁免策略。灯塔确认应用后，网页显示「已生效」。灯塔离线时会继续使用上次保存的版本，重新上线后应用待同步的版本。运行中的中继会话也会应用更新。
 
 ## 8. 备份、升级与停用
 

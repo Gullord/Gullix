@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grpc/grpc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gullix_desktop/main.dart';
 import 'package:gullix_desktop/core/controller.dart';
@@ -21,6 +22,13 @@ class UninitializedGateway extends DemoGateway {
   Future<void> discover() async {}
   @override
   Future<CoreSnapshot> refresh() async => throw StateError('尚未创建本机身份');
+}
+
+class CoreVersionGateway extends UninitializedGateway {
+  final version = Completer<String?>();
+
+  @override
+  Future<String?> coreVersion() => version.future;
 }
 
 class ApprovalDemoGateway extends DemoGateway {
@@ -66,15 +74,41 @@ class AccountPeersDemoGateway extends DemoGateway {
   };
 
   String? connectedKey;
+  GrpcError? connectionError;
 
   @override
   Future<void> connectKey(String key) async {
+    if (connectionError case final error?) throw error;
     connectedKey = key;
   }
 }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('settings show the installed version with the core offline', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final gateway = CoreVersionGateway();
+    final controller = AppController(gateway);
+    addTearDown(controller.shutdown);
+    await controller.initialize();
+    await tester.pumpWidget(GullixApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('设置').first);
+    await tester.pumpAndSettle();
+
+    expect(controller.connected, isFalse);
+    expect(find.text('内核版本'), findsOneWidget);
+    expect(find.text('正在读取…'), findsOneWidget);
+    gateway.version.complete('v0.1.0-dev.34+g0123456');
+    await tester.pumpAndSettle();
+    expect(find.text('v0.1.0-dev.34+g0123456'), findsOneWidget);
+  });
+
   testWidgets('same-account devices appear once and connect by key', (
     tester,
   ) async {
@@ -101,6 +135,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(gateway.connectedKey, 'e' * 64);
     expect(controller.snapshot.trusted, isEmpty);
+  });
+
+  testWidgets('dark connection toasts show the specific core error in white', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final gateway = AccountPeersDemoGateway();
+    final controller = AppController(gateway);
+    addTearDown(controller.shutdown);
+    await controller.initialize();
+    await controller.setTheme('dark');
+    await tester.pumpWidget(GullixApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('设备').first);
+    await tester.pumpAndSettle();
+
+    final connect = find.widgetWithText(TextButton, '连接');
+    await tester.ensureVisible(connect);
+    for (final (code, message) in [
+      (StatusCode.notFound, '未找到目标：已查询的灯塔中没有该设备'),
+      (StatusCode.unavailable, '网络连接失败：无法连接目标地址'),
+    ]) {
+      gateway.connectionError = GrpcError.custom(code, message, const []);
+      await tester.tap(connect);
+      await tester.pumpAndSettle();
+      final notice = tester.widget<Text>(find.text(message));
+      expect(notice.style?.color, Colors.white);
+      expect(controller.activities.first.message, message);
+    }
   });
   testWidgets(
     'overview settings persist a separate width and ratio for each card',

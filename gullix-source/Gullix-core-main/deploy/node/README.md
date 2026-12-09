@@ -1,16 +1,16 @@
-# Gullix TUI 0.7.5
+# Gullix TUI 26.1
 
 Gullix TUI 与配套核心可在 Linux amd64、arm64、armv7 和 Windows 10/11 x64、ARM64 运行。安装包包含核心与身份初始化器。每个包有独立 SHA-256 校验文件。
 
 ## Windows 安装
 
-双击匹配架构的 `Gullix-TUI-0.7.5-windows-*-Setup.exe`，然后从开始菜单打开 **Gullix TUI**。默认按当前用户安装。安装向导可选简体中文或 English。向导的选择会作为 TUI 的初始语言，TUI 内已保存的语言优先。无人值守安装可传入 `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`，并用 `/LANG=zh_CN` 或 `/LANG=en` 指定安装语言。
+双击匹配架构的 `Gullix-TUI-26.1-windows-*-Setup.exe`，然后从开始菜单打开 **Gullix TUI**。默认按当前用户安装。安装向导可选简体中文或 English。向导的选择会作为 TUI 的初始语言，TUI 内已保存的语言优先。无人值守安装可传入 `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`，并用 `/LANG=zh_CN` 或 `/LANG=en` 指定安装语言。
 
 默认身份目录是 `%LOCALAPPDATA%\Gullix\Terminal`。首次进入按 `a` 创建身份，再按 `a` 启动核心。已有 Windows 图形版或其他 Gullix 身份时，可从终端使用 `gullix-tui.exe --data-dir "C:\path\to\Gullix"`。选择正确架构的安装包可获得相应的 Wintun DLL。启用 TUN 时以管理员身份运行核心，并让双方互信、都开启 TUN。
 
 ## Linux 一键部署
 
-解压与机器架构匹配的 `Gullix-node-0.7.5-linux-*.tar.gz`，进入解压目录，执行以下命令。
+解压与机器架构匹配的 `Gullix-node-26.1-linux-*.tar.gz`，进入解压目录，执行以下命令。
 
 ```sh
 sh install.sh --name MyNode

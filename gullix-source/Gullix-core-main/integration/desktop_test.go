@@ -137,6 +137,11 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	a := startNode(t, binary, "Windows电脑#panda")
 	b := startNode(t, binary, "Windows电脑#koala")
 	// Real TLS channels trust only the certificate exported by each process.
+	unauthenticated, stop := context.WithTimeout(context.Background(), 4*time.Second)
+	defer stop()
+	if _, e := a.api.GetVersion(unauthenticated, &pb.NullRequest{}); status.Code(e) != codes.Unauthenticated {
+		t.Fatalf("GetVersion without PassKey: %v", e)
+	}
 	stream, e := a.api.SubscribeCurrentSpeed(context.Background(), &pb.SubscribeConnectRequest{})
 	if e == nil {
 		_, e = stream.Recv()
@@ -146,6 +151,18 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(a.ctx, 4*time.Second)
 	defer cancel()
+	build, e := a.api.GetVersion(ctx, &pb.NullRequest{})
+	if e != nil {
+		t.Fatalf("GetVersion with PassKey: %v", e)
+	}
+	versionCommand := exec.CommandContext(ctx, binary, "--version")
+	versionCommand.Dir = t.TempDir()
+	line, e := versionCommand.Output()
+	if e != nil || build.GetVersion() == "" || build.GetPlatform() == "" ||
+		!strings.HasPrefix(string(line), "Gullix-core "+build.GetVersion()+" ") ||
+		(build.GetCommit() != "" && !strings.Contains(string(line), "commit "+build.GetCommit())) {
+		t.Fatalf("GetVersion and CLI differ: RPC=%v CLI=%q error=%v", build, line, e)
+	}
 	speed, e := a.api.SubscribeCurrentSpeed(ctx, &pb.SubscribeConnectRequest{})
 	if e != nil {
 		t.Fatal(e)

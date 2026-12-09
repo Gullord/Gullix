@@ -264,7 +264,7 @@ func (j *jettyControlServer) ToRelayRequest(c context.Context, r *jetty_grpc.Rel
 			}
 		}()
 		if m.Config.Lighthouse.CommunityRelay {
-			f.setRelayBandwidth(m.relayController.localLimiter(f.context(), source, m.Config.Lighthouse.RelayOwnerKeys))
+			f.setRelayBandwidth(m.relayController.localLimiter(f.context(), source))
 		} else {
 			meter, err := m.relayController.open(setupCtx, f.context(), source, r.ToPubKey)
 			if err != nil {

@@ -86,6 +86,8 @@ type LighthouseConfig struct {
 	CommunityRelay    bool   `ini:"CommunityRelay"`
 	CommunityAddress  string `ini:"CommunityAddress"`
 	RelayOwnerKeys    string `ini:"RelayOwnerKeys"`
+	ManagementURL     string `ini:"ManagementURL"`
+	ManagementAddress string `ini:"ManagementAddress"`
 	RegistryURL       string `ini:"RegistryURL"`
 	RegistryTokenFile string `ini:"RegistryTokenFile"`
 	ManagedRelay      bool   `ini:"ManagedRelay"`

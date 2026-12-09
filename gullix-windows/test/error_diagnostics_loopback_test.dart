@@ -55,7 +55,7 @@ void main() {
       'occurredAt': allOf(isA<int>(), inInclusiveRange(before, after)),
       'code': 'core_error',
       'location': 'engine/start.go:42',
-      'version': gullixVersion,
+      'version': gullixVersion == '26.1' ? '26.1.0' : gullixVersion,
       'platform': defaultTargetPlatform.name,
       'publicKey': 'a' * 64,
       'account': 'panda_user',

@@ -10,7 +10,9 @@ void main() {
   testWidgets('reports only opted-in errors and excludes raw details', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      ErrorDiagnostics.enabledKey: false,
+    });
     final requests = <http.Request>[];
     final diagnostics = ErrorDiagnostics(
       createClient: () => MockClient((request) async {
@@ -19,6 +21,7 @@ void main() {
       }),
     );
     diagnostics.initialize(await SharedPreferences.getInstance());
+    diagnostics.setDeviceIdentity(publicKey: '', account: '');
     diagnostics.record(DiagnosticCode.coreError, source: 'engine/start.go:42');
     await tester.pump();
     expect(requests, isEmpty);
@@ -52,6 +55,7 @@ void main() {
       ]),
     );
     expect(report['code'], 'flutter_exception');
+    expect(report['version'], matches(RegExp(r'^\d+\.\d+\.\d+$')));
     expect(report['location'], 'core/engine.dart:42');
     expect(request.body, isNot(contains('private information')));
     expect(request.body, isNot(contains('C:/Users')));
@@ -70,6 +74,7 @@ void main() {
       }),
     );
     diagnostics.initialize(preferences);
+    diagnostics.setDeviceIdentity(publicKey: '', account: '');
     diagnostics.record(DiagnosticCode.coreError, source: 'engine/start.go:42');
     await tester.pump();
     expect(requests, hasLength(1));

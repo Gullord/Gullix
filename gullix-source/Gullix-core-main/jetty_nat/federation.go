@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"time"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"gopkg.in/ini.v1"
 )
 
@@ -140,8 +142,11 @@ func (m *NatInfoManager) forwardDiscovery(ctx context.Context, source, target, e
 	if sourceAddr.Addr().Is6() {
 		candidate = m.ipv6Peer(target)
 	}
-	if !m.currentOnlinePeer(candidate) || m.Config.federationPeer(target) || candidate.IsRelay() || candidate.Addr == nil {
-		return nil, errors.New("目标未接入此灯塔")
+	if !m.currentOnlinePeer(candidate) || m.Config.federationPeer(target) || candidate.IsRelay() {
+		return nil, status.Error(codes.NotFound, "目标未接入此灯塔")
+	}
+	if candidate.Addr == nil {
+		return nil, status.Error(codes.Unavailable, "目标在灯塔在线，但没有可用地址")
 	}
 	targetAddr, validTarget := discoveryEndpoint(candidate.Addr.String())
 	if !validTarget {
@@ -157,7 +162,7 @@ func (m *NatInfoManager) forwardDiscovery(ctx context.Context, source, target, e
 		TargetName: source, Addr: sourceAddr.String(), Time: time.Now().UTC().Format(time.RFC3339Nano),
 	})
 	if err != nil {
-		return nil, err
+		return nil, status.Errorf(codes.Unavailable, "灯塔无法通知在线目标：%s", status.Convert(err).Message())
 	}
 	return &jetty_grpc.JettyPubConnectRespown{Addr: targetAddr.String()}, nil
 }
