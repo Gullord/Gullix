@@ -15,7 +15,7 @@
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-3.47.6-02569B?style=flat-square&logo=flutter&logoColor=white)
 
-[Website](https://2t2t.top) · [Features](#features) · [Screenshots](#screenshots) · [Download](#download) · [Quick start](#quick-start) · [Architecture](#architecture) · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md)
+[Website](https://2t2t.top) · [Features](#features) · [Screenshots](#screenshots) · [Terminal workspace](#terminal-workspace-tui) · [Download](#download) · [Quick start](#quick-start) · [Architecture](#architecture) · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -26,9 +26,9 @@
   </picture>
 </p>
 
-Gullix gives every device its own identity, connects nodes once both sides approve, and shares local TCP/UDP services with trusted devices. Lighthouses only handle discovery and connection brokering; application traffic always travels over the QUIC link between the two devices.
+Gullix gives each device its own identity, connects nodes once both sides approve, and shares local TCP/UDP services with trusted devices. Lighthouses assist with discovery and hole punching. Devices can connect directly over QUIC or relay traffic through a shared lighthouse that supports relaying.
 
-The network core originates from **[X140J/Gullix-core](https://github.com/X140J/Gullix-core)** and keeps evolving here. The desktop client is built with Flutter, with sidebar and card interactions inspired by FlClash.
+The network core originates from **[X140J/Gullix-core](https://github.com/X140J/Gullix-core)** and continues to evolve here. Gullix offers a Flutter graphical client and a terminal user interface (TUI) that both manage the Go core through its local control interface. The graphical client draws on FlClash for its sidebar and card interactions.
 
 This repository holds the sources, protocols, tests and build tooling for the client and the network core. Account activation and the web portal ([2t2t.top](https://2t2t.top)) are provided by a separately deployed service whose source is not part of this repository.
 
@@ -37,10 +37,10 @@ This repository holds the sources, protocols, tests and build tooling for the cl
 - **One client, four platforms**: Windows amd64/arm64, Linux amd64/arm64, macOS 13+ Universal, and Android arm64-v8a/x86_64.
 - **Device-owned identity**: Ed25519 keys are generated locally and nodes are addressed by public key. The private key never leaves the device.
 - **Mutually approved connections**: connect over a reachable address or find the peer by public key through a lighthouse, then establish a QUIC link only after both allowlists agree.
-- **Service sharing**: publish local TCP/UDP services to trusted devices, and map remote services onto a loopback port.
+- **Service sharing**. Publish local TCP/UDP services to trusted devices or map remote services to a local IPv4 or IPv6 address. Mappings listen on loopback by default.
 - **Lighthouse discovery**: pinned public keys, candidate pool probing, and automatic switching based on success rate and latency jitter.
 - **Virtual networking**: once both sides enable TUN, agree on a virtual IPv4 address and reach the peer across networks.
-- **Terminal workspace**: a single-binary TUI for Windows, Linux amd64/arm64/armv7, Allwinner V3s and Docker, optionally running as a systemd user service.
+- **Terminal workspace**. Manage nodes with the keyboard on Windows, Linux, Allwinner V3s or Docker. The TUI can connect to a core kept running by systemd or another service manager.
 - **Open source**: AGPL-3.0, with architecture docs, tests and a multi-platform release pipeline.
 
 ## Screenshots
@@ -50,6 +50,23 @@ This repository holds the sources, protocols, tests and build tooling for the cl
 </p>
 
 The interface supports light, dark and system themes, adapts from a full sidebar to a narrow icon rail, and switches between Simplified Chinese and English. Screenshots are taken from the client's browser demo mode, which uses in-memory sample data.
+
+## Terminal workspace (TUI)
+
+See live traffic and connection topology, approve incoming requests, manage device trust, and publish or map TCP/UDP services. Press `1`–`7` for Overview, Devices, Services, Topology, Approvals, Activity and Settings. Press `:` for the command palette or `?` for shortcuts. Switch languages with `:language zh-CN` or `:language en`.
+
+**Windows.** Run the TUI installer for your architecture and open **Gullix TUI** from the Start menu. On the Overview page, press `a` to create a device identity, then press `a` again to start the core. To use an existing identity, launch `gullix-tui.exe --data-dir "C:\path\to\Gullix"`.
+
+**Linux.** Extract the node package for your architecture and run these commands from the extracted directory. Enter `:start` in the TUI to start the core.
+
+~~~sh
+sh install.sh --name MyNode
+"$HOME/.local/bin/gullix-tui"
+~~~
+
+For a persistent node, run `sh install.sh --service --name MyNode` from a systemd user session, then open the TUI. Press `q` to quit and stop any core the TUI started. A core started by systemd or another service manager continues running. Use `gullix-tui --data-dir DIR --status` to get core status as JSON.
+
+Get packages from the [download section](#download). The [terminal workspace guide](gullix-source/Gullix-core-main/deploy/node/README.md) covers packaging, the full shortcut list and V3s Buildroot installation. The [Docker TUI guide](gullix-source/Gullix-core-main/deploy/node/DOCKER.md) covers containers and persistent volumes.
 
 ## Download
 
@@ -99,18 +116,6 @@ $env:GULLIX_PORTAL_URL = 'https://portal.example.com'
 
 Loopback HTTP is accepted for development only; every other address must use HTTPS.
 
-### Terminal workspace
-
-On Linux, extract the matching `Gullix-node-0.7.5-linux-*.tar.gz` and one command installs, creates the identity and starts the service:
-
-~~~sh
-sh install.sh --service --name MyNode
-systemctl --user status gullix-core.service
-"$HOME/.local/bin/gullix-tui"
-~~~
-
-Keys `1`–`7` switch between overview, devices, services, topology, approvals, activity and settings, and `:language zh-CN` / `:language en` switches the interface language. The full key map, managed cluster access and upgrade path are documented in the [terminal workspace guide](gullix-source/Gullix-core-main/deploy/node/README.md).
-
 ### Lighthouses
 
 Running a lighthouse needs a Linux host with a public UDP entry point: the install script writes the service configuration, starts the service and prints its public key, after which the address and key are registered with the [public lighthouse pool](https://2t2t.top/lighthouse-pool.html). Clients pin the public key and pick a discovery service from their probe results. Deployment steps, rate limits and troubleshooting are in the [lighthouse guide](gullix-source/Gullix-core-main/deploy/lighthouse/README.md).
@@ -120,8 +125,10 @@ Running a lighthouse needs a Linux host with a public UDP entry point: the insta
 ```mermaid
 flowchart TB
     User[User] --> Desktop[Flutter desktop client]
+    User --> Terminal[Terminal workspace]
     Desktop -->|HTTPS activation and lighthouse pool| Portal[Account service · separate deployment]
     Desktop -->|TLS gRPC + local passkey| CoreA[Local Go core]
+    Terminal -->|TLS gRPC + local passkey| CoreA
     CoreA <-->|Node registration and key lookup| Lighthouse[Lighthouse node]
     CoreB[Peer Go core] <-->|Node registration and key lookup| Lighthouse
     CoreA <-->|QUIC node link / TCP and UDP forwarding| CoreB
@@ -132,8 +139,9 @@ flowchart TB
 | --- | --- |
 | Network core | Node identity, QUIC links, allowlist trust, lighthouse discovery, events, TCP/UDP forwarding and the TUN interface |
 | Desktop client | Talks to the local core over TLS gRPC, manages devices, services, status, theme and tray, and supervises the core process |
+| Terminal workspace | Uses local TLS gRPC to manage nodes, services and access approvals. Can start the core or connect to one already running |
 | Account service | Registration, email verification, activation keys, device binding and pre-start status checks (deployed separately) |
-| Lighthouse | Address discovery and connection brokering by public key; it never sees application traffic and grants no device access |
+| Lighthouse | Provides address discovery and connection brokering by public key, and forwards traffic when relaying is enabled. Devices approve access on both sides |
 
 The core and the local UI use a dedicated control protocol: the inter-node protocol and the local gRPC control surface are defined separately. The initializer creates the data directory and device identity explicitly and refuses to overwrite an existing one. Protocols and connection flows are covered in [Architecture and workflows](docs/ARCHITECTURE.md).
 
@@ -148,29 +156,31 @@ The core and the local UI use a dedicated control protocol: the inter-node proto
 | Android SDK 36 / NDK 28.2.13676358 / JDK 17 | Builds the APK |
 
 ~~~powershell
-# Windows client and installer (output in gullix-windows/dist/)
-cd gullix-windows
-./scripts/build-windows.ps1
+# Windows graphical client and installer (run from the repository root)
+./gullix-windows/scripts/build-windows.ps1
 
-# Core and initializer only
+# Go core, identity initializer and TUI
 cd gullix-source/Gullix-core-main
 New-Item -ItemType Directory -Path dist -Force
 go build -trimpath -o dist/gullix-core.exe .
 go build -trimpath -o dist/gullix-init.exe ./cmd/init
+go build -trimpath -o dist/gullix-tui.exe ./cmd
 ~~~
 
 ~~~bash
 # Linux / macOS desktop client
 bash gullix-windows/scripts/build-desktop.sh
+~~~
 
-# Headless Linux node packages (core + initializer + TUI)
+~~~powershell
+# Linux node packages (run in PowerShell from the repository root)
 ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version 0.7.5
 ~~~
 
 When the working directory contains non-ASCII characters, stage the build in a separate ASCII path:
 
 ~~~powershell
-./scripts/build-release-ascii.ps1 -BuildRoot 'C:/GullixBuild' -Flutter 'C:/path/to/flutter/bin/flutter.bat'
+./gullix-windows/scripts/build-release-ascii.ps1 -BuildRoot 'C:/GullixBuild' -Flutter 'C:/path/to/flutter/bin/flutter.bat'
 ~~~
 
 The Windows scripts locate the core sources by relative path, so keep the repository layout intact. TUN needs a Wintun runtime matching the target architecture together with its license. macOS Developer ID signing and notarization require the account owner's credentials; current releases are ad hoc signed.
@@ -182,6 +192,7 @@ Gullix/
 ├── gullix-source/Gullix-core-main/      # Go network core
 │   ├── main.go                         # Long-running core entry point
 │   ├── cmd/                            # TUI entry, identity init and account tools
+│   ├── tui/                            # Terminal interface and core process management
 │   ├── account/  auth/  desktopinit/    # Account API, keys and signing, data directory setup
 │   ├── engine/  core_grpc/  jetty_grpc/ # Local control surface and inter-node protocol
 │   ├── jetty_nat/                      # Networking, discovery, trust and forwarding
@@ -226,7 +237,7 @@ The repository only ships configuration templates without real keys. The root an
 ## Current limitations
 
 1. Connections across carriers, layered NAT and strict firewalls still need case-by-case verification; no lighthouse can guarantee hole punching everywhere.
-2. There is no automatic general-purpose relay fallback.
+2. Self-hosted lighthouses rate-limit relayed traffic by the initiating device's public key. Official relays use the account's traffic quota.
 3. TUN, routing and hosts changes need system privileges; real virtual-adapter scenarios require separate acceptance testing.
 4. Unbinding a device blocks future authentication, but a running core is not forcibly disconnected.
 5. Windows installer signing, full manual desktop acceptance and broader environment coverage can still improve.
