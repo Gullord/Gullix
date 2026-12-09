@@ -28,7 +28,7 @@
 
 Gullix 为每台设备生成独立身份，在双方授权后建立节点连接，并把本机 TCP/UDP 服务开放给可信设备。灯塔协助发现和打洞。设备可通过 QUIC 直连，也可在双方都接入同一座支持中继的灯塔时由该灯塔转发流量。
 
-网络核心源自 **[X140J/Gullix-core](https://github.com/X140J/Gullix-core)**，本仓库在其基础上继续演进。Gullix 提供 Flutter 图形客户端和终端工作台（TUI），两者都通过本机控制接口操作 Go 网络核心。图形界面交互参考 FlClash。
+网络核心源自 **[X140J/Gullix-core](https://github.com/X140J/Gullix-core)**，本仓库在其基础上继续演进。Gullix 提供 Flutter 图形客户端和终端工作台（TUI），两者都通过本机控制接口操作 Go 网络核心。
 
 本仓库包含客户端与网络核心的源码、协议、测试与构建工具。账号激活与官网门户（[2t2t.top](https://2t2t.top)）属于独立部署的服务，源码不在本仓库内。
 
@@ -240,7 +240,6 @@ Gullix 能够运行，首先归功于最初把这些技术公开出来的人。
 | 项目 | 与本项目的关系 |
 | --- | --- |
 | [X140J/Gullix-core](https://github.com/X140J/Gullix-core) | 网络核心的原始实现与设计来源 |
-| [concord-net/FlClash](https://github.com/concord-net/FlClash) | 桌面客户端侧栏、卡片与主题交互的视觉参考 |
 | [quic-go](https://github.com/quic-go/quic-go)、[gRPC-Go](https://github.com/grpc/grpc-go) 等 | Go 侧网络与接口依赖，许可见各模块 `go.mod` / `go.sum` |
 | Flutter 及插件 | 客户端框架与桌面集成，许可见 `pubspec.lock` 与 Flutter 许可页 |
 
