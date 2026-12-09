@@ -41,7 +41,11 @@ func Load(ctx context.Context, cancel context.CancelFunc) (wge *sync.WaitGroup, 
 		return nil, fmt.Errorf("核心控制接口启动失败: %w", err)
 	}
 
-	wg.Add(1)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		appCfg.RefreshAccountPeers(ctx, ".")
+	}()
 	go func() {
 		defer wg.Done()
 		account.RunConnectionReports(ctx, ".", func() telemetry.Snapshot { return m.ConnectionSnapshot() })

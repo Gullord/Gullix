@@ -651,7 +651,9 @@ extension _Dialogs on _GullixShellState {
   }
 
   Future<void> deviceDetails(Device d) async {
-    final traffic = d.key.isEmpty ? null : c.gateway.peerTraffic(d.key);
+    final traffic = !d.online || !c.connected || d.key.isEmpty
+        ? null
+        : c.gateway.peerTraffic(d.key);
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -659,7 +661,7 @@ extension _Dialogs on _GullixShellState {
           children: [
             Icon(deviceIcon(d.name), color: blue),
             const SizedBox(width: 12),
-            Text(d.name),
+            Flexible(child: Text(d.name)),
           ],
         ),
         content: SizedBox(
@@ -669,11 +671,16 @@ extension _Dialogs on _GullixShellState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               statusPill(
-                d.online ? c.tr('已连接', 'Connected') : c.tr('离线', 'Offline'),
+                deviceStatus(d),
                 d.online ? green : const Color(0xFF98A2B4),
               ),
+              if (d.accountPeer) ...[
+                const SizedBox(height: 8),
+                accountPeerBadge(),
+              ],
               const SizedBox(height: 20),
-              detailLine(c.tr('设备地址', 'Device address'), d.address),
+              if (d.address.isNotEmpty)
+                detailLine(c.tr('设备地址', 'Device address'), d.address),
               if (traffic != null)
                 FutureBuilder<PeerTraffic?>(
                   future: traffic,
@@ -767,6 +774,19 @@ extension _Dialogs on _GullixShellState {
           ),
         ),
         actions: [
+          if (d.accountPeer && !d.online)
+            TextButton(
+              onPressed: c.connected && !c.busy
+                  ? () {
+                      Navigator.pop(ctx);
+                      perform(
+                        () => c.gateway.connectKey(d.key),
+                        success: c.tr('已连接设备', 'Device connected'),
+                      );
+                    }
+                  : null,
+              child: Text(c.tr('连接', 'Connect')),
+            ),
           TextButton.icon(
             onPressed: !c.connected || d.key.isEmpty
                 ? null
@@ -1473,7 +1493,8 @@ extension _Dialogs on _GullixShellState {
             listenable: c,
             builder: (context, child) => ListView(
               children: [
-                if (c.snapshot.trustedDevices.isEmpty)
+                if (c.snapshot.trustedDevices.isEmpty &&
+                    c.gateway.accountPeers.isEmpty)
                   empty(
                     c.tr('尚未添加信任设备', 'No trusted devices'),
                     c.tr(
@@ -1481,6 +1502,12 @@ extension _Dialogs on _GullixShellState {
                       'Choose Accept and trust when a request arrives, or add a device here.',
                     ),
                     Icons.verified_user_outlined,
+                  ),
+                for (final entry in c.gateway.accountPeers.entries)
+                  ListTile(
+                    title: Text(entry.value),
+                    subtitle: Text(shortKey(entry.key)),
+                    trailing: accountPeerBadge(),
                   ),
                 for (final entry in c.snapshot.trustedDevices.entries)
                   ListTile(
@@ -1504,8 +1531,8 @@ extension _Dialogs on _GullixShellState {
                                 'Revoke trust for this device?',
                               ),
                               c.tr(
-                                '之后的新连接将被拒绝。已有连接请在设备页手动断开。',
-                                'New connections will be rejected. Disconnect existing connections in Devices.',
+                                '移除此公钥的手动授权。同账号设备仍按账号授权处理。已有连接可在设备页断开。',
+                                'Remove manual trust for this key. Same-account devices keep their account trust. You can end existing connections in Devices.',
                               ),
                               () =>
                                   c.gateway.trust(entry.key, '', remove: true),

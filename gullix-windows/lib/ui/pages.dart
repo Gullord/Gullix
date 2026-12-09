@@ -379,42 +379,45 @@ extension _Pages on _GullixShellState {
     );
   }
 
-  Widget overviewDevicesCard() => panel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        sectionTitle(
-          c.tr('我的设备', 'My devices'),
-          action: c.tr('查看全部  →', 'View all →'),
-          onTap: () => navigate(1),
-        ),
-        const SizedBox(height: 6),
-        if (c.snapshot.devices.isEmpty)
-          empty(
-            c.tr('还没有连接设备', 'No connected devices'),
-            c.tr(
-              '添加另一台电脑或硬件节点，开始第一次连接。',
-              'Add a computer or another node to start connecting.',
-            ),
-            Icons.devices_other_rounded,
-            action: c.tr('添加设备', 'Add device'),
-            onTap: c.connected ? addDevice : null,
+  Widget overviewDevicesCard() {
+    final devices = orderedDevices();
+    return panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          sectionTitle(
+            c.tr('我的设备', 'My devices'),
+            action: c.tr('查看全部  →', 'View all →'),
+            onTap: () => navigate(1),
           ),
-        for (final d in orderedDevices().take(3)) deviceRow(d),
-        if (c.snapshot.devices.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: c.connected ? addDevice : null,
-              icon: const Icon(Icons.add, size: 16),
-              label: Text(c.tr('连接另一台设备', 'Connect a device')),
+          const SizedBox(height: 6),
+          if (devices.isEmpty)
+            empty(
+              c.tr('还没有连接设备', 'No connected devices'),
+              c.tr(
+                '添加另一台电脑或硬件节点，开始第一次连接。',
+                'Add a computer or another node to start connecting.',
+              ),
+              Icons.devices_other_rounded,
+              action: c.tr('添加设备', 'Add device'),
+              onTap: c.connected ? addDevice : null,
             ),
-          ),
+          for (final d in devices.take(3)) deviceRow(d),
+          if (devices.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: c.connected ? addDevice : null,
+                icon: const Icon(Icons.add, size: 16),
+                label: Text(c.tr('连接另一台设备', 'Connect a device')),
+              ),
+            ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Widget overviewServicesCard() => panel(
     child: Column(
@@ -589,17 +592,40 @@ extension _Pages on _GullixShellState {
     ),
   );
   List<Device> orderedDevices() {
-    final list = List.of(c.snapshot.devices);
+    final accountPeers = Map.of(c.gateway.accountPeers)
+      ..remove(c.snapshot.publicKey);
+    final list = [
+      for (final d in c.snapshot.devices)
+        if (accountPeers.remove(d.key) case final name?)
+          d.withAccountName(name)
+        else
+          d,
+      for (final peer in accountPeers.entries)
+        Device(
+          name: peer.value,
+          key: peer.key,
+          address: '',
+          status: 'unconnected',
+          accountPeer: true,
+        ),
+    ];
     list.sort((a, b) {
       final fa = c.favorites.contains(a.key), fb = c.favorites.contains(b.key);
-      return fa == fb
-          ? a.name.compareTo(b.name)
-          : fa
-          ? -1
-          : 1;
+      if (fa != fb) return fa ? -1 : 1;
+      if (a.accountPeer != b.accountPeer) return a.accountPeer ? -1 : 1;
+      return a.name.compareTo(b.name);
     });
     return list;
   }
+
+  String deviceStatus(Device device) => device.online
+      ? c.tr('已连接', 'Connected')
+      : device.status == 'unconnected'
+      ? c.tr('未连接', 'Not connected')
+      : c.tr('离线', 'Offline');
+
+  Widget accountPeerBadge() =>
+      statusPill(c.tr('同账号 · 自动白名单', 'Same account · Trusted'), blue);
 
   IconData deviceIcon(String name) => name.toLowerCase().contains('nas')
       ? Icons.dns_outlined
@@ -641,7 +667,9 @@ extension _Pages on _GullixShellState {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  d.online
+                  d.accountPeer
+                      ? c.tr('同账号 · 自动白名单', 'Same account · Trusted')
+                      : d.online
                       ? '${d.services} 项活跃转发 · 点击查看详情'
                       : c.tr('设备暂时离线', 'Device offline'),
                   style: const TextStyle(
@@ -653,7 +681,7 @@ extension _Pages on _GullixShellState {
             ),
           ),
           statusPill(
-            d.online ? c.tr('已连接', 'Connected') : c.tr('离线', 'Offline'),
+            deviceStatus(d),
             d.online ? green : const Color(0xFF99A3B5),
           ),
           const SizedBox(width: 6),
@@ -789,7 +817,8 @@ extension _Pages on _GullixShellState {
         .where(
           (d) =>
               (d.name.toLowerCase().contains(query.toLowerCase()) ||
-                  d.address.contains(query)) &&
+                  d.address.contains(query) ||
+                  d.key.contains(query.toLowerCase())) &&
               (deviceFilter == '全部' ||
                   (deviceFilter == '在线' ? d.online : !d.online)),
         )
@@ -808,8 +837,8 @@ extension _Pages on _GullixShellState {
               const SizedBox(height: 8),
               Text(
                 c.tr(
-                  '输入对方公钥发起连接，等待对方确认。常用设备可以提前加入信任列表。',
-                  'Connect using the other device’s public key and wait for their confirmation. You can add frequent peers to your trusted list.',
+                  '同账号设备会自动显示在下方，可直接连接。连接其他设备时，可以输入对方的公钥。',
+                  'Your account devices appear below and are trusted automatically. Use a public key to connect to other devices.',
                 ),
                 style: TextStyle(fontSize: 12, height: 1.7),
               ),
@@ -822,7 +851,9 @@ extension _Pages on _GullixShellState {
                     label: Text(c.tr('添加信任节点', 'Add trusted node')),
                   ),
                   TextButton(
-                    onPressed: c.connected ? trustList : null,
+                    onPressed: c.connected || c.gateway.accountPeers.isNotEmpty
+                        ? trustList
+                        : null,
                     child: Text(c.tr('管理信任', 'Manage trust')),
                   ),
                   TextButton(
@@ -846,30 +877,29 @@ extension _Pages on _GullixShellState {
         ),
         const SizedBox(height: 18),
 
-        Row(
+        Wrap(
+          spacing: 9,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             for (final filter in ['全部', '在线', '离线'])
-              Padding(
-                padding: const EdgeInsets.only(right: 9),
-                child: ChoiceChip(
-                  label: Text(switch (filter) {
-                    '在线' => c.tr('在线', 'Online'),
-                    '离线' => c.tr('离线', 'Offline'),
-                    _ => c.tr('全部', 'All'),
-                  }),
-                  selected: deviceFilter == filter,
-                  onSelected: (_) => update(() => deviceFilter = filter),
-                  showCheckmark: false,
-                ),
+              ChoiceChip(
+                label: Text(switch (filter) {
+                  '在线' => c.tr('在线', 'Online'),
+                  '离线' => c.tr('离线', 'Offline'),
+                  _ => c.tr('全部', 'All'),
+                }),
+                selected: deviceFilter == filter,
+                onSelected: (_) => update(() => deviceFilter = filter),
+                showCheckmark: false,
               ),
-            const Spacer(),
             SizedBox(
               width: 260,
               child: TextField(
                 controller: search,
                 onChanged: (s) => update(() => query = s),
                 decoration: InputDecoration(
-                  hintText: c.tr('搜索设备名称或地址', 'Search by name or address'),
+                  hintText: c.tr('搜索名称、地址或公钥', 'Search name, address, or key'),
                   prefixIcon: Icon(Icons.search, size: 19),
                   isDense: true,
                 ),
@@ -885,8 +915,8 @@ extension _Pages on _GullixShellState {
                   ? c.tr('没有找到匹配的设备', 'No matching devices')
                   : c.tr('设备的故事，从连接开始', 'No devices yet'),
               c.tr(
-                '在另一台设备启动 Gullix，交换公钥后即可建立连接。',
-                'Run Gullix on another device and exchange public keys to connect.',
+                '在另一台设备上用同一账号激活 Gullix，即可在这里看到它。',
+                'Activate Gullix on another device with the same account to see it here.',
               ),
               Icons.devices_other_rounded,
               action: c.tr('添加设备', 'Add device'),
@@ -895,7 +925,11 @@ extension _Pages on _GullixShellState {
           ),
         LayoutBuilder(
           builder: (context, constraints) {
-            final cols = constraints.maxWidth > 1000 ? 3 : 2;
+            final cols = constraints.maxWidth > 1000
+                ? 3
+                : constraints.maxWidth > 560
+                ? 2
+                : 1;
             final cardWidth = (constraints.maxWidth - (cols - 1) * 18) / cols;
             return Wrap(
               spacing: 18,
@@ -925,36 +959,42 @@ extension _Pages on _GullixShellState {
                                   size: 21,
                                 ),
                               ),
-                              PopupMenuButton<String>(
-                                tooltip: c.tr('设备操作', 'Device actions'),
-                                onSelected: (v) => perform(
-                                  () => c.gateway.deviceAction(
-                                    d.key.isEmpty ? d.name : d.key,
-                                    v,
-                                  ),
-                                  success: v == 'disconnect'
-                                      ? c.tr('已断开设备', 'Device disconnected')
-                                      : v == 'remove'
-                                      ? c.tr('已移除设备', 'Device removed')
-                                      : c.tr('已发送重连请求', 'Reconnect requested'),
-                                ),
-                                itemBuilder: (_) => [
-                                  PopupMenuItem(
-                                    value: d.online
-                                        ? 'disconnect'
-                                        : 'reconnect',
-                                    child: Text(
-                                      d.online
-                                          ? c.tr('断开连接', 'Disconnect')
-                                          : c.tr('重新连接', 'Reconnect'),
+                              if (d.status != 'unconnected')
+                                PopupMenuButton<String>(
+                                  tooltip: c.tr('设备操作', 'Device actions'),
+                                  onSelected: (v) => perform(
+                                    () => c.gateway.deviceAction(
+                                      d.key.isEmpty ? d.name : d.key,
+                                      v,
                                     ),
+                                    success: v == 'disconnect'
+                                        ? c.tr('已断开设备', 'Device disconnected')
+                                        : v == 'remove'
+                                        ? c.tr('已移除设备', 'Device removed')
+                                        : c.tr(
+                                            '已发送重连请求',
+                                            'Reconnect requested',
+                                          ),
                                   ),
-                                  PopupMenuItem(
-                                    value: 'remove',
-                                    child: Text(c.tr('移除设备', 'Remove device')),
-                                  ),
-                                ],
-                              ),
+                                  itemBuilder: (_) => [
+                                    PopupMenuItem(
+                                      value: d.online
+                                          ? 'disconnect'
+                                          : 'reconnect',
+                                      child: Text(
+                                        d.online
+                                            ? c.tr('断开连接', 'Disconnect')
+                                            : c.tr('重新连接', 'Reconnect'),
+                                      ),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'remove',
+                                      child: Text(
+                                        c.tr('移除设备', 'Remove device'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
                           const SizedBox(height: 17),
@@ -968,19 +1008,21 @@ extension _Pages on _GullixShellState {
                           ),
                           const SizedBox(height: 9),
                           Text(
-                            d.address,
+                            d.address.isEmpty ? shortKey(d.key) : d.address,
                             style: const TextStyle(
                               fontSize: 11,
                               fontFamily: 'Consolas',
                             ),
                           ),
+                          if (d.accountPeer) ...[
+                            const SizedBox(height: 8),
+                            accountPeerBadge(),
+                          ],
                           const SizedBox(height: 19),
                           Row(
                             children: [
                               statusPill(
-                                d.online
-                                    ? c.tr('已连接', 'Connected')
-                                    : c.tr('离线', 'Offline'),
+                                deviceStatus(d),
                                 d.online ? green : const Color(0xFF98A2B4),
                               ),
                               const Spacer(),
@@ -1006,16 +1048,33 @@ extension _Pages on _GullixShellState {
                                 ),
                               ),
                               const Spacer(),
-                              TextButton.icon(
-                                onPressed: d.online && c.connected
-                                    ? () => accessService(initialDevice: d)
-                                    : null,
-                                icon: const Icon(Icons.arrow_outward, size: 15),
-                                label: Text(
-                                  c.tr('访问服务', 'Access service'),
-                                  style: TextStyle(fontSize: 12),
+                              if (d.accountPeer && !d.online)
+                                TextButton(
+                                  onPressed: c.connected && !c.busy
+                                      ? () => perform(
+                                          () => c.gateway.connectKey(d.key),
+                                          success: c.tr(
+                                            '已连接设备',
+                                            'Device connected',
+                                          ),
+                                        )
+                                      : null,
+                                  child: Text(c.tr('连接', 'Connect')),
+                                )
+                              else
+                                TextButton.icon(
+                                  onPressed: d.online && c.connected
+                                      ? () => accessService(initialDevice: d)
+                                      : null,
+                                  icon: const Icon(
+                                    Icons.arrow_outward,
+                                    size: 15,
+                                  ),
+                                  label: Text(
+                                    c.tr('访问服务', 'Access service'),
+                                    style: TextStyle(fontSize: 12),
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ],
@@ -1543,8 +1602,8 @@ extension _Pages on _GullixShellState {
                   Icons.bug_report_outlined,
                   c.tr('自动上报错误', 'Automatically report errors'),
                   c.tr(
-                    '向 2t2t.top 发送错误类别、版本、平台和可用的代码位置。',
-                    'Send the error category, version, platform and available source location to 2t2t.top.',
+                    '默认开启，发送错误类别、版本和可用的代码位置。设备已绑定时会附带设备公钥与账号名，可随时关闭。',
+                    'Enabled by default. Sends the error category, version and available source location. Bound devices include their public key and account name. You can turn this off anytime.',
                   ),
                   Switch(
                     value: c.errorReporting,
@@ -1694,8 +1753,8 @@ extension _Pages on _GullixShellState {
               Icons.verified_user_outlined,
               c.tr('信任列表', 'Trusted devices'),
               c.tr(
-                '已授权 ${c.snapshot.trustedDevices.length} 台设备；删除信任不会自动断开已有会话',
-                '${c.snapshot.trustedDevices.length} trusted devices. Revoking trust does not end existing sessions.',
+                '手动授权 ${c.snapshot.trustedDevices.length} 台 · 同账号 ${c.gateway.accountPeers.length} 台',
+                '${c.snapshot.trustedDevices.length} manually trusted · ${c.gateway.accountPeers.length} on this account',
               ),
               Wrap(
                 spacing: 8,
@@ -1705,7 +1764,9 @@ extension _Pages on _GullixShellState {
                     child: Text(c.tr('添加信任节点', 'Add trusted node')),
                   ),
                   TextButton(
-                    onPressed: c.connected ? trustList : null,
+                    onPressed: c.connected || c.gateway.accountPeers.isNotEmpty
+                        ? trustList
+                        : null,
                     child: Text(c.tr('管理信任', 'Manage trust')),
                   ),
                 ],

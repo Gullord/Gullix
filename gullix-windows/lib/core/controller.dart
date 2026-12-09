@@ -220,6 +220,7 @@ class AppController extends ChangeNotifier {
       }
       favorites.addAll(_prefs!.getStringList('favorites') ?? []);
       await gateway.discover();
+      _updateDiagnosticIdentity();
       _subscription = gateway.events.listen((e) {
         if (_disposed) return;
         if (e.approvalsReset) _resetConnectionRequests();
@@ -252,6 +253,7 @@ class AppController extends ChangeNotifier {
       await refresh();
       _poll = Timer.periodic(const Duration(seconds: 4), (_) => refresh());
     } catch (e, stack) {
+      _updateDiagnosticIdentity();
       error = readableError(e);
       addActivity(error!, error: true);
       diagnostics?.record(DiagnosticCode.appStart, error: e, stack: stack);
@@ -263,11 +265,17 @@ class AppController extends ChangeNotifier {
 
   Future<void> refresh() async {
     if (_refreshing || busy || _disposed) return;
+    unawaited(
+      gateway.refreshAccountPeers().then((changed) {
+        if (changed && !_disposed) notifyListeners();
+      }),
+    );
     _refreshing = true;
     try {
       final next = await gateway.refresh();
       if (next.publicKey != snapshot.publicKey) _connections = const [];
       snapshot = next;
+      _updateDiagnosticIdentity();
       try {
         _connections = await gateway.connectionHistory(next);
       } on Exception {
@@ -302,6 +310,15 @@ class AppController extends ChangeNotifier {
       _refreshing = false;
       if (!_disposed) notifyListeners();
     }
+  }
+
+  void _updateDiagnosticIdentity() {
+    diagnostics?.setDeviceIdentity(
+      publicKey: snapshot.publicKey.isNotEmpty
+          ? snapshot.publicKey
+          : gateway.diagnosticPublicKey,
+      account: gateway.accountName,
+    );
   }
 
   Future<String?> run(Future<void> Function() task, {String? success}) async {

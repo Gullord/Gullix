@@ -37,21 +37,24 @@ const (
 
 // AppConfig 对应整个 ini 文件
 type AppConfig struct {
-	Network          NetworkConfig     `ini:"NetworkConfig"`
-	Key              KeyConfig         `ini:"KeyConfig"`
-	Common           CommonConfig      `ini:"CommonConfig"`
-	Lighthouse       LighthouseConfig  `ini:"LighthouseConfig"`
-	Forward          ForwardConfig     `ini:"ForwardConfig"`
-	Tun              TunConfig         `ini:"TunConfig"`
-	FirstTime        bool              `ini:"FirstTime"`
-	Whitelist        map[string]string `ini:"-"`
-	federationRoster map[string]relaypolicy.Site
-	federationUntil  time.Time
-	peerBlocks       map[string]peerBlock
-	peerBlocksFile   string
-	TlsConfig        *tls.Config  `ini:"-"`
-	QuicConfig       *quic.Config `ini:"-"`
-	mu               sync.RWMutex `ini:"-"`
+	Network           NetworkConfig     `ini:"NetworkConfig"`
+	Key               KeyConfig         `ini:"KeyConfig"`
+	Common            CommonConfig      `ini:"CommonConfig"`
+	Lighthouse        LighthouseConfig  `ini:"LighthouseConfig"`
+	Forward           ForwardConfig     `ini:"ForwardConfig"`
+	Tun               TunConfig         `ini:"TunConfig"`
+	FirstTime         bool              `ini:"FirstTime"`
+	Whitelist         map[string]string `ini:"-"`
+	accountPeers      map[string]string
+	accountPeersUntil time.Time
+	accountPeerSync   accountPeerSync
+	federationRoster  map[string]relaypolicy.Site
+	federationUntil   time.Time
+	peerBlocks        map[string]peerBlock
+	peerBlocksFile    string
+	TlsConfig         *tls.Config  `ini:"-"`
+	QuicConfig        *quic.Config `ini:"-"`
+	mu                sync.RWMutex `ini:"-"`
 }
 
 type KeyConfig struct {

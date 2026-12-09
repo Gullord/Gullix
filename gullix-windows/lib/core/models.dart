@@ -11,9 +11,23 @@ class Device {
     this.since = '',
     this.delay = '',
     this.relayKey = '',
+    this.accountPeer = false,
   });
   final String name, key, address, status, tun, since, delay, relayKey;
   final int services;
+  final bool accountPeer;
+  Device withAccountName(String accountName) => Device(
+    name: accountName,
+    key: key,
+    address: address,
+    status: status,
+    tun: tun,
+    services: services,
+    since: since,
+    delay: delay,
+    relayKey: relayKey,
+    accountPeer: true,
+  );
   bool get online =>
       status.toLowerCase() == 'connected' ||
       status == '已连接' ||
@@ -221,6 +235,9 @@ abstract class CoreGateway {
   bool get initialized;
   bool get activated;
   String get accountName;
+  String get diagnosticPublicKey;
+  Map<String, String> get accountPeers;
+  Future<bool> refreshAccountPeers();
   Future<void> activate(String key);
   bool get ownsProcess;
   String get dataDirectory;

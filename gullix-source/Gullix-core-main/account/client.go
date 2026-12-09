@@ -5,6 +5,7 @@ import (
 	"context"
 	"core/auth"
 	"core/devicename"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -62,6 +63,28 @@ func DefaultClient() (*Client, error) {
 }
 
 func (c *Client) post(ctx context.Context, path string, input, output any) error {
+	return c.postWithLimit(ctx, path, input, output, 64<<10)
+}
+
+type portalError struct {
+	status  int
+	message string
+}
+
+func (e *portalError) Error() string { return e.message }
+
+type deviceCredentialError string
+
+func (e deviceCredentialError) Error() string { return string(e) }
+
+// DeviceAuthorizationRejected distinguishes revoked or invalid credentials from connectivity errors.
+func DeviceAuthorizationRejected(err error) bool {
+	var credential deviceCredentialError
+	var portal *portalError
+	return errors.As(err, &credential) || errors.As(err, &portal) && portal.status == http.StatusUnauthorized
+}
+
+func (c *Client) postWithLimit(ctx context.Context, path string, input, output any, limit int64) error {
 	body, err := json.Marshal(input)
 	if err != nil {
 		return err
@@ -76,8 +99,8 @@ func (c *Client) post(ctx context.Context, path string, input, output any) error
 		return errors.New("无法连接官网认证服务，请检查网络后重试")
 	}
 	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 65537))
-	if err != nil || len(data) > 65536 {
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil || int64(len(data)) > limit {
 		return errors.New("官网认证响应无效")
 	}
 	if resp.StatusCode != http.StatusOK {
@@ -85,10 +108,10 @@ func (c *Client) post(ctx context.Context, path string, input, output any) error
 			Error string `json:"error"`
 		}
 		_ = json.Unmarshal(data, &e)
-		if e.Error != "" {
-			return errors.New(e.Error)
+		if e.Error == "" {
+			e.Error = fmt.Sprintf("官网认证失败（HTTP %d）", resp.StatusCode)
 		}
-		return fmt.Errorf("官网认证失败（HTTP %d）", resp.StatusCode)
+		return &portalError{status: resp.StatusCode, message: e.Error}
 	}
 	if err = json.Unmarshal(data, output); err != nil {
 		return errors.New("官网认证响应格式无效")
@@ -167,20 +190,67 @@ func (c *Client) Activate(ctx context.Context, dir, key string) (*Status, error)
 }
 
 func (c *Client) Check(ctx context.Context, dir string) (*Status, error) {
+	proof, err := c.validationProof(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	var result Status
+	if err = c.post(ctx, "/api/device/validate", proof, &result); err != nil {
+		return nil, err
+	}
+	if result.PublicKey != proof["publicKey"] {
+		return nil, errors.New("设备认证响应与本机身份不匹配")
+	}
+	if result.Name != "" {
+		if err = devicename.Save(dir, result.Name); err != nil {
+			return nil, fmt.Errorf("设备名称保存失败: %w", err)
+		}
+	}
+	return &result, nil
+}
+
+// Peers returns the active public keys and names of the other devices on this account.
+func (c *Client) Peers(ctx context.Context, dir string) (map[string]string, error) {
+	proof, err := c.validationProof(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	delete(proof, "name")
+	var peers map[string]string
+	if err := c.postWithLimit(ctx, "/api/device/account-peers", proof, &peers, 4<<20); err != nil {
+		return nil, err
+	}
+	if peers == nil {
+		return nil, errors.New("同账号设备列表响应无效")
+	}
+	for key, name := range peers {
+		decoded, err := hex.DecodeString(key)
+		if err != nil || len(decoded) != 32 || key != strings.ToLower(key) ||
+			key == proof["publicKey"] || !devicename.Valid(name) {
+			return nil, errors.New("同账号设备列表响应无效")
+		}
+	}
+	return peers, nil
+}
+
+func (c *Client) validationProof(ctx context.Context, dir string) (map[string]string, error) {
 	data, err := os.ReadFile(filepath.Join(dir, "config", "account.json"))
 	if err != nil {
-		return nil, errors.New("此设备尚未激活，请导入官网控制台中的激活 Key")
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, deviceCredentialError("此设备尚未激活，请导入官网控制台中的激活 Key")
+		}
+		return nil, err
 	}
 	var cred credential
 	if json.Unmarshal(data, &cred) != nil || len(cred.Token) != 64 {
-		return nil, errors.New("设备激活凭据无效，请重新导入激活 Key")
+		return nil, deviceCredentialError("设备激活凭据无效，请重新导入激活 Key")
 	}
 	pub, priv, name, err := identity(dir)
 	if err != nil {
 		return nil, err
 	}
 	if cred.PublicKey != pub {
-		return nil, errors.New("激活凭据与本机身份不匹配")
+		return nil, deviceCredentialError("激活凭据与本机身份不匹配")
 	}
 	var ch challenge
 	if err = c.post(ctx, "/api/device/challenge", map[string]string{"token": cred.Token, "publicKey": pub}, &ch); err != nil {
@@ -190,17 +260,5 @@ func (c *Client) Check(ctx context.Context, dir string) (*Status, error) {
 	if err != nil {
 		return nil, err
 	}
-	var result Status
-	if err = c.post(ctx, "/api/device/validate", map[string]string{"token": cred.Token, "publicKey": pub, "name": name, "challengeId": ch.ID, "signature": signature}, &result); err != nil {
-		return nil, err
-	}
-	if result.PublicKey != pub {
-		return nil, errors.New("设备认证响应与本机身份不匹配")
-	}
-	if result.Name != "" {
-		if err = devicename.Save(dir, result.Name); err != nil {
-			return nil, fmt.Errorf("设备名称保存失败: %w", err)
-		}
-	}
-	return &result, nil
+	return map[string]string{"token": cred.Token, "publicKey": pub, "name": name, "challengeId": ch.ID, "signature": signature}, nil
 }

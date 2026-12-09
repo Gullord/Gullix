@@ -10,12 +10,13 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 )
 
 func main() {
 	dir := flag.String("dir", "", "application data directory")
 	name := flag.String("name", "我的电脑", "device name")
-	action := flag.String("account", "", "activate (key on stdin) or check")
+	action := flag.String("account", "", "activate (key on stdin), check, or peers")
 	flag.Parse()
 	if *dir == "" {
 		fmt.Fprintln(os.Stderr, "--dir is required")
@@ -36,6 +37,10 @@ func main() {
 				}
 			case "check":
 				result, err = client.Check(context.Background(), *dir)
+			case "peers":
+				ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+				result, err = client.Peers(ctx, *dir)
+				cancel()
 			default:
 				err = fmt.Errorf("unknown account action")
 			}
@@ -45,6 +50,9 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		if *action == "peers" && account.DeviceAuthorizationRejected(err) {
+			os.Exit(3)
+		}
 		os.Exit(1)
 	}
 	if err = json.NewEncoder(os.Stdout).Encode(result); err != nil {

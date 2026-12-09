@@ -53,6 +53,13 @@ func (info *Info) verifyRemoteIdentity(cfg *AppConfig, expected string, locallyR
 	if !cfg.Common.WhiteListMode || cfg.federationPeer(remoteKey) || cfg.IsKeyAllowed(remoteKey) || locallyRequested && expected != "" {
 		return nil
 	}
+	cfg.refreshAccountPeerList(info.ctx, remoteKey)
+	if cfg.PeerBlocked(remoteKey) {
+		return fmt.Errorf("%w: 对方公钥已被屏蔽", ErrPeerDenied)
+	}
+	if cfg.IsKeyAllowed(remoteKey) {
+		return nil
+	}
 
 	approver := GetConnApprover()
 	if approver == nil || cfg.Lighthouse.Serve {
@@ -135,13 +142,16 @@ func (info *Info) awaitRemoteApproval() error {
 func (a *AppConfig) IsKeyAllowed(key string) bool {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
+	return a.isKeyAllowedLocked(key)
+}
 
-	if a.Whitelist == nil {
-		return false
-	}
-
+func (a *AppConfig) isKeyAllowedLocked(key string) bool {
 	_, ok := a.Whitelist[key]
-	return ok
+	if ok {
+		return true
+	}
+	_, accountPeer := a.accountPeers[key]
+	return accountPeer && time.Now().Before(a.accountPeersUntil)
 }
 
 // HandleAuthChallenge 接收主机的挑战码，使用本地私钥签名，并打包成 "公钥|签名" 的格式返回

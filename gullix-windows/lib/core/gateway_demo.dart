@@ -6,6 +6,11 @@ import 'models.dart';
 CoreGateway createGateway() => DemoGateway();
 
 class DemoGateway implements CoreGateway {
+  @override
+  Map<String, String> get accountPeers => const {};
+  @override
+  Future<bool> refreshAccountPeers() async => false;
+
   final _events = StreamController<CoreEvent>.broadcast();
   final _random = Random(8);
   Timer? _timer;
@@ -72,6 +77,8 @@ class DemoGateway implements CoreGateway {
   bool get activated => true;
   @override
   String get accountName => '浏览器演示账号';
+  @override
+  String get diagnosticPublicKey => 'd' * 64;
   @override
   Future<void> activate(String key) async {}
   @override

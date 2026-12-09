@@ -23,12 +23,16 @@ enum DiagnosticCode {
 }
 
 class ErrorDiagnostics {
-  ErrorDiagnostics({http.Client Function()? createClient})
-    : _createClient = createClient ?? http.Client.new;
+  ErrorDiagnostics({http.Client Function()? createClient, Uri? endpoint})
+    : _createClient = createClient ?? http.Client.new,
+      _endpoint = endpoint ?? _defaultEndpoint;
 
   static const enabledKey = 'errorDiagnostics.enabled';
   static const _queueKey = 'errorDiagnostics.pending.v1';
-  static final _endpoint = Uri.https('2t2t.top', '/api/diagnostics/errors');
+  static final _defaultEndpoint = Uri.https(
+    '2t2t.top',
+    '/api/diagnostics/errors',
+  );
   static final _dartFrame = RegExp(
     r'package:gullix_desktop/([a-zA-Z0-9_/]+\.dart:[1-9][0-9]{0,6}):',
   );
@@ -42,8 +46,10 @@ class ErrorDiagnostics {
   static const _maxAge = Duration(days: 1);
 
   final http.Client Function() _createClient;
+  final Uri _endpoint;
   final _pending = <Map<String, Object>>[];
   final _recent = <(DiagnosticCode, String), DateTime>{};
+  final _awaitingIdentity = <String>{};
   final _random = Random.secure();
   SharedPreferences? _preferences;
   Future<void> _writes = Future.value();
@@ -51,11 +57,36 @@ class ErrorDiagnostics {
   Timer? _retry;
   int _delay = 5;
   bool _enabled = false;
+  bool _identityReady = false;
+  String _publicKey = '';
+  String _account = '';
   bool get enabled => _enabled;
+
+  void setDeviceIdentity({required String publicKey, required String account}) {
+    _publicKey = RegExp(r'^[a-f0-9]{64}$').hasMatch(publicKey) ? publicKey : '';
+    _account = RegExp(r'^[a-z][a-z0-9_]{2,31}$').hasMatch(account)
+        ? account
+        : '';
+    _identityReady = true;
+    var changed = false;
+    for (final event in _pending) {
+      if (!_awaitingIdentity.remove(event['id'])) continue;
+      if (_publicKey.isNotEmpty) {
+        event['publicKey'] = _publicKey;
+        changed = true;
+      }
+      if (_account.isNotEmpty) {
+        event['account'] = _account;
+        changed = true;
+      }
+    }
+    if (changed) unawaited(_save());
+    unawaited(_flush());
+  }
 
   void initialize(SharedPreferences preferences) {
     _preferences = preferences;
-    _enabled = !kIsWeb && preferences.getBool(enabledKey) == true;
+    _enabled = !kIsWeb && (preferences.getBool(enabledKey) ?? true);
     if (!_enabled) return;
     for (final saved in preferences.getStringList(_queueKey) ?? const []) {
       try {
@@ -75,7 +106,19 @@ class ErrorDiagnostics {
             version is String &&
             _version.hasMatch(version) &&
             row['platform'] == defaultTargetPlatform.name) {
-          _pending.add(_event(id, time, code, location, version: version));
+          _pending.add(
+            _event(
+              id,
+              time,
+              code,
+              location,
+              version: version,
+              publicKey: row['publicKey'] is String
+                  ? row['publicKey'] as String
+                  : '',
+              account: row['account'] is String ? row['account'] as String : '',
+            ),
+          );
         }
       } on FormatException {
         continue;
@@ -98,6 +141,7 @@ class ErrorDiagnostics {
       _active = null;
       active?.close();
       _pending.clear();
+      _awaitingIdentity.clear();
       _recent.clear();
       _delay = 5;
     }
@@ -128,11 +172,14 @@ class ErrorDiagnostics {
     if (_recent.length == 100) _recent.remove(_recent.keys.first);
     _recent[key] = now;
     _prune();
-    if (_pending.length == _maxPending) _pending.removeAt(0);
+    if (_pending.length == _maxPending) {
+      _awaitingIdentity.remove(_pending.removeAt(0)['id']);
+    }
     final id = List.generate(
       16,
       (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
+    if (!_identityReady) _awaitingIdentity.add(id);
     _pending.add(_event(id, now.millisecondsSinceEpoch, code, location));
     unawaited(_save());
     unawaited(_flush());
@@ -147,6 +194,8 @@ class ErrorDiagnostics {
     DiagnosticCode code,
     String location, {
     String version = gullixVersion,
+    String publicKey = '',
+    String account = '',
   }) => {
     'id': id,
     'occurredAt': time,
@@ -154,11 +203,19 @@ class ErrorDiagnostics {
     'location': location,
     'version': version,
     'platform': defaultTargetPlatform.name,
+    if ((publicKey.isNotEmpty ? publicKey : _publicKey).isNotEmpty)
+      'publicKey': publicKey.isNotEmpty ? publicKey : _publicKey,
+    if ((account.isNotEmpty ? account : _account).isNotEmpty)
+      'account': account.isNotEmpty ? account : _account,
   };
 
   void _prune() {
     final cutoff = DateTime.now().subtract(_maxAge).millisecondsSinceEpoch;
-    _pending.removeWhere((row) => (row['occurredAt'] as int) < cutoff);
+    _pending.removeWhere((row) {
+      if ((row['occurredAt'] as int) >= cutoff) return false;
+      _awaitingIdentity.remove(row['id']);
+      return true;
+    });
   }
 
   Future<void> _save() {
@@ -189,7 +246,9 @@ class ErrorDiagnostics {
   }
 
   Future<void> _flush() async {
-    if (!_enabled || _active != null || _retry != null) return;
+    if (!_enabled || !_identityReady || _active != null || _retry != null) {
+      return;
+    }
     _prune();
     if (_pending.isEmpty) return;
     final client = _active = _createClient();

@@ -57,8 +57,51 @@ class ApprovalDemoGateway extends DemoGateway {
   }
 }
 
+class AccountPeersDemoGateway extends DemoGateway {
+  @override
+  Map<String, String> get accountPeers => {
+    'a' * 64: '账号内的 NAS',
+    'd' * 64: '本机',
+    'e' * 64: '账号内的笔记本',
+  };
+
+  String? connectedKey;
+
+  @override
+  Future<void> connectKey(String key) async {
+    connectedKey = key;
+  }
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('same-account devices appear once and connect by key', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final gateway = AccountPeersDemoGateway();
+    final controller = AppController(gateway);
+    addTearDown(controller.shutdown);
+    await controller.initialize();
+    await tester.pumpWidget(GullixApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('设备').first);
+    await tester.pumpAndSettle();
+    expect(find.text('账号内的笔记本'), findsOneWidget);
+    expect(find.text('账号内的 NAS'), findsOneWidget);
+    expect(find.text('家里的 NAS'), findsNothing);
+    expect(find.text('本机'), findsNothing);
+    expect(find.text('同账号 · 自动白名单'), findsNWidgets(2));
+    expect(find.text('未连接'), findsOneWidget);
+    await tester.ensureVisible(find.widgetWithText(TextButton, '连接'));
+    await tester.tap(find.widgetWithText(TextButton, '连接'));
+    await tester.pumpAndSettle();
+    expect(gateway.connectedKey, 'e' * 64);
+    expect(controller.snapshot.trusted, isEmpty);
+  });
   testWidgets(
     'overview settings persist a separate width and ratio for each card',
     (tester) async {

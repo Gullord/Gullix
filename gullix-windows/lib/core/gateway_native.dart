@@ -33,11 +33,22 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   final bool requireActivation;
   bool _activated = false;
   String _accountName = '';
+  String _devicePublicKey = '';
   bool _accountVerified = false;
+  Map<String, String> _accountPeers = const {};
+  DateTime? _accountPeersUntil, _nextAccountPeersRefresh;
+  int _accountRevision = 0;
   @override
   bool get activated => _activated || !requireActivation;
   @override
   String get accountName => _accountName;
+  @override
+  String get diagnosticPublicKey => _devicePublicKey;
+  @override
+  Map<String, String> get accountPeers =>
+      _accountPeersUntil?.isAfter(DateTime.now()) == true
+      ? _accountPeers
+      : const {};
   final String? directoryOverride;
   String _directory = '';
   bool _initialized = false, _subscribed = false, _disposed = false;
@@ -72,11 +83,22 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
         prefs.getString('dataDirectory') ??
         '$basePath${Platform.pathSeparator}Gullix';
     _initialized = await File('$_directory/config/core.ini').exists();
+    if (_initialized) {
+      try {
+        final config = _parseIni(
+          await File('$_directory/config/core.ini').readAsString(),
+        );
+        _devicePublicKey = config['KeyConfig']?['PublicKey'] ?? '';
+      } on Exception {
+        _devicePublicKey = '';
+      }
+    }
     await _discoverAccount();
     await loadLighthouseConfiguration();
   }
 
   Future<void> _discoverAccount() async {
+    _clearAccountPeers();
     _activated = false;
     _accountVerified = false;
     _accountName = '';
@@ -87,8 +109,53 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
               )
               as Map<String, dynamic>;
       _activated = (data['token'] as String? ?? '').length == 64;
-      _accountName = data['username'] as String? ?? '';
+      _accountName = _activated ? data['username'] as String? ?? '' : '';
     } catch (_) {}
+  }
+
+  void _clearAccountPeers() {
+    _accountRevision++;
+    _accountPeers = const {};
+    _accountPeersUntil = null;
+    _nextAccountPeersRefresh = null;
+  }
+
+  @override
+  Future<bool> refreshAccountPeers() async {
+    final now = DateTime.now();
+    if (_disposed ||
+        !_activated ||
+        _nextAccountPeersRefresh?.isAfter(now) == true) {
+      return false;
+    }
+    _nextAccountPeersRefresh = now.add(const Duration(seconds: 30));
+    final revision = _accountRevision;
+    final directory = _directory;
+    try {
+      final result = await Process.run(
+        await _binary('gullix-init'),
+        ['--dir', directory, '--account', 'peers'],
+        stdoutEncoding: utf8,
+        stderrEncoding: utf8,
+      );
+      if (_disposed || revision != _accountRevision) return false;
+      if (result.exitCode == 3) {
+        _accountPeers = const {};
+        _accountPeersUntil = null;
+        return true;
+      }
+      if (result.exitCode != 0) return false;
+      final data = jsonDecode(result.stdout as String);
+      if (data is! Map<String, dynamic> ||
+          data.values.any((value) => value is! String)) {
+        return false;
+      }
+      _accountPeers = Map.unmodifiable(data.cast<String, String>());
+      _accountPeersUntil = DateTime.now().add(const Duration(seconds: 90));
+      return true;
+    } on Exception {
+      return false;
+    }
   }
 
   Future<void> _accountAction(String action, {String? key}) async {
@@ -111,14 +178,18 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
           failure.contains('尚未激活') ||
           failure.contains('不可用')) {
         _activated = false;
+        _accountName = '';
+        _clearAccountPeers();
       }
       throw StateError(
         failure.trim().isEmpty ? '官网认证未完成，请稍后重试' : failure.trim(),
       );
     }
     final data = jsonDecode(result) as Map<String, dynamic>;
-    _accountName = data['username'] as String? ?? '';
-    _activated = _accountName.isNotEmpty;
+    final publicKey = data['publicKey'] as String? ?? '';
+    final username = data['username'] as String? ?? '';
+    _activated = publicKey.isNotEmpty && publicKey == _devicePublicKey && username.isNotEmpty;
+    _accountName = _activated ? username : '';
     _accountVerified = _activated;
   }
 
@@ -126,6 +197,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   Future<void> activate(String key) async {
     if (!_initialized) throw StateError('请先创建本机身份');
     await _accountAction('activate', key: key.trim());
+    _clearAccountPeers();
   }
 
   Map<String, Map<String, String>> _parseIni(String text) {
@@ -473,6 +545,14 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     await _closeChannel();
     _directory = path;
     _initialized = true;
+    try {
+      final config = _parseIni(
+        await File('$path/config/core.ini').readAsString(),
+      );
+      _devicePublicKey = config['KeyConfig']?['PublicKey'] ?? '';
+    } on Exception {
+      _devicePublicKey = '';
+    }
     await _discoverAccount();
     await loadLighthouseConfiguration();
     final prefs = await SharedPreferences.getInstance();
