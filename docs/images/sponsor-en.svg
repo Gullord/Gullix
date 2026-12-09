@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="52">
+  <rect width="100%" height="52" rx="10" fill="#ffdd00"/>
+  <path d="M19 24h15v6a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6zm15 1h3a3 3 0 0 1 0 6h-3M17 39h20M23 20v-3m5 3v-3" fill="none" stroke="#272000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="50%" y="27" dominant-baseline="middle" text-anchor="middle" fill="#272000" font-family="system-ui, -apple-system, sans-serif" font-size="17" font-weight="700">Buy us a coffee</text>
+  <svg x="100%" y="0" width="1" height="52" overflow="visible">
+    <path d="M-34 26h13m-5-5 5 5-5 5" fill="none" stroke="#272000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</svg>

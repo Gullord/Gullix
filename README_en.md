@@ -261,7 +261,7 @@ Original copyright headers and the AGPL license stay in place; some files are ma
 ## Contributing
 
 <a href="https://afdian.com/a/gullix">
-  <img src="https://img.shields.io/badge/%E2%98%95_Buy_us_a_coffee-FFDD00?style=for-the-badge" alt="Buy us a coffee on Afdian" width="202" height="36">
+  <img src="docs/images/sponsor-en.svg" alt="Buy us a coffee on Afdian" width="100%" height="52">
 </a>
 
 Starring the repository is the easiest way to support the project. See the [development guide](CONTRIBUTING.md) for environment, commit and code conventions. Open issues for bugs and ideas; report security problems through the private channel offered by the repository owners rather than publicly disclosing unfixed vulnerabilities.
