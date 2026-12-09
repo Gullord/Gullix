@@ -2,6 +2,7 @@ package JettyNat
 
 import (
 	"context"
+	"core/relaypolicy"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -13,9 +14,10 @@ func TestCommunityRelaySharesGuestRateAndExemptsOnlyItsOwner(t *testing.T) {
 	controller := newManagedRelayController(nil)
 	lifetime, stop := context.WithCancel(context.Background())
 	defer stop()
-	owner := controller.localLimiter(lifetime, "owner-key", "owner-key")
-	guest := controller.localLimiter(lifetime, "guest-key", "owner-key")
-	parallel := controller.localLimiter(lifetime, "guest-key", "owner-key")
+	controller.setLocalPolicy(initialLighthousePolicy("OWNER-KEY"))
+	owner := controller.localLimiter(lifetime, "owner-key")
+	guest := controller.localLimiter(lifetime, "guest-key")
+	parallel := controller.localLimiter(lifetime, "guest-key")
 	if guest != parallel || guest.bytesPerSecond != 10*1024*1024 || owner.bytesPerSecond != 0 {
 		t.Fatalf("unexpected community relay bandwidth: guest %d, owner %d", guest.bytesPerSecond, owner.bytesPerSecond)
 	}
@@ -31,6 +33,14 @@ func TestCommunityRelaySharesGuestRateAndExemptsOnlyItsOwner(t *testing.T) {
 		if err := owner.WaitN(deadline, 10*1024*1024); err != nil {
 			t.Fatalf("owner traffic was throttled: %v", err)
 		}
+	}
+	controller.setLocalPolicy(relaypolicy.LighthousePolicy{Enabled: true, Keys: []string{"guest-key"}})
+	if owner.bytesPerSecond != defaultRelayBytesPerSecond || guest.bytesPerSecond != 0 || parallel.bytesPerSecond != 0 {
+		t.Fatal("active relay sessions did not switch to the new policy")
+	}
+	controller.setLocalPolicy(relaypolicy.LighthousePolicy{Keys: []string{"guest-key"}})
+	if guest.bytesPerSecond != defaultRelayBytesPerSecond {
+		t.Fatal("disabling exemptions did not restore the normal limit")
 	}
 }
 

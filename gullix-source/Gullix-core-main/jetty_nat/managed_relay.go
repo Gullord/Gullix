@@ -21,6 +21,7 @@ type managedRelayController struct {
 	mu       sync.Mutex
 	rates    map[string]managedRate
 	local    map[string]*localRelayRate
+	exempt   map[string]bool
 }
 
 type managedRate struct {
@@ -38,18 +39,35 @@ func newManagedRelayController(registry *lighthouseRegistry) *managedRelayContro
 		rates: make(map[string]managedRate), local: make(map[string]*localRelayRate)}
 }
 
-func (c *managedRelayController) localLimiter(lifetime context.Context, source, ownerKeys string) *relayBandwidthLimiter {
+func (c *managedRelayController) setLocalPolicy(policy relaypolicy.LighthousePolicy) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.exempt = make(map[string]bool, len(policy.Keys))
+	if policy.Enabled {
+		for _, key := range policy.Keys {
+			c.exempt[key] = true
+		}
+	}
+	for source, rate := range c.local {
+		rate.limiter.setRate(c.localRate(source))
+	}
+}
+
+func (c *managedRelayController) localRate(source string) int64 {
+	if c.exempt[source] {
+		return 0
+	}
+	return defaultRelayBytesPerSecond
+}
+
+func (c *managedRelayController) localLimiter(lifetime context.Context, source string) *relayBandwidthLimiter {
+	source = strings.ToLower(source)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	rate := c.local[source]
 	if rate == nil {
 		limiter := newRelayBandwidthLimiter(defaultRelayBytesPerSecond)
-		for key := range strings.SplitSeq(ownerKeys, ",") {
-			if strings.EqualFold(strings.TrimSpace(key), source) {
-				limiter.setRate(0)
-				break
-			}
-		}
+		limiter.setRate(c.localRate(source))
 		rate = &localRelayRate{limiter: limiter}
 		c.local[source] = rate
 	}

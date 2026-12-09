@@ -3,7 +3,7 @@ set -eu
 
 usage() {
   printf '%s\n' 'Usage: sudo sh install.sh --community --address HOST:UDP_PORT [--name NAME]' \
-    '       [--owner-key DEVICE_PUBLIC_KEY ... | --clear-owner-keys] [--listen-port PORT] [--private]' \
+    '       [--owner-key DEVICE_PUBLIC_KEY ... | --clear-owner-keys] [--listen-port PORT] [--private] [--bind]' \
     'Run without options to install or upgrade an operator-managed lighthouse.'
 }
 
@@ -12,6 +12,8 @@ address=
 owners=
 replace_owners=false
 registry=${GULLIX_LIGHTHOUSE_REGISTRY:-https://2t2t.top}
+management=${GULLIX_LIGHTHOUSE_MANAGEMENT:-$registry}
+bind=false
 port=${GULLIX_LIGHTHOUSE_PORT:-}
 name=${GULLIX_LIGHTHOUSE_NAME:-Gullix-Lighthouse}
 case ${1:-} in
@@ -22,6 +24,7 @@ case ${1:-} in
     while [ "$#" -gt 0 ]; do
       case $1 in
         --private) registry=; shift; continue ;;
+        --bind) bind=true; shift; continue ;;
         --clear-owner-keys) owners=; replace_owners=true; shift; continue ;;
       esac
       [ "$#" -ge 2 ] || { usage >&2; exit 2; }
@@ -72,13 +75,33 @@ fi
 
 previous=$(readlink "$program/current" || true)
 backup=$release/previous.ini
+bind_token=$release/bind-code
 if [ "$fresh" = false ] && [ "$mode" = community ]; then
   install -m 0600 "$config" "$backup"
 fi
-trap 'rm -f -- "$backup" "$program/.current-$$"' EXIT
+trap 'rm -f -- "$backup" "$bind_token" "$state/config/.lighthouse-bind-code-$$" "$program/.current-$$"' EXIT
+
+if [ "$bind" = true ]; then
+  (umask 077; python3 - "$config" > "$bind_token" <<'PY'
+import configparser
+import getpass
+import re
+import sys
+
+cfg = configparser.ConfigParser(interpolation=None)
+cfg.read(sys.argv[1], encoding='utf-8')
+with open('/dev/tty', 'w') as tty:
+    print('Lighthouse public key:', cfg['KeyConfig']['PublicKey'], file=tty)
+    code = getpass.getpass('Lighthouse binding code: ', stream=tty).strip()
+if not re.fullmatch(r'[a-f0-9]{64}', code):
+    sys.exit('Invalid binding code.')
+print(code)
+PY
+  )
+fi
 
 if [ "$fresh" = true ] || [ "$mode" = community ]; then
-  runuser -u gullix-lighthouse -- python3 - "$config" "$mode" "$name" "$address" "$port" "$registry" "$owners" "$replace_owners" <<'PY'
+  runuser -u gullix-lighthouse -- python3 - "$config" "$mode" "$name" "$address" "$port" "$registry" "$owners" "$replace_owners" "$bind" "$management" <<'PY'
 import configparser
 import ipaddress
 import os
@@ -88,7 +111,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-file, mode, name, address, listen, registry, owners, replace_owners = sys.argv[1:]
+file, mode, name, address, listen, registry, owners, replace_owners, bind, management = sys.argv[1:]
 path = Path(file)
 cfg = configparser.ConfigParser(interpolation=None)
 cfg.optionxform = str
@@ -116,6 +139,8 @@ if mode == 'community':
             sys.exit('The public lighthouse directory must be an HTTPS origin.')
     listen = listen or advertised_port
     if replace_owners == 'true':
+        if (path.parent / 'lighthouse-policy.json').exists():
+            sys.exit('Manage relay exemptions from the website for this lighthouse.')
         keys = [key.strip().lower() for key in owners.split(',')] if owners else []
         if len(keys) > 16 or any(not re.fullmatch(r'[a-f0-9]{64}', key) for key in keys):
             sys.exit('Provide up to 16 Ed25519 device public keys, each 64 hexadecimal characters.')
@@ -124,6 +149,15 @@ if mode == 'community':
     light['CommunityRelay'] = 'true'
     light['CommunityAddress'] = address if registry else ''
     light['RegistryURL'] = registry
+    if bind == 'true':
+        url = urlsplit(management)
+        if url.scheme != 'https' or not url.hostname or url.username or url.password or url.path not in ('', '/') or url.query or url.fragment:
+            sys.exit('The lighthouse management website must be an HTTPS origin.')
+        if light.get('ManagementURL', '').rstrip('/') not in ('', management.rstrip('/')):
+            sys.exit('This lighthouse is already configured for another management website.')
+        light['ManagementURL'] = management.rstrip('/')
+    if light.get('ManagementURL'):
+        light['ManagementAddress'] = address
 else:
     listen = listen or '5504'
 if not listen.isascii() or not listen.isdecimal() or not 1 <= int(listen) <= 65535:
@@ -159,6 +193,11 @@ if ! systemctl restart gullix-lighthouse || ! (sleep 2 && systemctl is-active --
   fi
   echo 'Lighthouse did not start. Check journalctl -u gullix-lighthouse.' >&2
   exit 1
+fi
+if [ "$bind" = true ]; then
+  install -o gullix-lighthouse -g gullix-lighthouse -m 0600 "$bind_token" "$state/config/.lighthouse-bind-code-$$"
+  mv -Tf -- "$state/config/.lighthouse-bind-code-$$" "$state/config/lighthouse-bind-code"
+  printf '%s\n' 'Binding code queued. Check My Lighthouses or journalctl -u gullix-lighthouse.'
 fi
 printf '%s\n' 'Lighthouse started. Allow inbound UDP in the host firewall and cloud security group.'
 python3 - "$config" "$address" <<'PY'
