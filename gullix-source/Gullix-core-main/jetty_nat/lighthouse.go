@@ -9,6 +9,9 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func (j *jettyControlServer) isRegistered() bool {
@@ -42,7 +45,11 @@ func (j *jettyControlServer) lighthouseDiscover(ctx context.Context, r *jetty_gr
 	if !ok || !relaypolicy.PublicEndpoint(ep.Addr()) {
 		return nil, err
 	}
-	return m.discoverInFederation(ctx, r.FormPubkey, r.ToPubKey, ep.String())
+	reply, federationErr := m.discoverInFederation(ctx, r.FormPubkey, r.ToPubKey, ep.String())
+	if federationErr != nil && (status.Code(federationErr) == codes.NotFound || status.Code(err) == codes.Unavailable) {
+		return nil, err
+	}
+	return reply, federationErr
 }
 
 func (m *NatInfoManager) discoverInFederation(ctx context.Context, source, target, endpoint string) (*jetty_grpc.JettyPubConnectRespown, error) {
@@ -56,6 +63,7 @@ func (m *NatInfoManager) discoverInFederation(ctx context.Context, source, targe
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	replies := make(chan *jetty_grpc.JettyPubConnectRespown, 1)
+	failures := make(chan error, len(peers))
 	request := &jetty_grpc.FederatedDiscoveryRequest{SourceKey: source, TargetKey: target, SourceEndpoint: endpoint}
 	const parallelLookups = 32
 	var next atomic.Int64
@@ -78,6 +86,10 @@ func (m *NatInfoManager) discoverInFederation(ctx context.Context, source, targe
 						}
 						return
 					}
+					err = status.Error(codes.Unavailable, "联邦灯塔返回了无效的目标地址")
+				}
+				if !discoveryTargetMissing(err) {
+					failures <- err
 				}
 			}
 		})
@@ -94,7 +106,22 @@ func (m *NatInfoManager) discoverInFederation(ctx context.Context, source, targe
 			return reply, nil
 		}
 	}
-	return nil, errors.New("目标未接入在线集群灯塔或端点不可用")
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if len(failures) > 0 {
+		return nil, <-failures
+	}
+	return nil, status.Error(codes.NotFound, "目标未接入已查询的联邦灯塔")
+}
+
+func discoveryTargetMissing(err error) bool {
+	if status.Code(err) == codes.NotFound {
+		return true
+	}
+	// Earlier discovery servers use plain errors for these replies.
+	message := status.Convert(err).Message()
+	return message == "目标未接入此灯塔"
 }
 
 func (info *Info) allowDiscovery() bool {

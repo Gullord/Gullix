@@ -24,10 +24,18 @@ func (s *CoreGrpcServer) Connect(ctx context.Context, request *core_grpc.Connect
 		err = s.coreMgr.Connect(ctx, request.GetTarget())
 	}
 	if err != nil {
-		if errors.Is(err, JettyNat.ErrPeerDenied) || status.Code(err) == codes.PermissionDenied {
+		switch {
+		case errors.Is(err, JettyNat.ErrPeerDenied) || status.Code(err) == codes.PermissionDenied:
 			return nil, status.Error(codes.PermissionDenied, err.Error())
+		case ctx.Err() != nil:
+			return nil, status.FromContextError(ctx.Err()).Err()
+		case errors.Is(err, JettyNat.ErrPeerNetwork):
+			return nil, status.Error(codes.Unavailable, err.Error())
+		case errors.Is(err, JettyNat.ErrTargetNotFound):
+			return nil, status.Error(codes.NotFound, err.Error())
+		default:
+			return nil, status.Error(codes.FailedPrecondition, err.Error())
 		}
-		return nil, status.Error(codes.FailedPrecondition, err.Error())
 	}
 	return &core_grpc.BaseResponse{Success: true}, nil
 }

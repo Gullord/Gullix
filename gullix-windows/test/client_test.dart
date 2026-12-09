@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grpc/grpc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gullix_desktop/main.dart';
 import 'package:gullix_desktop/core/controller.dart';
@@ -73,9 +74,11 @@ class AccountPeersDemoGateway extends DemoGateway {
   };
 
   String? connectedKey;
+  GrpcError? connectionError;
 
   @override
   Future<void> connectKey(String key) async {
+    if (connectionError case final error?) throw error;
     connectedKey = key;
   }
 }
@@ -132,6 +135,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(gateway.connectedKey, 'e' * 64);
     expect(controller.snapshot.trusted, isEmpty);
+  });
+
+  testWidgets('dark connection toasts show the specific core error in white', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final gateway = AccountPeersDemoGateway();
+    final controller = AppController(gateway);
+    addTearDown(controller.shutdown);
+    await controller.initialize();
+    await controller.setTheme('dark');
+    await tester.pumpWidget(GullixApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('设备').first);
+    await tester.pumpAndSettle();
+
+    final connect = find.widgetWithText(TextButton, '连接');
+    await tester.ensureVisible(connect);
+    for (final (code, message) in [
+      (StatusCode.notFound, '未找到目标：已查询的灯塔中没有该设备'),
+      (StatusCode.unavailable, '网络连接失败：无法连接目标地址'),
+    ]) {
+      gateway.connectionError = GrpcError.custom(code, message, const []);
+      await tester.tap(connect);
+      await tester.pumpAndSettle();
+      final notice = tester.widget<Text>(find.text(message));
+      expect(notice.style?.color, Colors.white);
+      expect(controller.activities.first.message, message);
+    }
   });
   testWidgets(
     'overview settings persist a separate width and ratio for each card',

@@ -439,19 +439,17 @@ class AppController extends ChangeNotifier {
   }
 
   static String readableError(Object e) {
-    final s = e.toString();
-    if (s.contains('接入被拒绝') || s.contains('Application error 0x193 (remote)')) {
-      return s.contains('目标设备已被屏蔽')
-          ? '目标设备已被屏蔽，请在设置中管理黑名单。'
-          : '接入未获同意。请确认对方是否拒绝、屏蔽或超时。';
-    }
+    final s = e is GrpcError ? e.message?.trim() ?? '' : e.toString();
     if (s.contains('未授权的公钥') || s.contains('设备尚未授权')) {
       final key = RegExp(r'未授权的公钥代号 ([a-f0-9]{64})').firstMatch(s)?.group(1);
       final side = s.contains('(remote)') ? '对方设备拒绝连接' : '设备授权未完成';
       return '$side：${key == null ? "双方尚未互相信任" : "公钥 $key 未被接收方信任"}。请在双方设备分别添加对方的完整设备公钥，选择“仅授权，等待对方”，完成后重试。已保存的本机授权会保留；灯塔不能替设备授权。';
     }
-    if (s.contains('UNAUTHENTICATED') || s.contains('code: 16')) {
-      return '本地身份验证失败，请检查当前数据目录与通信密钥';
+    if (s.contains('目标设备已被屏蔽')) {
+      return '目标设备已被屏蔽，请在设置中管理黑名单。';
+    }
+    if (s == '接入被拒绝' || s.contains('Application error 0x193 (remote)')) {
+      return '接入未获同意。请确认对方是否拒绝、屏蔽或超时。';
     }
     if (s.contains('开启 TUN 组网需要管理员权限')) {
       return switch (defaultTargetPlatform) {
@@ -461,11 +459,24 @@ class AppController extends ChangeNotifier {
         _ => '开启 TUN 需要使用具备虚拟网卡和路由配置权限的核心。',
       };
     }
-    if (s.contains('SocketException') ||
-        s.contains('UNAVAILABLE') ||
-        s.contains('code: 14')) {
+    if (e is GrpcError) {
+      if (e.code == StatusCode.unauthenticated) {
+        return '本地身份验证失败，请检查当前数据目录与通信密钥';
+      }
+      // The gRPC client sets details to an empty list for server replies
+      // without extra details and leaves it null for local transport errors.
+      if (e.details == null) {
+        if (e.code == StatusCode.deadlineExceeded) {
+          return '等待本地核心返回结果超时。';
+        }
+        if (e.code == StatusCode.unavailable) {
+          return '核心尚未启动或暂时不可用，可尝试启动核心';
+        }
+      }
+    } else if (s.contains('SocketException')) {
       return '核心尚未启动或暂时不可用，可尝试启动核心';
     }
+    if (s.isEmpty) return '本地核心通信失败';
     return s.replaceFirst(RegExp(r'^(Exception|Bad state|StateError): '), '');
   }
 

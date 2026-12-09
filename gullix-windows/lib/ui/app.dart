@@ -90,14 +90,17 @@ class _GullixShellState extends State<GullixShell> {
 
   void toast(String text, {bool error = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    final messenger = ScaffoldMessenger.of(context);
+    if (error) messenger.clearSnackBars();
+    messenger.showSnackBar(
       SnackBar(
-        content: Text(text),
+        content: Text(text, style: const TextStyle(color: Colors.white)),
         backgroundColor: error
             ? const Color(0xFFB54A4A)
             : const Color(0xFF273650),
         behavior: SnackBarBehavior.floating,
         width: mobile ? null : 460,
+        duration: Duration(seconds: error ? 7 : 4),
       ),
     );
   }

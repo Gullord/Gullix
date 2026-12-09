@@ -10,6 +10,11 @@ import (
 	"time"
 )
 
+var (
+	ErrTargetNotFound = errors.New("未找到目标")
+	ErrPeerNetwork    = errors.New("网络连接失败")
+)
+
 // connectTarget 分派已验证的连接目标，公钥发现失败时尝试自动中继。
 func connectTarget(ctx context.Context, target string, direct func(context.Context, net.Addr) error, discover, relay func(context.Context, string) error) error {
 	if ctx == nil {
@@ -33,6 +38,9 @@ func connectTarget(ctx context.Context, target string, direct func(context.Conte
 			return ctx.Err()
 		}
 		if relayErr := relay(ctx, target); relayErr != nil {
+			if peerDenied(relayErr) {
+				return relayErr
+			}
 			return fmt.Errorf("公钥连接与自动中继均失败: %w", errors.Join(err, relayErr))
 		}
 		return nil
@@ -51,10 +59,14 @@ func connectTarget(ctx context.Context, target string, direct func(context.Conte
 	if ip == nil {
 		addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 		if err != nil {
-			return fmt.Errorf("解析地址失败: %w", err)
+			var dnsErr *net.DNSError
+			if errors.As(err, &dnsErr) && dnsErr.IsNotFound {
+				return fmt.Errorf("%w：域名 %s 无法解析为 IP 地址", ErrTargetNotFound, host)
+			}
+			return fmt.Errorf("%w：解析目标域名失败：%w", ErrPeerNetwork, err)
 		}
 		if len(addrs) == 0 {
-			return errors.New("域名未返回地址")
+			return fmt.Errorf("%w：域名 %s 未返回 IP 地址", ErrTargetNotFound, host)
 		}
 		ip, zone = addrs[0].IP, addrs[0].Zone
 	}
@@ -152,5 +164,12 @@ func (m *NatInfoManager) ConnectAddressWithFallback(ctx context.Context, address
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	return m.Connect(ctx, key)
+	fallbackErr := m.Connect(ctx, key)
+	if fallbackErr == nil || peerDenied(fallbackErr) {
+		return fallbackErr
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return fmt.Errorf("地址直连失败：%w；公钥连接失败：%w", err, fallbackErr)
 }
