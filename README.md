@@ -247,7 +247,7 @@ Gullix 能够运行，首先归功于最初把这些技术公开出来的人。
 
 ## 参与贡献
 
-[![请我们喝一杯咖啡（爱发电）](https://img.shields.io/badge/%E2%98%95_%E8%AF%B7%E6%88%91%E4%BB%AC%E5%96%9D%E4%B8%80%E6%9D%AF%E5%92%96%E5%95%A1-FFDD00?style=for-the-badge)](https://afdian.com/a/gullix)
+#[![请我们喝一杯咖啡（爱发电）](https://img.shields.io/badge/%E2%98%95_%E8%AF%B7%E6%88%91%E4%BB%AC%E5%96%9D%E4%B8%80%E6%9D%AF%E5%92%96%E5%95%A1-FFDD00?style=for-the-badge)](https://afdian.com/a/gullix)
 
 给仓库点一个 Star 是最简单的支持方式。开发环境、提交与代码约定见 [开发指南](CONTRIBUTING.md)。问题与建议请提交到 Issues；安全问题请通过仓库所有者提供的私有渠道报告，不要公开披露未修复的漏洞。
 
