@@ -28,7 +28,7 @@
 
 Gullix gives each device its own identity, connects nodes once both sides approve, and shares local TCP/UDP services with trusted devices. Lighthouses assist with discovery and hole punching. Devices can connect directly over QUIC or relay traffic through a shared lighthouse that supports relaying.
 
-The network core originates from **[X140J/Gullix-core](https://github.com/X140J/Gullix-core)** and continues to evolve here. Gullix offers a Flutter graphical client and a terminal user interface (TUI) that both manage the Go core through its local control interface. The graphical client draws on FlClash for its sidebar and card interactions.
+The network core originates from **[X140J/Gullix-core](https://github.com/X140J/Gullix-core)** and continues to evolve here. Gullix offers a Flutter graphical client and a terminal user interface (TUI) that both manage the Go core through its local control interface.
 
 This repository holds the sources, protocols, tests and build tooling for the client and the network core. Account activation and the web portal ([2t2t.top](https://2t2t.top)) are provided by a separately deployed service whose source is not part of this repository.
 
@@ -253,7 +253,6 @@ Gullix runs because someone published the foundations first.
 | Project | Relation to this repository |
 | --- | --- |
 | [X140J/Gullix-core](https://github.com/X140J/Gullix-core) | Original implementation and design source of the network core |
-| [concord-net/FlClash](https://github.com/concord-net/FlClash) | Visual reference for the sidebar, cards and theme interactions |
 | [quic-go](https://github.com/quic-go/quic-go), [gRPC-Go](https://github.com/grpc/grpc-go) and others | Go networking and API dependencies, licensed per module `go.mod` / `go.sum` |
 | Flutter and plugins | Client framework and desktop integration, licensed per `pubspec.lock` and the Flutter license page |
 
@@ -262,6 +261,8 @@ Original copyright headers and the AGPL license stay in place; some files are ma
 ## Contributing
 
 Starring the repository is the easiest way to support the project. See the [development guide](CONTRIBUTING.md) for environment, commit and code conventions. Open issues for bugs and ideas; report security problems through the private channel offered by the repository owners rather than publicly disclosing unfixed vulnerabilities.
+
+You can also sponsor Gullix on [Afdian](https://afdian.com/a/gullix).
 
 ## License
 

@@ -249,6 +249,8 @@ Gullix 能够运行，首先归功于最初把这些技术公开出来的人。
 
 给仓库点一个 Star 是最简单的支持方式。开发环境、提交与代码约定见 [开发指南](CONTRIBUTING.md)。问题与建议请提交到 Issues；安全问题请通过仓库所有者提供的私有渠道报告，不要公开披露未修复的漏洞。
 
+也可以通过 [爱发电](https://afdian.com/a/gullix) 赞助 Gullix。
+
 ## 许可证
 
 Gullix 以 [GNU Affero General Public License v3](LICENSE) 发布，网络核心部分文件为 AGPL-3.0-or-later。
