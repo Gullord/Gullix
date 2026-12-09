@@ -260,9 +260,9 @@ Original copyright headers and the AGPL license stay in place; some files are ma
 
 ## Contributing
 
-Starring the repository is the easiest way to support the project. See the [development guide](CONTRIBUTING.md) for environment, commit and code conventions. Open issues for bugs and ideas; report security problems through the private channel offered by the repository owners rather than publicly disclosing unfixed vulnerabilities.
+[![Buy us a coffee on Afdian](https://img.shields.io/badge/%E2%98%95_Buy_us_a_coffee-FFDD00?style=for-the-badge)](https://afdian.com/a/gullix)
 
-You can also sponsor Gullix on [Afdian](https://afdian.com/a/gullix).
+Starring the repository is the easiest way to support the project. See the [development guide](CONTRIBUTING.md) for environment, commit and code conventions. Open issues for bugs and ideas; report security problems through the private channel offered by the repository owners rather than publicly disclosing unfixed vulnerabilities.
 
 ## License
 
