@@ -23,6 +23,13 @@ class UninitializedGateway extends DemoGateway {
   Future<CoreSnapshot> refresh() async => throw StateError('尚未创建本机身份');
 }
 
+class CoreVersionGateway extends UninitializedGateway {
+  final version = Completer<String?>();
+
+  @override
+  Future<String?> coreVersion() => version.future;
+}
+
 class ApprovalDemoGateway extends DemoGateway {
   final incoming = StreamController<CoreEvent>();
   final answers = <String>[];
@@ -75,6 +82,30 @@ class AccountPeersDemoGateway extends DemoGateway {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('settings show the installed version with the core offline', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final gateway = CoreVersionGateway();
+    final controller = AppController(gateway);
+    addTearDown(controller.shutdown);
+    await controller.initialize();
+    await tester.pumpWidget(GullixApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('设置').first);
+    await tester.pumpAndSettle();
+
+    expect(controller.connected, isFalse);
+    expect(find.text('内核版本'), findsOneWidget);
+    expect(find.text('正在读取…'), findsOneWidget);
+    gateway.version.complete('v0.1.0-dev.34+g0123456');
+    await tester.pumpAndSettle();
+    expect(find.text('v0.1.0-dev.34+g0123456'), findsOneWidget);
+  });
+
   testWidgets('same-account devices appear once and connect by key', (
     tester,
   ) async {

@@ -15,6 +15,7 @@ import (
 	"core/core_grpc"
 	JettyNat "core/jetty_nat"
 	"core/logger"
+	"core/version"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -827,6 +828,18 @@ func (s *CoreGrpcServer) GetViewInfo(context.Context, *core_grpc.NullRequest) (*
 		Network:                       s.coreMgr.GetNetworkDiagnostic().Summary(),
 		NetworkDiagnostic:             s.coreMgr.NetworkDiagnosticDTO(),
 		SupportsPinnedAddressFallback: true,
+	}, nil
+}
+
+func (s *CoreGrpcServer) GetVersion(context.Context, *core_grpc.NullRequest) (*core_grpc.GetVersionResponse, error) {
+	info := version.Current()
+	return &core_grpc.GetVersionResponse{
+		Version:  info.Version,
+		Commit:   info.Commit,
+		Date:     info.Date,
+		Go:       info.Go,
+		Platform: info.Platform,
+		Dirty:    info.Dirty,
 	}, nil
 }
 

@@ -299,6 +299,13 @@ class CoreEngineClient extends $grpc.Client {
     return $createStreamingCall(_$bindConnectEvent, request, options: options);
   }
 
+  $grpc.ResponseFuture<$0.GetVersionResponse> getVersion(
+    $0.NullRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getVersion, request, options: options);
+  }
+
   // method descriptors
 
   static final _$getPeerBlacklist =
@@ -481,6 +488,11 @@ class CoreEngineClient extends $grpc.Client {
           '/JettyNat.CoreEngine/BindConnectEvent',
           ($0.Decision value) => value.writeToBuffer(),
           $0.ConnEvent.fromBuffer);
+  static final _$getVersion =
+      $grpc.ClientMethod<$0.NullRequest, $0.GetVersionResponse>(
+          '/JettyNat.CoreEngine/GetVersion',
+          ($0.NullRequest value) => value.writeToBuffer(),
+          $0.GetVersionResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('JettyNat.CoreEngine')
@@ -782,6 +794,13 @@ abstract class CoreEngineServiceBase extends $grpc.Service {
         true,
         ($core.List<$core.int> value) => $0.Decision.fromBuffer(value),
         ($0.ConnEvent value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.NullRequest, $0.GetVersionResponse>(
+        'GetVersion',
+        getVersion_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.NullRequest.fromBuffer(value),
+        ($0.GetVersionResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.PeerBlacklist> getPeerBlacklist_Pre(
@@ -1078,4 +1097,12 @@ abstract class CoreEngineServiceBase extends $grpc.Service {
 
   $async.Stream<$0.ConnEvent> bindConnectEvent(
       $grpc.ServiceCall call, $async.Stream<$0.Decision> request);
+
+  $async.Future<$0.GetVersionResponse> getVersion_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.NullRequest> $request) async {
+    return getVersion($call, await $request);
+  }
+
+  $async.Future<$0.GetVersionResponse> getVersion(
+      $grpc.ServiceCall call, $0.NullRequest request);
 }

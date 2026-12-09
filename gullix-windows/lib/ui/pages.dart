@@ -1802,6 +1802,12 @@ extension _Pages on _GullixShellState {
               trailing: const Icon(Icons.chevron_right),
               onTap: showAbout,
             ),
+            _CoreVersionTile(
+              gateway: c.gateway,
+              connected: c.connected,
+              busy: c.busy,
+              english: c.english,
+            ),
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 12, bottom: 6),
               child: TextButton(
@@ -1878,6 +1884,63 @@ extension _Pages on _GullixShellState {
   String shortKey(String key) => key.length < 24
       ? key
       : '${key.substring(0, 16)} … ${key.substring(key.length - 12)}';
+}
+
+class _CoreVersionTile extends StatefulWidget {
+  const _CoreVersionTile({
+    required this.gateway,
+    required this.connected,
+    required this.busy,
+    required this.english,
+  });
+
+  final CoreGateway gateway;
+  final bool connected, busy, english;
+
+  @override
+  State<_CoreVersionTile> createState() => _CoreVersionTileState();
+}
+
+class _CoreVersionTileState extends State<_CoreVersionTile> {
+  late Future<String?> _version;
+
+  @override
+  void initState() {
+    super.initState();
+    _version = widget.gateway.coreVersion();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CoreVersionTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.gateway != widget.gateway ||
+        oldWidget.connected != widget.connected ||
+        (oldWidget.busy && !widget.busy)) {
+      _version = widget.gateway.coreVersion();
+    }
+  }
+
+  String tr(String chinese, String english) =>
+      widget.english ? english : chinese;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+    future: _version,
+    builder: (context, snapshot) {
+      final version = snapshot.connectionState == ConnectionState.done
+          ? snapshot.data ?? tr('无法获取版本', 'Version unavailable')
+          : tr('正在读取…', 'Reading version…');
+      return ListTile(
+        leading: const Icon(Icons.memory_outlined),
+        title: Text(tr('内核版本', 'Core version')),
+        subtitle: Text(
+          widget.gateway.demo
+              ? tr('浏览器演示无本地内核', 'No local core in the browser demo')
+              : version,
+        ),
+      );
+    },
+  );
 }
 
 class TrafficPainter extends CustomPainter {

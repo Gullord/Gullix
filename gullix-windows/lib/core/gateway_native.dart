@@ -401,6 +401,44 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
   }
 
   @override
+  Future<String?> coreVersion() async {
+    const timeout = Duration(seconds: 2);
+    final client = _client;
+    if (client != null) {
+      try {
+        final response = await client.getVersion(
+          rpc.NullRequest(),
+          options: CallOptions(timeout: timeout),
+        );
+        final version = response.version.trim();
+        return version.isEmpty ? null : version;
+      } on GrpcError catch (error) {
+        if (error.code == StatusCode.unimplemented) return null;
+        rethrow;
+      }
+    }
+
+    final process = await Process.start(await _binary('gullix-core'), [
+      '--version',
+    ]);
+    try {
+      final (exitCode, output, _, _) = await (
+        process.exitCode,
+        process.stdout
+            .transform(const Utf8Decoder(allowMalformed: true))
+            .join(),
+        process.stderr.drain<void>(),
+        process.stdin.close(),
+      ).wait.timeout(timeout);
+      if (exitCode != 0) return null;
+      return RegExp(r'^Gullix-core (\S+) \(').firstMatch(output)?.group(1);
+    } on TimeoutException {
+      process.kill();
+      return null;
+    }
+  }
+
+  @override
   Future<CoreSnapshot> refresh() async {
     // Android only attaches to the subprocess this app started. Polling before
     // starting it would repeatedly retry a stale socket from the last run.

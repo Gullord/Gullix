@@ -250,6 +250,7 @@ abstract class CoreGateway {
   Stream<CoreEvent> get events;
   Future<void> discover();
   Future<CoreSnapshot> refresh();
+  Future<String?> coreVersion();
   Future<void> createIdentity(String name);
   Future<void> chooseExisting();
   Future<void> start();

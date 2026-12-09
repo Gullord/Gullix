@@ -2460,6 +2460,124 @@ class GetViewInfoResponse extends $pb.GeneratedMessage {
   void clearSupportsPinnedAddressFallback() => $_clearField(5);
 }
 
+/// GetVersionResponse describes the running core binary.
+class GetVersionResponse extends $pb.GeneratedMessage {
+  factory GetVersionResponse({
+    $core.String? version,
+    $core.String? commit,
+    $core.String? date,
+    $core.String? go,
+    $core.String? platform,
+    $core.bool? dirty,
+  }) {
+    final result = GetVersionResponse._();
+    if (version != null) result.version = version;
+    if (commit != null) result.commit = commit;
+    if (date != null) result.date = date;
+    if (go != null) result.go = go;
+    if (platform != null) result.platform = platform;
+    if (dirty != null) result.dirty = dirty;
+    return result;
+  }
+
+  GetVersionResponse._();
+
+  factory GetVersionResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetVersionResponse()..mergeFromBuffer(data, registry);
+  factory GetVersionResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetVersionResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetVersionResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetVersionResponse.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'Version', protoName: 'Version')
+    ..aOS(2, _omitFieldNames ? '' : 'Commit', protoName: 'Commit')
+    ..aOS(3, _omitFieldNames ? '' : 'Date', protoName: 'Date')
+    ..aOS(4, _omitFieldNames ? '' : 'Go', protoName: 'Go')
+    ..aOS(5, _omitFieldNames ? '' : 'Platform', protoName: 'Platform')
+    ..aOB(6, _omitFieldNames ? '' : 'Dirty', protoName: 'Dirty')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetVersionResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetVersionResponse copyWith(void Function(GetVersionResponse) updates) =>
+      super.copyWith((message) => updates(message as GetVersionResponse))
+          as GetVersionResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use GetVersionResponse() / GetVersionResponse.new instead')
+  static GetVersionResponse create() => GetVersionResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetVersionResponse._();
+  @$core.override
+  GetVersionResponse createEmptyInstance() => GetVersionResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetVersionResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetVersionResponse>(
+          GetVersionResponse.$_createMessage);
+  static GetVersionResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get version => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set version($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasVersion() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearVersion() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get commit => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set commit($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCommit() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCommit() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get date => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set date($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDate() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDate() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get go => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set go($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasGo() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearGo() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get platform => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set platform($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPlatform() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPlatform() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get dirty => $_getBF(5);
+  @$pb.TagNumber(6)
+  set dirty($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasDirty() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearDirty() => $_clearField(6);
+}
+
 class ToPubKeyConnectRequest extends $pb.GeneratedMessage {
   factory ToPubKeyConnectRequest({
     $core.String? pubKey,

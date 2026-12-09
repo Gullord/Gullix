@@ -10,6 +10,8 @@ class DemoGateway implements CoreGateway {
   Map<String, String> get accountPeers => const {};
   @override
   Future<bool> refreshAccountPeers() async => false;
+  @override
+  Future<String?> coreVersion() async => null;
 
   final _events = StreamController<CoreEvent>.broadcast();
   final _random = Random(8);
