@@ -9,6 +9,7 @@
 **简体中文** · [English](README_en.md)
 
 [![官网](https://img.shields.io/badge/website-2t2t.top-1F6FEB?style=flat-square&logo=googlechrome&logoColor=white)](https://2t2t.top)
+![Version](https://img.shields.io/badge/version-26.1-2563EB?style=flat-square)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-3DA639?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-4B5563?style=flat-square)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
@@ -39,6 +40,7 @@ Gullix 为每台设备生成独立身份，在双方授权后建立节点连接�
 - **服务共享**：把本机 TCP/UDP 服务发布给可信设备，或将远端服务映射到本机 IPv4 / IPv6 地址，默认监听回环地址。
 - **灯塔发现**：固定公钥校验、候选池探测，按成功率与延迟波动评分并自动切换发现服务。
 - **虚拟组网**：双方启用 TUN 后协商虚拟 IPv4，跨网络访问对端设备。
+- **家庭内网 VPN**：在图形客户端的「设置 → 家庭内网 VPN」中，家中设备可选择要共享的直连私有 IPv4 网段，并逐台授权。远程设备选择要接入的网段后，即可通过原有内网 IP 使用 TCP、UDP 服务。双方都需启用 TUN。
 - **终端工作台**：在 Windows、Linux、全志 V3s 或 Docker 中通过键盘管理节点，可连接由 systemd 等服务管理器常驻运行的核心。
 - **开源**：AGPL-3.0，附带架构文档、测试与多平台发布流程。
 
@@ -79,29 +81,23 @@ sh install.sh --name MyNode
 
 ## 下载
 
-安装包从官网下载页获取：**[2t2t.top/download](https://2t2t.top/download.html)**。
+从[官网下载页](https://2t2t.top/download.html)获取 Gullix，页面会根据设备显示对应平台的下载包、校验值和安装说明。也可前往 [GitHub Releases](https://github.com/Gullord/Gullix/releases/latest) 查看最新版本和更新记录。
 
-发布包由 GitHub Actions 的 **Build release packages** 与 **Build and verify Gullix TUI** 工作流构建；流水线产物为私有构建输出，验证后统一投放到官网下载目录。下表列出各平台的文件名，便于核对校验记录。
-
-**图形客户端**
-
-| 平台 | 安装包 | 说明 |
+| 平台 | 下载包 | 说明 |
 | --- | --- | --- |
-| Windows 10 及以上 | `Gullix-Windows-Setup.exe`（安装向导）<br>`Gullix-0.7.5-windows-{amd64,arm64}.zip`（便携） | amd64 与 arm64 分别构建，包内含 Go 核心与匹配架构的 Wintun 驱动 |
-| macOS 13 及以上 | `Gullix-0.7.5-macos-universal.dmg` | Universal（Apple Silicon / Intel），ad hoc 签名；首次启动需在「隐私与安全性」中选择「仍要打开」 |
-| Linux | `Gullix-0.7.5-linux-{amd64,arm64}.tar.gz` | 含 GTK 桌面客户端与核心；托盘图标依赖 AppIndicator |
-| Android 7.0 及以上 | `Gullix-0.7.5-android-unsigned.apk` | arm64-v8a 与 x86_64，未签名，安装前需自行签名 |
+| Windows 10 及以上 | 图形客户端安装程序或便携 ZIP（amd64 / arm64）；TUI 安装程序（amd64 / arm64） | Snapdragon 等 ARM 设备选择 arm64；TUI 节点包为 0.7.5 系列。 |
+| macOS 13 及以上 | Universal DMG | 支持 Apple Silicon 和 Intel，首次启动说明见下方发布指南。 |
+| Linux | 图形客户端 tar.gz（amd64 / arm64）；TUI 节点包（amd64 / arm64 / armv7） | 图形客户端托盘需要 AppIndicator；节点包包含核心、TUI 和安装脚本。 |
+| Android 7.0 及以上 | APK | 支持 arm64-v8a 与 x86_64；请从官网下载已签名的正式安装包。 |
+| 全志 V3s | ARMv7 tar.gz 或 opkg 包 | TUI 节点版本为 0.7.5 系列，附带 BusyBox 服务支持。 |
+| Docker | TUI 镜像归档（amd64 / arm64） | 使用 `docker load` 导入镜像。 |
 
-**终端工作台与节点**
+桌面和 Android 客户端当前版本为 **26.1**，TUI 节点与 Docker 包为 **0.7.5**。各平台文件、最新版本和 SHA-256 校验值以官网下载页为准。macOS 首次启动、Linux 托盘依赖等细节见[多平台发布说明](docs/MULTIPLATFORM_RELEASES.md)。
 
-| 平台 | 安装包 | 说明 |
-| --- | --- | --- |
-| Windows 10/11 | `Gullix-TUI-0.7.5-windows-{amd64,arm64}-Setup.exe` | 安装向导支持简体中文 / English，默认按当前用户安装 |
-| Linux | `Gullix-node-0.7.5-linux-{amd64,arm64,armv7}.tar.gz` | 含核心、身份初始化器、TUI 与 `install.sh` |
-| 全志 V3s | `Gullix-V3S-0.7.5-linux-armv7.tar.gz`<br>`gullix-v3s_0.7.5_*.ipk` | Buildroot 使用 opkg 包，随包提供 BusyBox 服务脚本 |
-| Docker | `Gullix-TUI-0.7.5-docker-{amd64,arm64}.tar` | `docker load` 后以容器运行终端工作台 |
-
-各安装包带独立的 SHA-256 校验记录。macOS 首次启动、Linux 托盘依赖等平台细节见 [多平台发布说明](docs/MULTIPLATFORM_RELEASES.md)。
+<p>
+  <a href="https://2t2t.top/download.html"><img alt="从 Gullix 官网下载" src="https://img.shields.io/badge/下载-Gullix%20官网-1F6FEB?style=for-the-badge" height="36"></a>
+  <a href="https://github.com/Gullord/Gullix/releases/latest"><img alt="查看 GitHub 最新发布" src="https://img.shields.io/badge/GitHub-最新发布-181717?style=for-the-badge&logo=github" height="36"></a>
+</p>
 
 ## 快速开始
 
