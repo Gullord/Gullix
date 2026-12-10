@@ -123,6 +123,10 @@ jobs:
             export GULLIX_RELEASE_VERSION="${SOURCE_TAG#v}"
           fi
           echo "Desktop source: $(git -C "$source_dir" rev-parse HEAD)"
+          if [[ "$SOURCE_TAG" == v26.1 ]]; then
+            # Dispose of widget test timers before Flutter checks test invariants.
+            git -C "$source_dir" apply --unidiff-zero "$GITHUB_WORKSPACE/gullix-windows/scripts/test-fixes/v26.1.patch"
+          fi
           project="$source_dir/gullix-windows"
           flutter --version
           bash gullix-windows/scripts/build-desktop.sh "$project"
@@ -149,7 +153,7 @@ jobs:
             readelf -h "$binary" | grep -F "$machine"
           done
           ldd ./gullix_desktop | tee dependencies.txt
-          ! grep -F 'not found' dependencies.txt
+          if grep -F 'not found' dependencies.txt; then exit 1; fi
           export XDG_CONFIG_HOME="$bundle/config" XDG_DATA_HOME="$bundle/data-home" XDG_CACHE_HOME="$bundle/cache"
           mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
           dbus-run-session -- xvfb-run -a bash -euo pipefail -c '

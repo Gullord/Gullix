@@ -107,6 +107,8 @@ void main() {
     gateway.version.complete('v0.1.0-dev.34+g0123456');
     await tester.pumpAndSettle();
     expect(find.text('v0.1.0-dev.34+g0123456'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(controller.shutdown);
   });
 
   testWidgets('same-account devices appear once and connect by key', (
@@ -135,6 +137,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(gateway.connectedKey, 'e' * 64);
     expect(controller.snapshot.trusted, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(controller.shutdown);
   });
 
   testWidgets('dark connection toasts show the specific core error in white', (
@@ -167,6 +171,8 @@ void main() {
       expect(notice.style?.color, Colors.white);
       expect(controller.activities.first.message, message);
     }
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(controller.shutdown);
   });
   testWidgets(
     'overview settings persist a separate width and ratio for each card',

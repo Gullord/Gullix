@@ -1,0 +1,11 @@
+--- a/gullix-windows/test/client_test.dart
++++ b/gullix-windows/test/client_test.dart
+@@ -109,0 +110,2 @@
++    await tester.pumpWidget(const SizedBox());
++    await tester.runAsync(controller.shutdown);
+@@ -137,0 +140,2 @@
++    await tester.pumpWidget(const SizedBox());
++    await tester.runAsync(controller.shutdown);
+@@ -169,0 +174,2 @@
++    await tester.pumpWidget(const SizedBox());
++    await tester.runAsync(controller.shutdown);
