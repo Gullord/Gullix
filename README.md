@@ -48,9 +48,19 @@ Gullix 为每台设备生成独立身份，在双方授权后建立节点连接�
   <img src="docs/images/tour-zh.png" alt="Gullix 的设备、服务与设置页面" width="92%">
 </p>
 
-界面支持浅色、深色与跟随系统主题，并随窗口宽度在桌面侧栏与窄屏图标栏之间自适应，界面语言可切换简体中文与 English。以上截图取自客户端的浏览器演示模式，使用内存示例数据。
+界面支持浅色、深色与跟随系统主题，并随窗口宽度在桌面侧栏与窄屏图标栏之间自适应，界面语言可切换简体中文与 English。上方的桌面界面截图取自客户端的浏览器演示模式，使用内存示例数据。
+
+### Android 客户端
+
+<p align="center">
+  <img src="docs/images/android-overview.jpg" alt="Gullix Android 客户端总览，展示核心运行状态和网络概况" width="280">
+</p>
 
 ## 终端工作台
+
+<p align="center">
+  <img src="docs/images/tui-overview.png" alt="Gullix 终端工作台总览，展示核心状态、实时流量和网络诊断" width="92%">
+</p>
 
 在终端查看实时流量与连接拓扑、审批接入请求、管理设备信任，或发布和映射 TCP/UDP 服务。按 `1`–`7` 切换总览、设备、服务、拓扑、审批、活动和设置，按 `:` 打开命令面板，按 `?` 查看快捷键。可用 `:language zh-CN` 和 `:language en` 切换界面语言。
 

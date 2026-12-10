@@ -48,9 +48,19 @@ This repository holds the sources, protocols, tests and build tooling for the cl
   <img src="docs/images/tour-en.png" alt="Gullix devices, services and settings pages" width="92%">
 </p>
 
-The interface supports light, dark and system themes, adapts from a full sidebar to a narrow icon rail, and switches between Simplified Chinese and English. Screenshots are taken from the client's browser demo mode, which uses in-memory sample data.
+The interface supports light, dark and system themes, adapts from a full sidebar to a narrow icon rail, and switches between Simplified Chinese and English. The desktop screenshots above come from the client's browser demo mode, which uses in-memory sample data.
+
+### Android client
+
+<p align="center">
+  <img src="docs/images/android-overview.jpg" alt="Gullix Android client overview showing core status and a network summary" width="280">
+</p>
 
 ## Terminal workspace (TUI)
+
+<p align="center">
+  <img src="docs/images/tui-overview.png" alt="Gullix terminal workspace overview showing core status, live traffic and network diagnostics" width="92%">
+</p>
 
 See live traffic and connection topology, approve incoming requests, manage device trust, and publish or map TCP/UDP services. Press `1`–`7` for Overview, Devices, Services, Topology, Approvals, Activity and Settings. Press `:` for the command palette or `?` for shortcuts. Switch languages with `:language zh-CN` or `:language en`.
 
