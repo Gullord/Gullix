@@ -27,3 +27,19 @@ network interface such as `wlan0`.
 `hardware/pcb/` contains the Gerber manufacturing export and drill files.
 Review the included manufacturing note before sending the archive to a board
 house.
+
+## V3S system image
+
+A prebuilt V3S SD-card image is available at
+`hardware/releases/gullix-v3s-tui-0.7.5-1-20261204.img` (stored with Git LFS).
+It is a 148 MiB image for the V3S board and was checked for the expected MBR,
+boot partition, rootfs partition boundaries, and SHA-256 digest. Run
+`python3 scripts/verify-image.py <image>` after downloading it. Confirm the
+target SD card before writing; imaging overwrites its contents.
+
+SHA-256: `c2501216b24bd029c5ea6c80f343482d81acca7e880d590bbc01d2edfe02ad44`.
+
+This image is published unchanged at the owner's request. It contains the
+original device account and network configuration; the repository is private.
+Do not reuse it on a network or device unless those credentials and device
+identities have been reviewed and rotated as appropriate.

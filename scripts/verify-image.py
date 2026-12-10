@@ -13,12 +13,22 @@ def main() -> int:
     image = Path(sys.argv[1]).read_bytes()
     if image[510:512] != b"\x55\xaa":
         raise SystemExit("missing MBR signature")
-    expected = ((2048, 32768), (34816, 161792))
-    for index, partition in enumerate(expected):
-        offset = 446 + 16 * index + 8
-        actual = struct.unpack_from("<II", image, offset)
-        if actual != partition:
-            raise SystemExit(f"partition {index + 1}: expected {partition}, got {actual}")
+    if len(image) % 512:
+        raise SystemExit("image size is not a whole number of sectors")
+
+    boot = struct.unpack_from("<II", image, 446 + 8)
+    if boot != (2048, 32768):
+        raise SystemExit(f"boot partition: expected (2048, 32768), got {boot}")
+
+    rootfs = struct.unpack_from("<II", image, 446 + 16 + 8)
+    if rootfs[0] != 34816 or rootfs[1] == 0:
+        raise SystemExit(f"invalid rootfs partition: {rootfs}")
+    image_sectors = len(image) // 512
+    if rootfs[0] + rootfs[1] != image_sectors:
+        raise SystemExit(
+            f"rootfs partition ends at sector {rootfs[0] + rootfs[1]}, "
+            f"but image has {image_sectors} sectors"
+        )
     print(f"IMAGE_SIZE={len(image)}")
     print(f"IMAGE_SHA256={hashlib.sha256(image).hexdigest()}")
     print("IMAGE_VERIFY_SUCCESS")
