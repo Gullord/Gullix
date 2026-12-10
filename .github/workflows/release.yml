@@ -5,8 +5,12 @@ on:
       component:
         description: Release component to build
         type: choice
-        options: [all, desktop, android, docker]
+        options: [all, desktop, linux-desktop, android, docker]
         default: all
+      linux_source_tag:
+        description: Optional release tag for the Linux desktop source (for example v26.1)
+        type: string
+        required: false
       docker_source_tag:
         description: Optional release tag for the Docker TUI source (for example v26.1)
         type: string
@@ -20,10 +24,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-24.04
-            platform: linux-amd64
-          - runner: ubuntu-24.04-arm
-            platform: linux-arm64
           - runner: macos-15
             platform: macos-universal
           - runner: windows-2025
@@ -49,14 +49,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: flutter.bat --version
-      - name: Initialize Flutter on Linux or macOS
-        if: runner.os != 'Windows'
+      - name: Initialize Flutter on macOS
+        if: runner.os == 'macOS'
         run: flutter --version
-      - name: Linux desktop dependencies
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libayatana-appindicator3-dev
-      - name: Build Linux or macOS desktop
-        if: runner.os != 'Windows'
+      - name: Build macOS desktop
+        if: runner.os == 'macOS'
         run: bash gullix-windows/scripts/build-desktop.sh
       - name: Build Windows desktop
         if: runner.os == 'Windows'
@@ -78,6 +75,102 @@ jobs:
         with:
           name: desktop-${{ matrix.platform }}
           path: gullix-windows/dist/*
+          if-no-files-found: error
+          retention-days: 30
+  linux-desktop:
+    if: inputs.component == 'all' || inputs.component == 'desktop' || inputs.component == 'linux-desktop'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: inputs.linux_source_tag != ''
+        with:
+          ref: refs/tags/${{ inputs.linux_source_tag }}
+          path: linux-release-source
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.0'
+          cache-dependency-path: gullix-source/Gullix-core-main/go.sum
+      - name: Install Flutter and Linux desktop dependencies
+        run: |
+          git clone --depth 1 --branch 3.47.6 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libayatana-appindicator3-dev libgl1-mesa-dri libegl-mesa0 dbus-x11 xvfb xauth xdotool
+      - name: Build Linux desktop bundle
+        id: build
+        env:
+          SOURCE_TAG: ${{ inputs.linux_source_tag }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          source_dir=.
+          if [[ -n "$SOURCE_TAG" ]]; then
+            [[ "$SOURCE_TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+            source_dir=linux-release-source
+            export GULLIX_RELEASE_VERSION="${SOURCE_TAG#v}"
+          fi
+          echo "Desktop source: $(git -C "$source_dir" rev-parse HEAD)"
+          project="$source_dir/gullix-windows"
+          flutter --version
+          bash gullix-windows/scripts/build-desktop.sh "$project"
+          version=${GULLIX_RELEASE_VERSION:-$(sed -n 's/^version: *\([^+]*\).*/\1/p' "$project/pubspec.yaml")}
+          archive="$project/dist/Gullix-$version-linux-$ARCH.tar.gz"
+          test -s "$archive"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+      - name: Open the packaged Flutter window on Xvfb
+        env:
+          ARCHIVE: ${{ steps.build.outputs.archive }}
+          ARCH: ${{ matrix.arch }}
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GDK_BACKEND: x11
+        run: |
+          bundle=$(mktemp -d)
+          tar -xzf "$ARCHIVE" -C "$bundle"
+          case "$ARCH" in
+            amd64) machine='Advanced Micro Devices X86-64';;
+            arm64) machine='AArch64';;
+          esac
+          cd "$bundle"
+          for binary in gullix_desktop runtime/gullix-init runtime/gullix-core; do
+            test -x "$binary"
+            readelf -h "$binary" | grep -F "$machine"
+          done
+          ldd ./gullix_desktop | tee dependencies.txt
+          ! grep -F 'not found' dependencies.txt
+          export XDG_CONFIG_HOME="$bundle/config" XDG_DATA_HOME="$bundle/data-home" XDG_CACHE_HOME="$bundle/cache"
+          mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+          dbus-run-session -- xvfb-run -a bash -euo pipefail -c '
+            ./gullix_desktop > launch.log 2>&1 &
+            app=$!
+            trap "kill $app 2>/dev/null || true; wait $app 2>/dev/null || true" EXIT
+            for attempt in {1..45}; do
+              kill -0 "$app" || { cat launch.log; exit 1; }
+              if xdotool search --onlyvisible --name "^Gullix$"; then
+                echo "Gullix desktop rendered its first frame"
+                exit 0
+              fi
+              sleep 1
+            done
+            cat launch.log
+            exit 1
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-linux-${{ matrix.arch }}
+          path: ${{ steps.build.outputs.archive }}
           if-no-files-found: error
           retention-days: 30
   android:

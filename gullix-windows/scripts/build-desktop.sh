@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "${1:-$(dirname "$0")/..}"
 version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
+if [[ -n "${GULLIX_RELEASE_VERSION:-}" ]]; then
+  if [[ "$GULLIX_RELEASE_VERSION" != "$version" && "$GULLIX_RELEASE_VERSION.0" != "$version" ]]; then
+    echo "Release version does not match pubspec.yaml: $GULLIX_RELEASE_VERSION vs $version" >&2
+    exit 1
+  fi
+  version=$GULLIX_RELEASE_VERSION
+fi
 core=../gullix-source/Gullix-core-main
 mkdir -p dist runtime
 flutter pub get

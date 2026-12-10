@@ -22,6 +22,14 @@ tools and Inno Setup 6 are required. ARM64 requires the corresponding VS tools.
 Both Windows bundles include the official Wintun driver matching their CPU,
 with a pinned archive SHA-256 and the driver license.
 
+To build a tagged Linux graphical release, select `linux-desktop` under **Build
+release packages** and enter the release tag in `linux_source_tag`. The amd64
+and arm64 jobs each package the Flutter client and native core, then open the
+packaged app on Xvfb to verify it displays a window. Extract the matching
+`Gullix-<version>-linux-<architecture>.tar.gz` into its own directory and run
+`./gullix_desktop` from that bundle. Linux bundles built on Ubuntu 24.04 need
+compatible user-space libraries, including GTK 3.
+
 Run `bash gullix-windows/scripts/build-desktop.sh` on Linux or macOS. Linux
 requires GTK3 development libraries, CMake, Ninja, Clang and Ayatana appindicator.
 macOS requires Xcode. Its DMG uses a universal Go runtime and ad hoc signing;
