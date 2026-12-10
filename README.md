@@ -9,7 +9,6 @@
 **简体中文** · [English](README_en.md)
 
 [![官网](https://img.shields.io/badge/website-2t2t.top-1F6FEB?style=flat-square&logo=googlechrome&logoColor=white)](https://2t2t.top)
-![Version](https://img.shields.io/badge/version-26.1-2563EB?style=flat-square)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-3DA639?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-4B5563?style=flat-square)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
