@@ -7,6 +7,10 @@ on:
         type: choice
         options: [all, desktop, android, docker]
         default: all
+      docker_source_tag:
+        description: Optional release tag for the Docker TUI source (for example v26.1)
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -121,27 +125,46 @@ jobs:
             arch: arm64
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: inputs.docker_source_tag != ''
+        with:
+          ref: refs/tags/${{ inputs.docker_source_tag }}
+          path: docker-release-source
+          persist-credentials: false
       - uses: docker/setup-buildx-action@v3
       - name: Build TUI image archive
         id: image
-        working-directory: gullix-source/Gullix-core-main
         env:
           ARCH: ${{ matrix.arch }}
+          SOURCE_TAG: ${{ inputs.docker_source_tag }}
         run: |
-          version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' ../../gullix-windows/pubspec.yaml)
-          test -n "$version"
+          source_dir=.
+          if [[ -n "$SOURCE_TAG" ]]; then
+            [[ "$SOURCE_TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+            source_dir=docker-release-source
+            version=${SOURCE_TAG#v}
+          else
+            version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' gullix-windows/pubspec.yaml)
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          revision=$(git -C "$source_dir" rev-parse HEAD)
           image="gullix/gullix:$version"
-          archive="dist/Gullix-TUI-$version-docker-$ARCH.tar"
-          mkdir -p dist
+          core_dir=gullix-source/Gullix-core-main
+          archive="$core_dir/dist/Gullix-TUI-$version-docker-$ARCH.tar"
+          mkdir -p "$core_dir/dist"
           docker buildx build --platform "linux/$ARCH" --provenance=false \
+            --build-arg "GULLIX_TUI_VERSION=$version" \
             --label "org.opencontainers.image.version=$version" \
-            -t "$image" --output "type=docker,dest=$archive" .
+            --label "org.opencontainers.image.revision=$revision" \
+            --label org.opencontainers.image.source=https://github.com/Gullord/Gullix \
+            -f "$core_dir/Dockerfile" -t "$image" --output "type=docker,dest=$archive" "$source_dir/$core_dir"
           gzip "$archive"
           echo "archive=$archive.gz" >> "$GITHUB_OUTPUT"
           echo "ref=$image" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Verify interactive TUI and managed core lifecycle
-        working-directory: gullix-source/Gullix-core-main
+      - name: Verify interactive TUI and concurrent containers
         env:
           ARCH: ${{ matrix.arch }}
           ARCHIVE: ${{ steps.image.outputs.archive }}
@@ -150,10 +173,10 @@ jobs:
         run: |
           docker load -i "$ARCHIVE"
           test "$(docker image inspect "$IMAGE" --format '{{.Os}}/{{.Architecture}}')" = "linux/$ARCH"
-          python3 deploy/node/smoke-docker.py "$IMAGE" "$VERSION"
+          python3 gullix-source/Gullix-core-main/deploy/node/smoke-docker.py "$IMAGE" "$VERSION"
       - uses: actions/upload-artifact@v4
         with:
           name: docker-tui-${{ matrix.arch }}
-          path: gullix-source/Gullix-core-main/${{ steps.image.outputs.archive }}
+          path: ${{ steps.image.outputs.archive }}
           if-no-files-found: error
           retention-days: 30
