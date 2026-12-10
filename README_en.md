@@ -9,6 +9,7 @@
 [简体中文](README.md) · **English**
 
 [![Website](https://img.shields.io/badge/website-2t2t.top-1F6FEB?style=flat-square&logo=googlechrome&logoColor=white)](https://2t2t.top)
+![Version](https://img.shields.io/badge/version-26.1-2563EB?style=flat-square)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-3DA639?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-4B5563?style=flat-square)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat-square&logo=go&logoColor=white)
@@ -39,6 +40,7 @@ This repository holds the sources, protocols, tests and build tooling for the cl
 - **Service sharing**. Publish local TCP/UDP services to trusted devices or map remote services to a local IPv4 or IPv6 address. Mappings listen on loopback by default.
 - **Lighthouse discovery**: pinned public keys, candidate pool probing, and automatic switching based on success rate and latency jitter.
 - **Virtual networking**: once both sides enable TUN, agree on a virtual IPv4 address and reach the peer across networks.
+- **Home network VPN**. In the graphical client, open **Settings → Home network VPN**. Choose the gateway’s directly connected private IPv4 subnets and grant access by device. On the remote device, select the subnets to join, then use the original LAN addresses for TCP and UDP services. Enable TUN on both devices.
 - **Terminal workspace**. Manage nodes with the keyboard on Windows, Linux, Allwinner V3s or Docker. The TUI can connect to a core kept running by systemd or another service manager.
 - **Open source**: AGPL-3.0, with architecture docs, tests and a multi-platform release pipeline.
 
@@ -79,29 +81,23 @@ Get packages from the [download section](#download). The [terminal workspace gui
 
 ## Download
 
-Get the installers from the official download page: **[2t2t.top/download](https://2t2t.top/download.html)** (or the [English site](https://2t2t.top/en/index_en.html)).
-
-Release packages are produced by the **Build release packages** and **Build and verify Gullix TUI** GitHub Actions workflows. Workflow artifacts are private build outputs; verified packages are staged on the official download directory. The tables below list each file name so checksums can be matched.
-
-**Graphical client**
+Get Gullix from the [official download page](https://2t2t.top/download.html), which shows the packages, checksums and installation instructions for each platform. Visit [GitHub Releases](https://github.com/Gullord/Gullix/releases/latest) for the latest version and release notes.
 
 | Platform | Packages | Notes |
 | --- | --- | --- |
-| Windows 10 and later | `Gullix-Windows-Setup.exe` (installer)<br>`Gullix-0.7.5-windows-{amd64,arm64}.zip` (portable) | amd64 and arm64 are built separately; each bundle ships the Go core and a matching Wintun driver |
-| macOS 13 and later | `Gullix-0.7.5-macos-universal.dmg` | Universal (Apple Silicon / Intel), ad hoc signed; on first launch choose Open Anyway under Privacy & Security |
-| Linux | `Gullix-0.7.5-linux-{amd64,arm64}.tar.gz` | GTK desktop client with the core; the tray icon needs AppIndicator |
-| Android 7.0 and later | `Gullix-0.7.5-android-unsigned.apk` | arm64-v8a and x86_64; unsigned, sign it before installing |
+| Windows 10 and later | Graphical installer or portable ZIP (amd64 / arm64); TUI installer (amd64 / arm64) | Choose arm64 for Snapdragon and other ARM devices. TUI node packages remain on the 0.7.5 series. |
+| macOS 13 and later | Universal DMG | Supports Apple Silicon and Intel. See the release guide below for first-launch details. |
+| Linux | Graphical client tar.gz (amd64 / arm64); TUI node packages (amd64 / arm64 / armv7) | The graphical client's tray icon needs AppIndicator. Node packages include the core, TUI and installer script. |
+| Android 7.0 and later | APK | Supports arm64-v8a and x86_64. Download the signed release APK from the official download page. |
+| Allwinner V3s | ARMv7 tar.gz or opkg package | TUI node packages remain on the 0.7.5 series and include BusyBox service support. |
+| Docker | TUI image archive (amd64 / arm64) | Import the image with `docker load`. |
 
-**Terminal workspace and nodes**
+The graphical and Android clients are currently **26.1**. TUI node and Docker packages are on **0.7.5**. See the official download page for available files, the latest version and SHA-256 checksums. Platform details such as the macOS first launch and Linux tray dependency are in [Multi-platform releases](docs/MULTIPLATFORM_RELEASES.md).
 
-| Platform | Packages | Notes |
-| --- | --- | --- |
-| Windows 10/11 | `Gullix-TUI-0.7.5-windows-{amd64,arm64}-Setup.exe` | Installer available in Simplified Chinese or English, per-user by default |
-| Linux | `Gullix-node-0.7.5-linux-{amd64,arm64,armv7}.tar.gz` | Core, identity initializer, TUI and `install.sh` |
-| Allwinner V3s | `Gullix-V3S-0.7.5-linux-armv7.tar.gz`<br>`gullix-v3s_0.7.5_*.ipk` | opkg package for Buildroot, includes a BusyBox service script |
-| Docker | `Gullix-TUI-0.7.5-docker-{amd64,arm64}.tar` | `docker load`, then run the terminal workspace in a container |
-
-Every package ships with its own SHA-256 checksum. Platform notes such as the macOS first launch and Linux tray dependency are in [Multi-platform releases](docs/MULTIPLATFORM_RELEASES.md).
+<p>
+  <a href="https://2t2t.top/download.html"><img alt="Download from the Gullix website" src="https://img.shields.io/badge/Download-Gullix%20website-1F6FEB?style=for-the-badge" height="36"></a>
+  <a href="https://github.com/Gullord/Gullix/releases/latest"><img alt="View the latest GitHub release" src="https://img.shields.io/badge/GitHub-Latest%20release-181717?style=for-the-badge&logo=github" height="36"></a>
+</p>
 
 ## Quick start
 
