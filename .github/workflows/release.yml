@@ -159,7 +159,7 @@ jobs:
           $installer = Join-Path $output.FullName "Gullix-$version-windows-arm64-Setup.exe"
           $archive = Join-Path $output.FullName "Gullix-$version-windows-arm64.zip"
           Copy-Item -LiteralPath (Join-Path $project 'dist/Gullix-Windows-arm64-Setup.exe') -Destination $installer
-          Copy-Item -LiteralPath (Join-Path $project "dist/Gullix-$version-windows-arm64.zip") -Destination $archive
+          Copy-Item -LiteralPath (Join-Path $project "dist/Gullix-$appVersion-windows-arm64.zip") -Destination $archive
           foreach ($file in @($installer, $archive)) {
             $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $(Split-Path -Leaf $file)" | Add-Content -LiteralPath (Join-Path $output.FullName 'SHA256SUMS-windows-arm64') -Encoding utf8
