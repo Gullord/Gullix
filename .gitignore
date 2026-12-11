@@ -65,6 +65,7 @@ jetty-core-linux-armv7
 !/.github/
 !/gullix-source/
 !/gullix-windows/
+!/packaging/
 /gullix-source/*
 !/gullix-source/Gullix-core-main/
 /gullix-source/Gullix-core-main/.github/

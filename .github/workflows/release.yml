@@ -256,7 +256,12 @@ jobs:
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
-            libayatana-appindicator3-dev libgl1-mesa-dri libegl-mesa0 dbus-x11 xvfb xauth xdotool
+            libayatana-appindicator3-dev libgl1-mesa-dri libegl-mesa0 dbus-x11 xvfb xauth xdotool \
+            rpm libarchive-tools
+      - name: Install nFPM
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Build Linux desktop bundle
         id: build
         env:
@@ -281,6 +286,8 @@ jobs:
           archive="$project/dist/Gullix-$version-linux-$ARCH.tar.gz"
           test -s "$archive"
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "dist=$(dirname "$archive")" >> "$GITHUB_OUTPUT"
       - name: Open the packaged Flutter window on Xvfb
         env:
           ARCHIVE: ${{ steps.build.outputs.archive }}
@@ -318,10 +325,76 @@ jobs:
             cat launch.log
             exit 1
           '
+      - name: Package Linux desktop
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+          ARCHIVE: ${{ steps.build.outputs.archive }}
+          DIST: ${{ steps.build.outputs.dist }}
+        run: |
+          set -euo pipefail
+          bash packaging/linux/build-packages.sh \
+            --component desktop \
+            --version "$VERSION" \
+            --arch "$ARCH" \
+            --bundle "$ARCHIVE" \
+            --output "$DIST"
+          (
+            cd "$DIST"
+            sha256sum \
+              "Gullix-$VERSION-linux-$ARCH.tar.gz" \
+              "Gullix-$VERSION-linux-$ARCH.deb" \
+              "Gullix-$VERSION-linux-$ARCH.rpm" \
+              "Gullix-$VERSION-linux-$ARCH.pkg.tar.zst" > SHA256SUMS
+          )
+      - name: Verify installed Linux desktop package
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+          DIST: ${{ steps.build.outputs.dist }}
+        run: |
+          set -euo pipefail
+          bash packaging/linux/verify-packages.sh \
+            --component desktop --version "$VERSION" --arch "$ARCH" --dir "$DIST"
+          package="$DIST/Gullix-$VERSION-linux-$ARCH.deb"
+          sudo apt-get install -y "$(realpath "$package")"
+          test -x /opt/gullix/gullix_desktop
+          test "$(readlink /usr/bin/gullix)" = /opt/gullix/gullix_desktop
+          test -f /usr/lib/systemd/user/gullix-core.service
+          systemctl --global is-enabled gullix-core.service
+          smoke=$(mktemp -d)
+          export XDG_CONFIG_HOME="$smoke/config" XDG_DATA_HOME="$smoke/data" XDG_CACHE_HOME="$smoke/cache"
+          mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+          (
+            cd "$smoke"
+            LIBGL_ALWAYS_SOFTWARE=1 GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a bash -euo pipefail -c '
+              /usr/bin/gullix > launch.log 2>&1 &
+              app=$!
+              trap "kill $app 2>/dev/null || true; wait $app 2>/dev/null || true" EXIT
+              for attempt in {1..45}; do
+                kill -0 "$app" || { cat launch.log; exit 1; }
+                if xdotool search --onlyvisible --name "^Gullix$"; then
+                  echo "Installed Gullix desktop rendered its first frame"
+                  exit 0
+                fi
+                sleep 1
+              done
+              cat launch.log
+              exit 1
+            '
+          )
+          sudo apt-get remove -y gullix
+          test ! -e /opt/gullix/gullix_desktop
+          if systemctl --global is-enabled gullix-core.service; then
+            echo "gullix-core.service is still globally enabled after removal" >&2
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-linux-${{ matrix.arch }}
-          path: ${{ steps.build.outputs.archive }}
+          path: |
+            ${{ steps.build.outputs.dist }}/Gullix-${{ steps.build.outputs.version }}-linux-${{ matrix.arch }}.*
+            ${{ steps.build.outputs.dist }}/SHA256SUMS
           if-no-files-found: error
           retention-days: 30
   android:

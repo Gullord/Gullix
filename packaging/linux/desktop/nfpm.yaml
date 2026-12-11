@@ -1,0 +1,73 @@
+name: gullix
+arch: ${GULLIX_ARCH}
+platform: linux
+version: ${GULLIX_VERSION}
+version_schema: none
+release: ${GULLIX_RELEASE}
+section: net
+priority: optional
+maintainer: Gullord <qweasd6700@gmail.com>
+description: |
+  Gullix desktop client and local network core.
+  The client manages devices, services, trust and the local core over TLS gRPC.
+vendor: Gullix
+homepage: https://2t2t.top
+license: AGPL-3.0-or-later
+conflicts:
+  - gullix-node
+contents:
+  - src: ${GULLIX_STAGE}/opt/gullix/
+    dst: /opt/gullix
+    type: tree
+    expand: true
+  - src: gullix-windows/assets/branding/gullix.png
+    dst: /usr/share/pixmaps/gullix.png
+  - src: packaging/linux/desktop/gullix.desktop
+    dst: /usr/share/applications/gullix.desktop
+  - src: packaging/linux/desktop/gullix-core.service
+    dst: /usr/lib/systemd/user/gullix-core.service
+  - src: LICENSE
+    dst: /usr/share/licenses/gullix/LICENSE
+  - src: THIRD_PARTY_NOTICES.md
+    dst: /usr/share/licenses/gullix/THIRD_PARTY_NOTICES.md
+  - src: /opt/gullix/gullix_desktop
+    dst: /usr/bin/gullix
+    type: symlink
+scripts:
+  postinstall: packaging/linux/desktop/postinstall.sh
+  preremove: packaging/linux/desktop/preremove.sh
+archlinux:
+  packager: Gullord <qweasd6700@gmail.com>
+overrides:
+  deb:
+    depends:
+      - libgtk-3-0t64 | libgtk-3-0
+      - libayatana-appindicator3-1
+      - liblzma5
+      - libgl1
+      - libegl1
+      - iproute2
+      - ca-certificates
+      - libstdc++6
+      - libc6 (>= 2.39)
+  rpm:
+    depends:
+      - gtk3
+      - libayatana-appindicator-gtk3
+      - xz-libs
+      - mesa-libGL
+      - mesa-libEGL
+      - iproute
+      - ca-certificates
+      - libstdc++
+      - glibc >= 2.39
+  archlinux:
+    depends:
+      - gtk3
+      - libayatana-appindicator
+      - xz
+      - mesa
+      - iproute2
+      - ca-certificates
+      - gcc-libs
+      - glibc

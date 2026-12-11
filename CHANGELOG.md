@@ -24,6 +24,12 @@
 - 全志 V3s 构建改用厂商内核并验证 TUN 与 IPv6 支持。启动脚本会等待系统时间有效后再启动核心。
 - TUI 持续集成可处理终端输出中的空白单元格。安装包仅在手动触发构建时上传为构建产物。
 
+### Linux 安装包
+
+- 桌面客户端新增 `deb`、`rpm` 和 Arch Linux `pkg.tar.zst`，安装到 `/opt/gullix` 并提供 `/usr/bin/gullix`、桌面菜单项和全局启用的 systemd 用户服务 `gullix-core.service`。用户服务与 GUI 共用默认数据目录，但普通用户无法开启 TUN。
+- TUI 节点新增 `gullix-node` 的 `deb`、`rpm` 和 `pkg.tar.zst`，安装到 `/usr/lib/gullix`，首次安装自动创建 `/var/lib/gullix` 身份并启用、启动系统级 root 服务；卸载停止服务但保留身份数据。
+- 两个包因占用 `127.0.0.1:9000` 而互相冲突。GitHub Actions 增加 nFPM 打包、包结构校验、桌面安装启动测试和节点服务/身份保留测试，产物随现有 artifact 上传，不自动创建 Release。
+
 ### 仓库文档
 
 - 自建灯塔部署手册补充了域名登记和验证流程。通过验证的域名会显示在官网公开目录，客户端使用探测通过的公网 IP 连接。

@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'gullix-source/Gullix-core-main/**'
+      - 'packaging/linux/**'
       - '.github/workflows/tui.yml'
   workflow_dispatch:
     inputs:
@@ -25,9 +26,43 @@ jobs:
         with:
           go-version: '1.27.0'
           cache-dependency-path: gullix-source/Gullix-core-main/go.sum
+      - name: Install Linux packaging tools
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y rpm libarchive-tools
       - name: Build packages
         shell: pwsh
         run: ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version $env:TUI_VERSION
+      - name: Build Linux deb, rpm and Arch packages
+        working-directory: gullix-source/Gullix-core-main
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            bash ../../packaging/linux/build-packages.sh \
+              --component node \
+              --version "$TUI_VERSION" \
+              --arch "$arch" \
+              --node-dir "dist/node/Gullix-node-${TUI_VERSION}-linux-${arch}" \
+              --output "dist/node"
+          done
+          (
+            cd dist/node
+            sha256sum \
+              Gullix-node-${TUI_VERSION}-linux-*.tar.gz \
+              Gullix-node-${TUI_VERSION}-linux-*.deb \
+              Gullix-node-${TUI_VERSION}-linux-*.rpm \
+              Gullix-node-${TUI_VERSION}-linux-*.pkg.tar.zst > SHA256SUMS
+          )
+      - name: Verify Linux package formats
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            bash packaging/linux/verify-packages.sh \
+              --component node --version "$TUI_VERSION" --arch "$arch" \
+              --dir "gullix-source/Gullix-core-main/dist/node"
+          done
       - name: Test core and terminal with actual core processes
         working-directory: gullix-source/Gullix-core-main
         run: |
@@ -107,12 +142,46 @@ jobs:
           kill "$pid"
           wait "$pid"
           trap - EXIT
+      - name: Install the node deb and verify its service
+        run: |
+          set -euo pipefail
+          package="gullix-source/Gullix-core-main/dist/node/Gullix-node-${TUI_VERSION}-linux-amd64.deb"
+          sudo apt-get install -y "$(realpath "$package")"
+          systemctl is-enabled --quiet gullix-core.service
+          for _ in $(seq 1 20); do
+            if systemctl is-active --quiet gullix-core.service; then break; fi
+            sleep 1
+          done
+          systemctl is-active --quiet gullix-core.service
+          ok=false
+          for _ in $(seq 1 20); do
+            if sudo /usr/bin/gullix-tui --data-dir /var/lib/gullix --status > "$RUNNER_TEMP/node-status.json" 2>/dev/null &&
+               python -c 'import json, sys; assert json.load(open(sys.argv[1]))["state"] == "online"' "$RUNNER_TEMP/node-status.json"; then
+              ok=true
+              break
+            fi
+            sleep 1
+          done
+          test "$ok" = true
+          before=$(sudo sha256sum /var/lib/gullix/config/core.ini)
+          sudo apt-get install --reinstall -y "$(realpath "$package")"
+          test "$before" = "$(sudo sha256sum /var/lib/gullix/config/core.ini)"
+          sudo apt-get remove -y gullix-node
+          test -f /var/lib/gullix/config/core.ini
+          if systemctl is-active --quiet gullix-core.service; then
+            echo "gullix-core.service is still active after removal" >&2
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
         with:
           name: gullix-tui-linux
           path: |
             gullix-source/Gullix-core-main/dist/node/Gullix-node-${{ env.TUI_VERSION }}-linux-*.tar.gz*
+            gullix-source/Gullix-core-main/dist/node/Gullix-node-${{ env.TUI_VERSION }}-linux-*.deb
+            gullix-source/Gullix-core-main/dist/node/Gullix-node-${{ env.TUI_VERSION }}-linux-*.rpm
+            gullix-source/Gullix-core-main/dist/node/Gullix-node-${{ env.TUI_VERSION }}-linux-*.pkg.tar.zst
+            gullix-source/Gullix-core-main/dist/node/SHA256SUMS
             gullix-source/Gullix-core-main/dist/node/gullix-v3s_${{ env.TUI_VERSION }}_*.ipk
             gullix-source/Gullix-core-main/dist/node/Gullix-V3S-${{ env.TUI_VERSION }}-linux-armv7.tar.gz
           if-no-files-found: error

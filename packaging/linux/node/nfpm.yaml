@@ -1,0 +1,58 @@
+name: gullix-node
+arch: ${GULLIX_ARCH}
+platform: linux
+version: ${GULLIX_VERSION}
+version_schema: none
+release: ${GULLIX_RELEASE}
+section: net
+priority: optional
+maintainer: Gullord <qweasd6700@gmail.com>
+description: |
+  Gullix headless node with the network core, identity initializer and TUI.
+  Installs and starts a root systemd service backed by /var/lib/gullix.
+vendor: Gullix
+homepage: https://2t2t.top
+license: AGPL-3.0-or-later
+conflicts:
+  - gullix
+contents:
+  - src: ${GULLIX_STAGE}/usr/lib/gullix/
+    dst: /usr/lib/gullix
+    type: tree
+    expand: true
+  - src: /usr/lib/gullix/gullix-core
+    dst: /usr/bin/gullix-core
+    type: symlink
+  - src: /usr/lib/gullix/gullix-init
+    dst: /usr/bin/gullix-init
+    type: symlink
+  - src: /usr/lib/gullix/gullix-tui
+    dst: /usr/bin/gullix-tui
+    type: symlink
+  - src: packaging/linux/node/gullix-core.service
+    dst: /usr/lib/systemd/system/gullix-core.service
+  - src: LICENSE
+    dst: /usr/share/licenses/gullix-node/LICENSE
+  - src: THIRD_PARTY_NOTICES.md
+    dst: /usr/share/licenses/gullix-node/THIRD_PARTY_NOTICES.md
+scripts:
+  postinstall: packaging/linux/node/postinstall.sh
+  preremove: packaging/linux/node/preremove.sh
+  postremove: packaging/linux/node/postremove.sh
+archlinux:
+  packager: Gullord <qweasd6700@gmail.com>
+  scripts:
+    postupgrade: packaging/linux/node/postupgrade.sh
+overrides:
+  deb:
+    depends:
+      - iproute2
+      - ca-certificates
+  rpm:
+    depends:
+      - iproute
+      - ca-certificates
+  archlinux:
+    depends:
+      - iproute2
+      - ca-certificates

@@ -1,0 +1,18 @@
+[Unit]
+Description=Gullix Core (headless node)
+Documentation=https://2t2t.top
+ConditionPathExists=/var/lib/gullix/config/core.ini
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/gullix/gullix-core --data-dir /var/lib/gullix --no-pause
+Restart=on-failure
+RestartSec=3
+UMask=0077
+StateDirectory=gullix
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target
