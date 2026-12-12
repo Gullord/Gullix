@@ -1,5 +1,13 @@
 name: Build and verify Gullix V3s updates
 on:
+  workflow_call:
+    inputs:
+      release_version:
+        type: string
+        required: true
+      package_revision:
+        type: string
+        default: '2'
   workflow_dispatch:
     inputs:
       package_revision:
@@ -23,9 +31,13 @@ jobs:
         shell: pwsh
         env:
           OPKG_REVISION: ${{ inputs.package_revision }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
           if ($env:OPKG_REVISION -notmatch '^[1-9][0-9]{0,3}$') { throw 'Invalid package revision' }
-          $version = Select-String -Path gullix-windows/pubspec.yaml -Pattern '^version: (\d+\.\d+\.\d+)\+' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+          $version = $env:RELEASE_VERSION
+          if (-not $version) {
+            $version = Select-String -Path gullix-windows/pubspec.yaml -Pattern '^version: (\d+\.\d+\.\d+)\+' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+          }
           if (-not $version) { throw 'Missing Gullix release version' }
           "TUI_VERSION=$version" >> $env:GITHUB_ENV
           ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version $version -Targets linux-armv7 `
@@ -114,6 +126,7 @@ jobs:
             ${{ runner.temp }}/v3s-packages/Gullix-V3S-*.tar.gz*
           if-no-files-found: error
   kernel:
+    if: inputs.release_version == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:

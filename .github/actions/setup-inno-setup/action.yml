@@ -1,0 +1,24 @@
+name: Set up Inno Setup
+description: Install the pinned x64 Inno Setup compiler on Windows
+outputs:
+  compiler:
+    description: Path to ISCC.exe
+    value: ${{ steps.install.outputs.compiler }}
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: pwsh
+      run: |
+        $installer = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
+        $directory = Join-Path $env:RUNNER_TEMP 'inno-7.1.1'
+        Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $installer
+        $digest = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
+        if ($digest -ne '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0') {
+          throw 'Inno Setup compiler installer digest mismatch.'
+        }
+        $install = Start-Process -FilePath $installer -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$directory`"") -WindowStyle Hidden -Wait -PassThru
+        if ($install.ExitCode -ne 0) { throw "Inno Setup installation failed ($($install.ExitCode))." }
+        $compiler = Join-Path $directory 'ISCC.exe'
+        if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) { throw 'ISCC.exe is missing.' }
+        "compiler=$compiler" >> $env:GITHUB_OUTPUT

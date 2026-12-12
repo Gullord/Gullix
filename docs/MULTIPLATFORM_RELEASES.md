@@ -5,6 +5,40 @@ Android APK, node packages with TUI, V3s software and Docker TUI images. Keep th
 private and publish reviewed binary packages and license notices to the download
 server.
 
+## GitHub Release 构建清单
+
+发布 GitHub Release 时，**Build and attach GitHub Release packages** 会从该
+Release 的标签提交构建。先把工作流合入发布分支，再更新
+[`gullix-windows/pubspec.yaml`](../gullix-windows/pubspec.yaml) 的版本和 Android
+构建号。例如标签 `v26.2` 对应应用版本 `26.2.0+18`。保存 Release 草稿后，点击
+**Publish release** 才会自动触发。
+
+| 平台 | 架构 | 构建产物 | 发布方式 |
+| --- | --- | --- | --- |
+| Windows 图形客户端 | amd64、arm64 | 安装 `.exe`、便携 `.zip` | 自动附到 Release |
+| macOS | Universal（Intel、Apple Silicon） | `.dmg` | 自动附到 Release，使用 ad hoc 签名 |
+| Linux 图形客户端 | amd64、arm64 | `.tar.gz`、`.deb`、`.rpm`、`.pkg.tar.zst` | 自动附到 Release |
+| Linux TUI 节点 | amd64、arm64、armv7 | `.tar.gz`，amd64 和 arm64 另有 `.deb`、`.rpm`、`.pkg.tar.zst` | 自动附到 Release |
+| Windows TUI | amd64、arm64 | 安装 `.exe` | 自动附到 Release |
+| Docker TUI | amd64、arm64 | 镜像 `.tar.gz` | 自动附到 Release |
+| 全志 V3s 应用 | armv7 | BusyBox 节点 `.tar.gz`、opkg `.ipk`（修订号 `2`） | 通过 Cortex-A7 仿真验证后自动附到 Release |
+| Android | arm64-v8a、x86_64 | 未签名的双架构 `.apk` | 从 Actions 的 `android-unsigned` 下载，使用发布密钥签名和验签后手动上传 |
+| 全志 V3s 内核 | armv7 | 内核和配套模块归档 | 手动运行 **Build and verify Gullix V3s updates**，上板验证后上传 |
+
+自动上传的包各带一个 `.sha256` 文件。同一次运行里构建通过的平台可以照常
+上传。部分构建失败时，在 Actions 中重跑失败的任务即可补包，已有同名文件会保留。
+如需 Developer ID 签名和 Apple 公证，请用发布方凭据处理 DMG。
+
+如果仓库启用了不可变 Release，发布后包会留在 Actions。要在发布前准备文件，
+可以先推送标签，再用下面的命令从该标签构建，下载产物并上传到 Release 草稿。
+这个手动入口仅构建产物。
+
+```bash
+gh workflow run publish-release.yml --ref v26.2
+```
+
+官网仍需单独部署，见 [Verification and deployment](#verification-and-deployment)。
+
 ## Build
 
 Use **Build release packages** in GitHub Actions for Windows amd64/arm64,
@@ -22,7 +56,8 @@ seven days. Stage the release on the download server after verification.
 Local Windows builds use `gullix-windows/scripts/build-windows.ps1` with
 `-Architecture amd64` or `arm64`. Use `build-release-ascii.ps1` when the source
 path contains non-ASCII characters. Go 1.27, Flutter 3.47.6, Visual Studio C++
-tools and Inno Setup 6 are required. ARM64 requires the corresponding VS tools.
+tools and Inno Setup 7 are required. Pass the ISCC.exe path with
+`-InstallerCompiler`. ARM64 requires the corresponding VS tools.
 Both Windows bundles include the official Wintun driver matching their CPU,
 with a pinned archive SHA-256 and the driver license.
 
@@ -92,8 +127,8 @@ exists) and enables and starts the system unit `gullix-core.service`. Removal
 disables and stops the service but preserves `/var/lib/gullix`. The two package
 names conflict because both would bind `127.0.0.1:9000`.
 
-Builds upload packages and `SHA256SUMS` as workflow artifacts; the workflows do
-not create GitHub Releases. The release workflow checks deb/rpm/Arch metadata,
+The standalone build workflows upload packages and `SHA256SUMS` as workflow
+artifacts. The Linux desktop build checks deb/rpm/Arch metadata,
 installs the desktop `.deb` on Ubuntu, launches the installed `/usr/bin/gullix`
 on Xvfb, and checks that removal cleans up `/opt/gullix` and the global user-unit
 enablement. The TUI workflow does the same structural checks for node packages,

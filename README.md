@@ -92,7 +92,7 @@ sh install.sh --name MyNode
 | 全志 V3s | ARMv7 tar.gz 或 opkg 包 | TUI 节点版本为 0.7.5 系列，附带 BusyBox 服务支持。 |
 | Docker | TUI 镜像归档（amd64 / arm64） | 使用 `docker load` 导入镜像。 |
 
-桌面和 Android 客户端当前版本为 **26.1**，TUI 节点与 Docker 包为 **0.7.5**。各平台文件、最新版本和 SHA-256 校验值以官网下载页为准。macOS 首次启动、Linux 托盘依赖等细节见[多平台发布说明](docs/MULTIPLATFORM_RELEASES.md)。
+桌面和 Android 客户端当前版本为 **26.1**，TUI 节点与 Docker 包为 **0.7.5**。各平台文件、最新版本和 SHA-256 校验值以官网下载页为准。发布操作见 [GitHub Release 构建清单](docs/MULTIPLATFORM_RELEASES.md#github-release-构建清单)，平台详情见[多平台发布说明](docs/MULTIPLATFORM_RELEASES.md)。
 
 ### Linux 安装包
 

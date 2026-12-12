@@ -1,14 +1,20 @@
 name: Build and verify Gullix TUI release
 on:
   push:
-    branches: [main]
-    paths:
-      - 'gullix-source/Gullix-core-main/**'
-      - 'packaging/linux/**'
-      - '.github/workflows/tui.yml'
     tags:
       - 'v[0-9]+.[0-9]+'
       - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_call:
+    inputs:
+      source_tag:
+        type: string
+        required: true
+      source_revision:
+        type: string
+        required: true
+      upload_artifacts:
+        type: boolean
+        default: true
   workflow_dispatch:
     inputs:
       source_tag:
@@ -34,6 +40,7 @@ jobs:
         id: tag
         env:
           RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.source_tag }}
+          SOURCE_REVISION: ${{ inputs.source_revision }}
         run: |
           if [[ ! "$RELEASE_TAG" =~ ^v[0-9]{1,5}\.[0-9]{1,5}(\.[0-9]{1,5})?$ ]]; then
             echo '::error::Select a release tag such as v26.1 or v26.1.1.'
@@ -42,6 +49,8 @@ jobs:
           ref="refs/tags/$RELEASE_TAG"
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             ref="$GITHUB_SHA"
+          elif [[ -n "$SOURCE_REVISION" ]]; then
+            ref="$SOURCE_REVISION"
           fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
@@ -75,6 +84,9 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           sudo apt-get update
           sudo apt-get install -y rpm libarchive-tools
+      - name: Run Go unit tests
+        working-directory: gullix-source/Gullix-core-main
+        run: go test ./... -count=1 -timeout=2m
       - name: Build packages
         shell: pwsh
         run: ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version $env:TUI_VERSION
@@ -106,13 +118,6 @@ jobs:
               --component node --version "$TUI_VERSION" --arch "$arch" \
               --dir "gullix-source/Gullix-core-main/dist/node"
           done
-      - name: Test core and terminal with actual core processes
-      - name: Run Go unit tests
-        working-directory: gullix-source/Gullix-core-main
-        run: go test ./... -count=1 -timeout=2m
-      - name: Build packages
-        shell: pwsh
-        run: ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version $env:TUI_VERSION
       - name: Run integration tests against the packaged core
         working-directory: gullix-source/Gullix-core-main
         run: |

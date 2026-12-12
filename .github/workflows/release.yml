@@ -1,5 +1,13 @@
 name: Build release packages
 on:
+  workflow_call:
+    inputs:
+      component:
+        type: string
+        default: all
+      release_version:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       component:
@@ -40,6 +48,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.0'
@@ -56,6 +66,10 @@ jobs:
       - name: Initialize Flutter on macOS
         if: runner.os == 'macOS'
         run: flutter --version
+      - name: Install the Windows installer compiler
+        if: runner.os == 'Windows'
+        id: inno
+        uses: ./.github/actions/setup-inno-setup
       - name: Build macOS desktop
         if: runner.os == 'macOS'
         run: bash gullix-windows/scripts/build-desktop.sh
@@ -64,7 +78,9 @@ jobs:
         shell: pwsh
         env:
           GULLIX_NATIVE_SMOKE: '1'
-        run: ./gullix-windows/scripts/build-windows.ps1 -Architecture '${{ matrix.arch }}'
+          ARCH: ${{ matrix.arch }}
+          INSTALLER_COMPILER: ${{ steps.inno.outputs.compiler }}
+        run: ./gullix-windows/scripts/build-windows.ps1 -Architecture $env:ARCH -Flutter flutter.bat -InstallerCompiler $env:INSTALLER_COMPILER
       - name: Verify macOS minimum version and universal binaries
         if: runner.os == 'macOS'
         run: |
@@ -109,7 +125,7 @@ jobs:
           go-version: '1.27.0'
           architecture: arm64
           cache-dependency-path: windows-release-source/gullix-source/Gullix-core-main/go.sum
-      - name: Install Flutter and Inno Setup
+      - name: Install Flutter
         run: |
           if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'Arm64') {
             throw 'The release requires a native Windows ARM64 runner.'
@@ -122,21 +138,15 @@ jobs:
           & (Join-Path $flutterBin 'flutter.bat') --version
           if ($LASTEXITCODE -ne 0) { throw 'Flutter initialization failed.' }
 
-          # The tag uses SetupArchitecture=x64, which requires Inno Setup 7.
-          $innoInstaller = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
-          $innoDirectory = Join-Path $env:RUNNER_TEMP 'inno-7.1.1'
-          Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $innoInstaller
-          $digest = (Get-FileHash -LiteralPath $innoInstaller -Algorithm SHA256).Hash
-          if ($digest -ne '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0') {
-            throw 'Inno Setup compiler installer digest mismatch.'
-          }
-          $inno = Start-Process -FilePath $innoInstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$innoDirectory`"") -WindowStyle Hidden -Wait -PassThru
-          if ($inno.ExitCode -ne 0) { throw "Inno Setup installation failed ($($inno.ExitCode))." }
+      - name: Install the Windows installer compiler
+        id: inno
+        uses: ./.github/actions/setup-inno-setup
       - name: Build tagged Windows ARM64 desktop installer
         id: build
         env:
           SOURCE_TAG: ${{ inputs.windows_source_tag }}
           GULLIX_NATIVE_SMOKE: '1'
+          INSTALLER_COMPILER: ${{ steps.inno.outputs.compiler }}
         run: |
           $source = Join-Path $env:GITHUB_WORKSPACE 'windows-release-source'
           $project = Join-Path $source 'gullix-windows'
@@ -153,8 +163,7 @@ jobs:
             git -C $source apply --unidiff-zero $patch
             if ($LASTEXITCODE -ne 0) { throw 'Widget test cleanup patch did not apply.' }
           }
-          $compiler = Join-Path $env:RUNNER_TEMP 'inno-7.1.1/ISCC.exe'
-          & (Join-Path $project 'scripts/build-windows.ps1') -Architecture arm64 -Flutter flutter.bat -InstallerCompiler $compiler
+          & (Join-Path $project 'scripts/build-windows.ps1') -Architecture arm64 -Flutter flutter.bat -InstallerCompiler $env:INSTALLER_COMPILER
           $output = New-Item -ItemType Directory -Path (Join-Path $env:GITHUB_WORKSPACE 'windows-release-output')
           $installer = Join-Path $output.FullName "Gullix-$version-windows-arm64-Setup.exe"
           $archive = Join-Path $output.FullName "Gullix-$version-windows-arm64.zip"
@@ -403,6 +412,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.0'
@@ -456,12 +467,15 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
           SOURCE_TAG: ${{ inputs.docker_source_tag }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
           source_dir=.
           if [[ -n "$SOURCE_TAG" ]]; then
             [[ "$SOURCE_TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
             source_dir=docker-release-source
             version=${SOURCE_TAG#v}
+          elif [[ -n "$RELEASE_VERSION" ]]; then
+            version=$RELEASE_VERSION
           else
             version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' gullix-windows/pubspec.yaml)
           fi
