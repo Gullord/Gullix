@@ -26,6 +26,7 @@ import (
 	"io"
 	"log"
 	"net"
+	"net/netip"
 	"sort"
 	"strings"
 	"sync"
@@ -58,7 +59,11 @@ type Forward struct {
 }
 
 func (info *Info) StartForward(data *Forward) error {
-	ctx, cancel := context.WithCancel(context.Background())
+	parent := info.ctx
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithCancel(parent)
 
 	f := &Forward{
 		Target: info,
@@ -155,9 +160,14 @@ func (info *Info) GetOnForwardServer() []*core_grpc.ForwardDTO {
 
 func (f *Forward) RunCustomer(stream *quic.Stream) {
 	logger.Sugar.Infof("RunCustomer stream id: %d", stream.StreamID())
+	if f.Target == nil || f.Target.authorizeRemoteForwardDial(f.Info.LAddr, f.Info.Proto) != nil {
+		stream.CancelRead(403)
+		stream.CancelWrite(403)
+		return
+	}
 
 	if f.Info.Proto == "tcp" {
-		rc, err := net.Dial("tcp", f.Info.LAddr)
+		rc, err := (&net.Dialer{}).DialContext(f.ctx, "tcp", f.Info.LAddr)
 		if err != nil {
 			logger.Sugar.Errorf("RunCustomer TCP dial error: %s", err)
 			stream.Close()
@@ -271,7 +281,12 @@ func (f *Forward) runUDPCustomer(stream *quic.Stream) {
 		return
 	}
 
-	conn, err := net.DialUDP("udp", nil, addr)
+	if f.Target == nil || f.Target.authorizeRemoteForwardDial(f.Info.LAddr, f.Info.Proto) != nil {
+		stream.CancelRead(403)
+		stream.CancelWrite(403)
+		return
+	}
+	conn, err := (&net.Dialer{}).DialContext(f.ctx, "udp", addr.String())
 	if err != nil {
 		stream.Close()
 		return
@@ -376,14 +391,15 @@ func JettyForwardHandler(info *Info, msg Msg) error {
 	if !IsValidIPPort(forwardMsg.Info.LAddr) {
 		return fmt.Errorf("非法的本地监听地址: %q", forwardMsg.Info.LAddr)
 	}
-	if forwardMsg.Info.RAddr == "" {
-		return errors.New("远端地址为空")
+	listenAddr, err := netip.ParseAddrPort(forwardMsg.Info.RAddr)
+	if err != nil || listenAddr.Port() == 0 {
+		return fmt.Errorf("非法的监听地址或端口: %q", forwardMsg.Info.RAddr)
 	}
 	if forwardMsg.Name == "" {
 		return errors.New("转发名称为空")
 	}
 
-	err := info.StartForward(forwardMsg)
+	err = info.StartRemoteForward(forwardMsg)
 	if err != nil {
 		log.Println(err)
 		return err

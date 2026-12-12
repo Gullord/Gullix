@@ -195,6 +195,24 @@ message ToPubKeyConnectRequest {
 
 message OpenForwardRequest { string TargetName = 1; string ForwardName = 2; string ListenAddr = 3; }
 message TrustPeerRequest { string PublicKey = 1; string Label = 2; bool Remove = 3; }
+message PeerPermissionGrant {
+  string Capability = 1;
+  string Network = 2;
+  string Protocol = 3;
+  uint32 PortStart = 4;
+  uint32 PortEnd = 5;
+}
+message GetPeerPermissionsRequest { string PublicKey = 1; }
+message GetPeerPermissionsResponse { repeated PeerPermissionGrant Grants = 1; }
+message SetPeerPermissionRequest {
+  string PublicKey = 1;
+  string Capability = 2;
+  string Network = 3;
+  string Protocol = 4;
+  uint32 PortStart = 5;
+  uint32 PortEnd = 6;
+  bool Remove = 7;
+}
 message NetworkDiagnosticDTO {
   string State = 1;
   bool Reachable = 2;
@@ -260,6 +278,8 @@ service CoreEngine {
   rpc GetMyForwardServers (NullRequest) returns (GetInfoForwardsResponse);
   rpc OpenForward (OpenForwardRequest) returns (BaseResponse);
   rpc TrustPeer (TrustPeerRequest) returns (BaseResponse);
+  rpc GetPeerPermissions (GetPeerPermissionsRequest) returns (GetPeerPermissionsResponse);
+  rpc SetPeerPermission (SetPeerPermissionRequest) returns (BaseResponse);
   // 状态查询类
   rpc GetViewInfo (NullRequest) returns (GetViewInfoResponse);
   rpc GetAllConnections (GetAllConnectionsRequest) returns (GetAllConnectionsResponse);

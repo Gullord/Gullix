@@ -29,6 +29,8 @@ const (
 	CoreEngine_GetMyForwardServers_FullMethodName     = "/JettyNat.CoreEngine/GetMyForwardServers"
 	CoreEngine_OpenForward_FullMethodName             = "/JettyNat.CoreEngine/OpenForward"
 	CoreEngine_TrustPeer_FullMethodName               = "/JettyNat.CoreEngine/TrustPeer"
+	CoreEngine_GetPeerPermissions_FullMethodName      = "/JettyNat.CoreEngine/GetPeerPermissions"
+	CoreEngine_SetPeerPermission_FullMethodName       = "/JettyNat.CoreEngine/SetPeerPermission"
 	CoreEngine_GetViewInfo_FullMethodName             = "/JettyNat.CoreEngine/GetViewInfo"
 	CoreEngine_GetAllConnections_FullMethodName       = "/JettyNat.CoreEngine/GetAllConnections"
 	CoreEngine_GetOnForwardServers_FullMethodName     = "/JettyNat.CoreEngine/GetOnForwardServers"
@@ -72,6 +74,8 @@ type CoreEngineClient interface {
 	GetMyForwardServers(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*GetInfoForwardsResponse, error)
 	OpenForward(ctx context.Context, in *OpenForwardRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	TrustPeer(ctx context.Context, in *TrustPeerRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	GetPeerPermissions(ctx context.Context, in *GetPeerPermissionsRequest, opts ...grpc.CallOption) (*GetPeerPermissionsResponse, error)
+	SetPeerPermission(ctx context.Context, in *SetPeerPermissionRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	// 状态查询类
 	GetViewInfo(ctx context.Context, in *NullRequest, opts ...grpc.CallOption) (*GetViewInfoResponse, error)
 	GetAllConnections(ctx context.Context, in *GetAllConnectionsRequest, opts ...grpc.CallOption) (*GetAllConnectionsResponse, error)
@@ -208,6 +212,26 @@ func (c *coreEngineClient) TrustPeer(ctx context.Context, in *TrustPeerRequest, 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BaseResponse)
 	err := c.cc.Invoke(ctx, CoreEngine_TrustPeer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreEngineClient) GetPeerPermissions(ctx context.Context, in *GetPeerPermissionsRequest, opts ...grpc.CallOption) (*GetPeerPermissionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPeerPermissionsResponse)
+	err := c.cc.Invoke(ctx, CoreEngine_GetPeerPermissions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreEngineClient) SetPeerPermission(ctx context.Context, in *SetPeerPermissionRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, CoreEngine_SetPeerPermission_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -537,6 +561,8 @@ type CoreEngineServer interface {
 	GetMyForwardServers(context.Context, *NullRequest) (*GetInfoForwardsResponse, error)
 	OpenForward(context.Context, *OpenForwardRequest) (*BaseResponse, error)
 	TrustPeer(context.Context, *TrustPeerRequest) (*BaseResponse, error)
+	GetPeerPermissions(context.Context, *GetPeerPermissionsRequest) (*GetPeerPermissionsResponse, error)
+	SetPeerPermission(context.Context, *SetPeerPermissionRequest) (*BaseResponse, error)
 	// 状态查询类
 	GetViewInfo(context.Context, *NullRequest) (*GetViewInfoResponse, error)
 	GetAllConnections(context.Context, *GetAllConnectionsRequest) (*GetAllConnectionsResponse, error)
@@ -608,6 +634,12 @@ func (UnimplementedCoreEngineServer) OpenForward(context.Context, *OpenForwardRe
 }
 func (UnimplementedCoreEngineServer) TrustPeer(context.Context, *TrustPeerRequest) (*BaseResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method TrustPeer not implemented")
+}
+func (UnimplementedCoreEngineServer) GetPeerPermissions(context.Context, *GetPeerPermissionsRequest) (*GetPeerPermissionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPeerPermissions not implemented")
+}
+func (UnimplementedCoreEngineServer) SetPeerPermission(context.Context, *SetPeerPermissionRequest) (*BaseResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetPeerPermission not implemented")
 }
 func (UnimplementedCoreEngineServer) GetViewInfo(context.Context, *NullRequest) (*GetViewInfoResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetViewInfo not implemented")
@@ -887,6 +919,42 @@ func _CoreEngine_TrustPeer_Handler(srv interface{}, ctx context.Context, dec fun
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CoreEngineServer).TrustPeer(ctx, req.(*TrustPeerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreEngine_GetPeerPermissions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPeerPermissionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreEngineServer).GetPeerPermissions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreEngine_GetPeerPermissions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreEngineServer).GetPeerPermissions(ctx, req.(*GetPeerPermissionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CoreEngine_SetPeerPermission_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetPeerPermissionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreEngineServer).SetPeerPermission(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CoreEngine_SetPeerPermission_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreEngineServer).SetPeerPermission(ctx, req.(*SetPeerPermissionRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1384,6 +1452,14 @@ var CoreEngine_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "TrustPeer",
 			Handler:    _CoreEngine_TrustPeer_Handler,
+		},
+		{
+			MethodName: "GetPeerPermissions",
+			Handler:    _CoreEngine_GetPeerPermissions_Handler,
+		},
+		{
+			MethodName: "SetPeerPermission",
+			Handler:    _CoreEngine_SetPeerPermission_Handler,
 		},
 		{
 			MethodName: "GetViewInfo",

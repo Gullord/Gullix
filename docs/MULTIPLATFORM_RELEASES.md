@@ -8,13 +8,16 @@ server.
 ## Build
 
 Use **Build release packages** in GitHub Actions for Windows amd64/arm64,
-Linux amd64/arm64 desktops (tar.gz, deb, rpm and pkg.tar.zst), the macOS
-universal app, the Android APK and Docker TUI archives. Use **Build and verify
-Gullix TUI** for Linux node packages (tar.gz, deb, rpm and pkg.tar.zst), Windows
-TUI installers and the V3s packages. Run it manually with **Upload verified
-packages for download** enabled to download the outputs within seven days. Pushes
-run the same build and verification checks and skip artifact upload. Stage the
-release on the download server after verification.
+Linux amd64/arm64 desktops, the macOS universal app, the Android APK and
+Docker TUI archives. The **Test Gullix TUI** workflow runs Go unit tests on Linux
+and Windows for pushes and pull requests that touch the core or its workflows.
+
+Push a version tag such as `v26.1` to run **Build and verify Gullix TUI release**.
+It builds the Linux node packages, Windows TUI installers and V3s packages from
+that tag, using `26.1` as the package version. To rebuild an existing tag,
+dispatch the same workflow with `source_tag` set to the tag and **Upload verified
+packages for download** enabled. Verified workflow artifacts are available for
+seven days. Stage the release on the download server after verification.
 
 Local Windows builds use `gullix-windows/scripts/build-windows.ps1` with
 `-Architecture amd64` or `arm64`. Use `build-release-ascii.ps1` when the source

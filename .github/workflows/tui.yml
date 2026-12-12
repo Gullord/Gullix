@@ -1,4 +1,4 @@
-name: Build and verify Gullix TUI
+name: Build and verify Gullix TUI release
 on:
   push:
     branches: [main]
@@ -6,25 +6,68 @@ on:
       - 'gullix-source/Gullix-core-main/**'
       - 'packaging/linux/**'
       - '.github/workflows/tui.yml'
+    tags:
+      - 'v[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
     inputs:
+      source_tag:
+        description: Existing release tag to build (for example v26.1)
+        type: string
+        required: true
       upload_artifacts:
         description: Upload verified packages for download
         type: boolean
         default: true
 permissions:
   contents: read
-env:
-  TUI_VERSION: '0.7.5'
 jobs:
+  source:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      revision: ${{ steps.revision.outputs.sha }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - name: Validate release tag and determine the package version
+        id: tag
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.source_tag }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]{1,5}\.[0-9]{1,5}(\.[0-9]{1,5})?$ ]]; then
+            echo '::error::Select a release tag such as v26.1 or v26.1.1.'
+            exit 1
+          fi
+          ref="refs/tags/$RELEASE_TAG"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            ref="$GITHUB_SHA"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.ref }}
+          persist-credentials: false
+      - name: Resolve release commit
+        id: revision
+        run: |
+          sha=$(git rev-parse --verify HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
   linux:
+    needs: source
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      TUI_VERSION: ${{ needs.source.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.revision }}
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.27.0'
+          go-version-file: gullix-source/Gullix-core-main/go.mod
           cache-dependency-path: gullix-source/Gullix-core-main/go.sum
       - name: Install Linux packaging tools
         run: |
@@ -64,10 +107,18 @@ jobs:
               --dir "gullix-source/Gullix-core-main/dist/node"
           done
       - name: Test core and terminal with actual core processes
+      - name: Run Go unit tests
+        working-directory: gullix-source/Gullix-core-main
+        run: go test ./... -count=1 -timeout=2m
+      - name: Build packages
+        shell: pwsh
+        run: ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version $env:TUI_VERSION
+      - name: Run integration tests against the packaged core
         working-directory: gullix-source/Gullix-core-main
         run: |
           export GULLIX_TEST_BINARY="$PWD/dist/node/Gullix-node-${TUI_VERSION}-linux-amd64/gullix-core"
-          go test ./... -count=1
+          test -x "$GULLIX_TEST_BINARY"
+          go test ./integration -count=1 -timeout=2m -v
       - name: Install, check terminal and verify an upgrade preserves identity
         working-directory: gullix-source/Gullix-core-main
         run: |
@@ -173,7 +224,7 @@ jobs:
             exit 1
           fi
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
+        if: github.event_name == 'push' || inputs.upload_artifacts
         with:
           name: gullix-tui-linux
           path: |
@@ -187,14 +238,23 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   windows:
+    needs: source
     runs-on: windows-2025
     timeout-minutes: 35
+    env:
+      TUI_VERSION: ${{ needs.source.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.revision }}
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.27.0'
+          go-version-file: gullix-source/Gullix-core-main/go.mod
           cache-dependency-path: gullix-source/Gullix-core-main/go.sum
+      - name: Run Go unit tests
+        working-directory: gullix-source/Gullix-core-main
+        run: go test ./... -count=1 -timeout=2m
       - name: Build and package both Windows architectures
         shell: pwsh
         run: |
@@ -204,13 +264,16 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
           }
           ./gullix-source/Gullix-core-main/deploy/node/build-release.ps1 -Version $env:TUI_VERSION -Targets windows-amd64,windows-arm64
-      - name: Test and install the x64 package into a temporary location
+      - name: Run integration tests against the packaged x64 core
         shell: pwsh
         working-directory: gullix-source/Gullix-core-main
         run: |
           $env:GULLIX_TEST_BINARY = (Resolve-Path "dist/node/Gullix-TUI-${env:TUI_VERSION}-windows-amd64/gullix-core.exe").Path
-          go test ./... -count=1
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go test ./integration -count=1 -timeout=2m -v
+      - name: Install and verify the x64 package in a temporary location
+        shell: pwsh
+        working-directory: gullix-source/Gullix-core-main
+        run: |
           $package = (Resolve-Path "dist/node/Gullix-TUI-${env:TUI_VERSION}-windows-amd64-Setup.exe").Path
           $installed = Join-Path $env:RUNNER_TEMP 'Gullix TUI Smoke'
           $identity = Join-Path $env:RUNNER_TEMP 'Gullix TUI Identity'
@@ -233,7 +296,7 @@ jobs:
           & $tui --data-dir $identity --init 'Windows-Smoke'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && inputs.upload_artifacts
+        if: github.event_name == 'push' || inputs.upload_artifacts
         with:
           name: gullix-tui-windows
           path: gullix-source/Gullix-core-main/dist/node/Gullix-TUI-${{ env.TUI_VERSION }}-windows-*-Setup.exe*

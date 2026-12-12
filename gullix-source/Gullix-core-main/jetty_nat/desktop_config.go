@@ -27,9 +27,18 @@ func (a *AppConfig) TrustPeer(key, label string, remove bool) error {
 	desktopConfigMu.Lock()
 	defer desktopConfigMu.Unlock()
 	a.mu.Lock()
-	defer a.mu.Unlock()
 	if !remove && a.peerBlocks[key].active(time.Now()) {
+		a.mu.Unlock()
 		return errors.New("请先解除设备屏蔽")
+	}
+	if remove {
+		nextPermissions := clonePeerPermissions(a.PeerPermissions)
+		delete(nextPermissions, key)
+		if err := SavePeerPermissions(PeerPermissionsPath, nextPermissions); err != nil {
+			a.mu.Unlock()
+			return err
+		}
+		a.PeerPermissions = nextPermissions
 	}
 	next := make(map[string]string, len(a.Whitelist)+1)
 	for k, v := range a.Whitelist {
@@ -41,9 +50,17 @@ func (a *AppConfig) TrustPeer(key, label string, remove bool) error {
 		next[key] = label
 	}
 	if err := SaveWhitelist(WhiteListPath, next); err != nil {
+		a.mu.Unlock()
+		if remove {
+			a.EnforcePeerPermissions(key)
+		}
 		return err
 	}
 	a.Whitelist = next
+	a.mu.Unlock()
+	if remove {
+		a.EnforcePeerPermissions(key)
+	}
 	return nil
 }
 

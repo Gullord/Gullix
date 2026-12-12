@@ -1,0 +1,38 @@
+name: Test Gullix TUI
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'gullix-source/Gullix-core-main/**'
+      - '.github/workflows/tui-ci.yml'
+      - '.github/workflows/tui.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'gullix-source/Gullix-core-main/**'
+      - '.github/workflows/tui-ci.yml'
+      - '.github/workflows/tui.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: gullix-source/Gullix-core-main/go.mod
+          cache-dependency-path: gullix-source/Gullix-core-main/go.sum
+      - name: Run Go unit tests
+        working-directory: gullix-source/Gullix-core-main
+        run: go test ./... -count=1 -timeout=2m

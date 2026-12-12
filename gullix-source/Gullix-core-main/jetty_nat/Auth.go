@@ -24,6 +24,8 @@ import (
 	"core/jetty_grpc"
 	"core/logger"
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -34,6 +36,55 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
+
+const (
+	authChallengeSize = 32
+	authExporterSize  = 32
+	authPublicKeySize = 32
+	authPayloadSize   = authChallengeSize + authExporterSize + authPublicKeySize
+)
+
+func (info *Info) authExporter() ([]byte, error) {
+	if info == nil || info.quic.Conn == nil {
+		return nil, errors.New("QUIC 连接不可用")
+	}
+	connectionState := info.quic.Conn.ConnectionState()
+	exporter, err := connectionState.TLS.ExportKeyingMaterial("gullix-auth-v1", nil, authExporterSize)
+	if err != nil {
+		return nil, fmt.Errorf("导出身份验证密钥失败: %w", err)
+	}
+	return exporter, nil
+}
+
+func authChallengePayload(challenge, exporter []byte, initiatorKey string) ([]byte, error) {
+	if len(challenge) != authChallengeSize || len(exporter) != authExporterSize {
+		return nil, errors.New("身份验证挑战长度无效")
+	}
+	initiatorPubKey, err := hex.DecodeString(initiatorKey)
+	if err != nil || len(initiatorPubKey) != authPublicKeySize {
+		return nil, errors.New("发起方公钥格式无效")
+	}
+	payload := make([]byte, 0, authPayloadSize)
+	payload = append(payload, challenge...)
+	payload = append(payload, exporter...)
+	payload = append(payload, initiatorPubKey...)
+	return payload, nil
+}
+
+func authChallengeDigest(payload []byte, responderKey string) ([]byte, error) {
+	if len(payload) != authPayloadSize {
+		return nil, errors.New("身份验证挑战长度无效")
+	}
+	responderPubKey, err := hex.DecodeString(responderKey)
+	if err != nil || len(responderPubKey) != authPublicKeySize {
+		return nil, errors.New("响应方公钥格式无效")
+	}
+	h := sha256.New()
+	_, _ = h.Write([]byte("gullix-peer-auth-v1\x00"))
+	_, _ = h.Write(payload)
+	_, _ = h.Write(responderPubKey)
+	return h.Sum(nil), nil
+}
 
 // verifyRemoteIdentity verifies proof of possession before consulting peer policy.
 func (info *Info) verifyRemoteIdentity(cfg *AppConfig, expected string, locallyRequested bool) error {
@@ -50,7 +101,7 @@ func (info *Info) verifyRemoteIdentity(cfg *AppConfig, expected string, locallyR
 	if err := info.challengePeer(remoteKey); err != nil {
 		return err
 	}
-	if !cfg.Common.WhiteListMode || cfg.federationPeer(remoteKey) || cfg.IsKeyAllowed(remoteKey) || locallyRequested && expected != "" {
+	if !cfg.Common.WhiteListMode || cfg.federationPeer(remoteKey) || cfg.IsKeyAllowed(remoteKey) {
 		return nil
 	}
 	cfg.refreshAccountPeerList(info.ctx, remoteKey)
@@ -96,8 +147,21 @@ func (info *Info) challengePeer(remoteKey string) error {
 	if _, err := rand.Read(challenge[:]); err != nil {
 		return fmt.Errorf("生成挑战码失败: %w", err)
 	}
+	exporter, err := info.authExporter()
+	if err != nil {
+		return err
+	}
+	cfg := NatInfoMgr.GetConfig()
+	payload, err := authChallengePayload(challenge[:], exporter, cfg.Key.PublicKey)
+	if err != nil {
+		return err
+	}
+	digest, err := authChallengeDigest(payload, remoteKey)
+	if err != nil {
+		return err
+	}
 	proof, err := info.grpcClient.AuthChallenge(ctx, &jetty_grpc.AuthChallengeRequest{
-		Code: hex.EncodeToString(challenge[:]),
+		Code: hex.EncodeToString(payload),
 	})
 	if err != nil {
 		if peerDenied(err) || peerDenied(context.Cause(info.quic.Conn.Context())) {
@@ -105,7 +169,7 @@ func (info *Info) challengePeer(remoteKey string) error {
 		}
 		return fmt.Errorf("身份验证请求失败: %w", err)
 	}
-	if !proof.GetSuccess() || !auth.VerifySignature(remoteKey, challenge[:], proof.GetRemoteSig()) {
+	if !proof.GetSuccess() || !auth.VerifySignature(remoteKey, digest, proof.GetRemoteSig()) {
 		return errors.New("签名核对失败！检测到身份伪造")
 	}
 	return nil
@@ -155,17 +219,25 @@ func (a *AppConfig) isKeyAllowedLocked(key string) bool {
 }
 
 // HandleAuthChallenge 接收主机的挑战码，使用本地私钥签名，并打包成 "公钥|签名" 的格式返回
-func HandleAuthChallenge(challengeHex string) Msg {
-	challengeBytes, err := hex.DecodeString(challengeHex)
-	if err != nil {
+func HandleAuthChallenge(info *Info, challengeHex string) Msg {
+	payload, err := hex.DecodeString(challengeHex)
+	if err != nil || len(payload) != authPayloadSize {
 		return Msg{Success: false, Message: "非法的挑战码格式"}
 	}
 
 	cfg := NatInfoMgr.GetConfig()
 	myPrivateKey := cfg.Key.PrivateKey
 	myPublicKey := cfg.Key.PublicKey
+	exporter, err := info.authExporter()
+	if err != nil || subtle.ConstantTimeCompare(payload[authChallengeSize:authChallengeSize+authExporterSize], exporter) != 1 {
+		return Msg{Success: false, Message: "挑战码与当前连接不匹配"}
+	}
+	digest, err := authChallengeDigest(payload, myPublicKey)
+	if err != nil {
+		return Msg{Success: false, Message: "非法的挑战码格式"}
+	}
 
-	signature, err := auth.SignChallenge(myPrivateKey, challengeBytes)
+	signature, err := auth.SignChallenge(myPrivateKey, digest)
 	if err != nil {
 		return Msg{Success: false, Message: "内部签名计算失败"}
 	}

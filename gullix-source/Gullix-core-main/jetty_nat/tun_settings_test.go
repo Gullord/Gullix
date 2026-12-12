@@ -21,17 +21,25 @@ func (c *tunConsentClient) DoTunMode(context.Context, *jetty_grpc.BaseRespown, .
 	return &jetty_grpc.BaseRespown{Success: c.consent}, nil
 }
 func TestTunRequiresBothConsentsAndDisablesOnlyOverlay(t *testing.T) {
+	t.Chdir(t.TempDir())
 	old := NatInfoMgr
 	defer func() { NatInfoMgr = old }()
-	cfg := &AppConfig{Whitelist: map[string]string{}}
+	peerKey := strings.Repeat("a", 64)
+	cfg := &AppConfig{Whitelist: map[string]string{peerKey: "test-peer"}}
 	m := &NatInfoManager{Config: cfg, jetty: map[string]*Info{}}
 	NatInfoMgr = m
 	remote := &tunConsentClient{}
-	info := &Info{Name: "我的Windows电脑#panda", PublicKey: strings.Repeat("a", 64), ctx: context.Background(), grpcClient: remote, Status: "Online"}
+	info := &Info{Name: "我的Windows电脑#panda", PublicKey: peerKey, ctx: context.Background(), grpcClient: remote, Status: "Online"}
 	if err := info.StartTunMode(); err == nil || remote.calls != 0 {
 		t.Fatal("local consent bypassed")
 	}
 	cfg.Tun.On = true
+	if err := info.StartTunMode(); err == nil || remote.calls != 0 {
+		t.Fatal("missing TUN permission reached the remote peer")
+	}
+	if err := cfg.SetPeerPermission(peerKey, CapabilityTunJoin, ForwardPermissionRule{}, false); err != nil {
+		t.Fatal(err)
+	}
 	if err := info.StartTunMode(); err == nil || remote.calls != 1 {
 		t.Fatal("remote consent bypassed")
 	}
