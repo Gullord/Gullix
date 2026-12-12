@@ -101,7 +101,7 @@ func (info *Info) verifyRemoteIdentity(cfg *AppConfig, expected string, locallyR
 	if err := info.challengePeer(remoteKey); err != nil {
 		return err
 	}
-	if !cfg.Common.WhiteListMode || cfg.federationPeer(remoteKey) || cfg.IsKeyAllowed(remoteKey) || locallyRequested && expected != "" {
+	if !cfg.Common.WhiteListMode || cfg.federationPeer(remoteKey) || cfg.IsKeyAllowed(remoteKey) {
 		return nil
 	}
 	cfg.refreshAccountPeerList(info.ctx, remoteKey)

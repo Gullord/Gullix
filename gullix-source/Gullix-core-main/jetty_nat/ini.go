@@ -37,14 +37,15 @@ const (
 
 // AppConfig 对应整个 ini 文件
 type AppConfig struct {
-	Network           NetworkConfig     `ini:"NetworkConfig"`
-	Key               KeyConfig         `ini:"KeyConfig"`
-	Common            CommonConfig      `ini:"CommonConfig"`
-	Lighthouse        LighthouseConfig  `ini:"LighthouseConfig"`
-	Forward           ForwardConfig     `ini:"ForwardConfig"`
-	Tun               TunConfig         `ini:"TunConfig"`
-	FirstTime         bool              `ini:"FirstTime"`
-	Whitelist         map[string]string `ini:"-"`
+	Network           NetworkConfig             `ini:"NetworkConfig"`
+	Key               KeyConfig                 `ini:"KeyConfig"`
+	Common            CommonConfig              `ini:"CommonConfig"`
+	Lighthouse        LighthouseConfig          `ini:"LighthouseConfig"`
+	Forward           ForwardConfig             `ini:"ForwardConfig"`
+	Tun               TunConfig                 `ini:"TunConfig"`
+	FirstTime         bool                      `ini:"FirstTime"`
+	Whitelist         map[string]string         `ini:"-"`
+	PeerPermissions   map[string]PeerPermission `ini:"-"`
 	accountPeers      map[string]string
 	accountPeersUntil time.Time
 	accountPeerSync   accountPeerSync
@@ -134,8 +135,9 @@ func LoadConfig(filePath string) (*AppConfig, error) {
 			IPPool:      "192.168.90.0/24",
 			Gateway:     "192.168.90.1",
 		},
-		FirstTime: true,
-		Whitelist: make(map[string]string),
+		FirstTime:       true,
+		Whitelist:       make(map[string]string),
+		PeerPermissions: make(map[string]PeerPermission),
 	}
 
 	data, err := os.ReadFile(filePath)
@@ -170,6 +172,11 @@ func LoadConfig(filePath string) (*AppConfig, error) {
 		whitelist = make(map[string]string)
 	}
 	defaultConfig.Whitelist = whitelist
+	permissions, err := LoadPeerPermissions(PeerPermissionsPath)
+	if err != nil {
+		return nil, &ConfigError{Code: "CONFIG_READ", Path: PeerPermissionsPath, Message: "对端权限配置无法读取", Cause: err}
+	}
+	defaultConfig.PeerPermissions = permissions
 	if err := defaultConfig.loadPeerBlocks(filePath); err != nil {
 		return nil, &ConfigError{Code: "CONFIG_READ", Path: defaultConfig.peerBlocksFile, Message: "设备黑名单无法读取", Cause: err}
 	}

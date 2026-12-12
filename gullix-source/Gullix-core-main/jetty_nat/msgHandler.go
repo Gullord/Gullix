@@ -186,7 +186,9 @@ func MsgHandler(info *Info, msg Msg) Msg {
 					defer wg.Done()
 					limitCh <- struct{}{}
 					defer func() { <-limitCh }()
-					info.StartForward(f)
+					if err := info.StartRemoteForward(f); err != nil {
+						logger.Sugar.Warnf("拒绝对端批量转发请求: %v", err)
+					}
 				}(fw)
 			}
 			wg.Wait()

@@ -40,11 +40,13 @@ type Info struct {
 	preferIPv6      bool
 	relayForwards   map[string]*relayForward
 	forwardSetupMu  sync.Mutex
+	remoteForwardMu sync.Mutex
 	forwardWorkers  sync.WaitGroup
 	stoppedForwards map[string]time.Time
 	isRelay         bool
 	relayPubKey     string
 	relayBandwidth  *relayBandwidthLimiter
+	authenticated   chan struct{}
 	authorized      chan struct{}
 	lastRTT         time.Duration
 	tunSetupMu      sync.Mutex
@@ -543,6 +545,9 @@ func (info *Info) Reconnect() error {
 
 // StartTunMode 和用户开启一个网段的组网
 func (info *Info) StartTunMode() error {
+	if info == nil || !NatInfoMgr.GetConfig().AllowsTunJoin(info.GetPubKey()) {
+		return errors.New("对端未获准使用 TUN 组网")
+	}
 	info.tunSetupMu.Lock()
 	defer info.tunSetupMu.Unlock()
 	info.mu.Lock()

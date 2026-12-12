@@ -372,9 +372,10 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 			WaitStream: make(map[uint64]chan *quic.Stream),
 		},
 
-		ctx:        ctx,
-		cancel:     cancel,
-		authorized: make(chan struct{}),
+		ctx:           ctx,
+		cancel:        cancel,
+		authenticated: make(chan struct{}),
+		authorized:    make(chan struct{}),
 	}
 
 	ch := make(chan error, 1)
@@ -412,7 +413,7 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 	if err := info.verifyRemoteIdentity(m.Config, expected, locallyRequested); err != nil {
 		return info, err
 	}
-	close(info.authorized)
+	close(info.authenticated)
 	if err := info.awaitRemoteApproval(); err != nil {
 		return info, err
 	}
@@ -452,6 +453,7 @@ func (m *NatInfoManager) register(conn *quic.Conn, mod int, master *Info, path *
 	} else {
 		m.SetInfo(info.PublicKey, info)
 	}
+	close(info.authorized)
 	m.peerPolicyMu.Unlock()
 	if path != nil && path.ready != nil {
 		select {

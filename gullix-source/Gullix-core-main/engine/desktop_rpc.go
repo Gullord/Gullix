@@ -39,6 +39,47 @@ func (s *CoreGrpcServer) TrustPeer(ctx context.Context, r *core_grpc.TrustPeerRe
 	}
 	return &core_grpc.BaseResponse{Success: true}, nil
 }
+
+func (s *CoreGrpcServer) GetPeerPermissions(_ context.Context, r *core_grpc.GetPeerPermissionsRequest) (*core_grpc.GetPeerPermissionsResponse, error) {
+	if r == nil || !s.coreMgr.GetConfig().IsWhitelisted(r.PublicKey) {
+		return nil, status.Error(codes.NotFound, "设备不在白名单中")
+	}
+	permission := s.coreMgr.GetConfig().PeerPermissionSnapshot(r.PublicKey)
+	response := &core_grpc.GetPeerPermissionsResponse{}
+	if permission.TunJoin {
+		response.Grants = append(response.Grants, &core_grpc.PeerPermissionGrant{Capability: JettyNat.CapabilityTunJoin})
+	}
+	for _, rule := range permission.ForwardListen {
+		response.Grants = append(response.Grants, permissionGrantDTO(JettyNat.CapabilityForwardListen, rule))
+	}
+	for _, rule := range permission.ForwardDial {
+		response.Grants = append(response.Grants, permissionGrantDTO(JettyNat.CapabilityForwardDial, rule))
+	}
+	return response, nil
+}
+
+func permissionGrantDTO(capability string, rule JettyNat.ForwardPermissionRule) *core_grpc.PeerPermissionGrant {
+	return &core_grpc.PeerPermissionGrant{
+		Capability: capability, Network: rule.Network, Protocol: rule.Protocol,
+		PortStart: uint32(rule.PortStart), PortEnd: uint32(rule.PortEnd),
+	}
+}
+
+func (s *CoreGrpcServer) SetPeerPermission(_ context.Context, r *core_grpc.SetPeerPermissionRequest) (*core_grpc.BaseResponse, error) {
+	if r == nil || r.PortStart > 65535 || r.PortEnd > 65535 {
+		return nil, status.Error(codes.InvalidArgument, "权限请求参数无效")
+	}
+	rule := JettyNat.ForwardPermissionRule{
+		Network: r.Network, Protocol: r.Protocol,
+		PortStart: uint16(r.PortStart), PortEnd: uint16(r.PortEnd),
+	}
+	cfg := s.coreMgr.GetConfig()
+	if err := cfg.SetPeerPermission(r.PublicKey, r.Capability, rule, r.Remove); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	cfg.EnforcePeerPermissions(r.PublicKey)
+	return &core_grpc.BaseResponse{Success: true}, nil
+}
 func (s *CoreGrpcServer) UpdateConfig(ctx context.Context, r *core_grpc.UpdateConfigRequest) (*core_grpc.BaseResponse, error) {
 	if r.Data == nil {
 		return nil, status.Error(codes.InvalidArgument, "缺少配置")

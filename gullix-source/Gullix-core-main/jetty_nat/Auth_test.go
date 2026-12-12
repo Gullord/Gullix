@@ -63,7 +63,7 @@ func TestAuthChallengeDigestBindsExporterAndBothPeerKeys(t *testing.T) {
 }
 
 func TestRequirePeerApprovalAllowsOnlyHandshakeRPCsBeforeAuthorization(t *testing.T) {
-	info := &Info{authorized: make(chan struct{}), ctx: context.Background()}
+	info := &Info{authenticated: make(chan struct{}), authorized: make(chan struct{}), ctx: context.Background()}
 	methods := []string{
 		jetty_grpc.ControlService_GetPeerInfo_FullMethodName,
 		jetty_grpc.ControlService_AuthChallenge_FullMethodName,
@@ -83,6 +83,14 @@ func TestRequirePeerApprovalAllowsOnlyHandshakeRPCsBeforeAuthorization(t *testin
 	})
 	if err == nil {
 		t.Fatal("SendCommand must be rejected before authorization")
+	}
+
+	close(info.authenticated)
+	_, err = info.requirePeerApproval(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: jetty_grpc.ControlService_SendCommand_FullMethodName}, func(context.Context, any) (any, error) {
+		return nil, nil
+	})
+	if err == nil {
+		t.Fatal("SendCommand must remain blocked while remote approval is pending")
 	}
 
 	close(info.authorized)

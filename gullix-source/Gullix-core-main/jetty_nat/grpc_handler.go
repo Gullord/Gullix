@@ -119,7 +119,7 @@ func (j *jettyControlServer) AuthChallenge(c context.Context, r *jetty_grpc.Auth
 
 func (j *jettyControlServer) AwaitPeerApproval(ctx context.Context, _ *jetty_grpc.Null) (*jetty_grpc.BaseRespown, error) {
 	select {
-	case <-j.info.authorized:
+	case <-j.info.authenticated:
 		return &jetty_grpc.BaseRespown{Success: true}, nil
 	case <-j.info.ctx.Done():
 		return nil, j.info.ctx.Err()
@@ -222,7 +222,7 @@ func (j *jettyControlServer) DoTunMode(ctx context.Context, r *jetty_grpc.BaseRe
 		return &jetty_grpc.BaseRespown{Success: false}, nil
 	}
 
-	if j.discoveryOnly() || !r.Success || !NatInfoMgr.Config.tunReady() {
+	if j.discoveryOnly() || !r.Success || !NatInfoMgr.Config.tunReady() || j.info == nil || !NatInfoMgr.Config.AllowsTunJoin(j.info.GetPubKey()) {
 		return &jetty_grpc.BaseRespown{Success: false}, nil
 	}
 
@@ -233,7 +233,7 @@ func (j *jettyControlServer) DoTunMode(ctx context.Context, r *jetty_grpc.BaseRe
 func (j *jettyControlServer) StartTunMode(ctx context.Context,
 	r *jetty_grpc.DateStreamRespown) (*jetty_grpc.StartTunModeRespown, error) {
 
-	if r == nil || j.discoveryOnly() || !NatInfoMgr.Config.tunReady() {
+	if r == nil || j.discoveryOnly() || j.info == nil || !NatInfoMgr.Config.AllowsTunJoin(j.info.GetPubKey()) || !NatInfoMgr.Config.tunReady() {
 		return nil, errors.New("未开启TUN模式")
 	}
 
