@@ -8,6 +8,7 @@ import 'package:gullix_desktop/main.dart';
 import 'package:gullix_desktop/core/controller.dart';
 import 'package:gullix_desktop/core/gateway_demo.dart';
 import 'package:gullix_desktop/core/models.dart';
+import 'package:gullix_desktop/core/release.dart';
 
 class UninitializedGateway extends DemoGateway {
   @override
@@ -111,6 +112,67 @@ class AccountPeersDemoGateway extends DemoGateway {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets(
+    'startup update shows the release notes while the core is offline',
+    (tester) async {
+      final controller = AppController(UninitializedGateway());
+      final check = Completer<ReleaseInfo>();
+      var calls = 0;
+      await controller.initialize();
+      addTearDown(controller.shutdown);
+      await tester.pumpWidget(
+        GullixApp(
+          controller: controller,
+          loadRelease: () {
+            calls++;
+            return check.future;
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+      expect(controller.connected, isFalse);
+      expect(find.text('发现新版本'), findsNothing);
+
+      check.complete(const ReleaseInfo('9999.1', notes: '修复设备发现\n新增组网设置'));
+      await tester.pumpAndSettle();
+      expect(find.text('发现新版本'), findsOneWidget);
+      expect(find.textContaining('9999.1'), findsOneWidget);
+      expect(find.text('修复设备发现\n新增组网设置'), findsOneWidget);
+      expect(find.text('官网下载'), findsOneWidget);
+      await tester.tap(find.text('关闭'));
+      await tester.pumpAndSettle();
+      expect(find.text('发现新版本'), findsNothing);
+      expect(calls, 1);
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(controller.shutdown);
+    },
+  );
+
+  for (final unavailable in [false, true]) {
+    testWidgets(
+      'startup stays quiet when ${unavailable ? 'offline' : 'current'}',
+      (tester) async {
+        final controller = AppController(UninitializedGateway());
+        await controller.initialize();
+        addTearDown(controller.shutdown);
+        await tester.pumpWidget(
+          GullixApp(
+            controller: controller,
+            loadRelease: () async {
+              if (unavailable) throw const FormatException('Offline');
+              return const ReleaseInfo(gullixVersion);
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        await tester.runAsync(controller.shutdown);
+      },
+    );
+  }
+
   test('core launch setting is applied on reopen for linked devices', () async {
     SharedPreferences.setMockInitialValues({'autoStart': true});
     final first = AppController(StartupGateway());

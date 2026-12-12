@@ -15,12 +15,18 @@ part 'dialogs.dart';
 part 'network_map.dart';
 part 'connection_approval.dart';
 part 'peer_permissions.dart';
+part 'update_check.dart';
 
 const blue = Color(0xFF3778EE), green = Color(0xFF23A77C);
 
 class GullixShell extends StatefulWidget {
-  const GullixShell({super.key, required this.controller});
+  const GullixShell({
+    super.key,
+    required this.controller,
+    required this.loadRelease,
+  });
   final AppController controller;
+  final Future<ReleaseInfo> Function() loadRelease;
   @override
   State<GullixShell> createState() => _GullixShellState();
 }
@@ -38,12 +44,22 @@ class _GullixShellState extends State<GullixShell> {
   bool get dark => Theme.of(context).brightness == Brightness.dark;
   Color get ink => dark ? const Color(0xFFE7EDF8) : const Color(0xFF202B42);
   bool _showingConnectionRequest = false;
+  Future<ReleaseInfo>? _releaseCheck;
+  ReleaseInfo? _pendingUpdate;
+  bool _showingUpdate = false;
 
   @override
   void initState() {
     super.initState();
     c.addListener(_scheduleConnectionRequest);
     _scheduleConnectionRequest();
+    if (!kIsWeb && !c.gateway.demo) unawaited(_checkForUpdatesAtStartup());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) == true) _scheduleUpdateDialog();
   }
 
   @override
@@ -69,7 +85,10 @@ class _GullixShellState extends State<GullixShell> {
       if (request != null) await showConnectionRequest(request);
     } finally {
       _showingConnectionRequest = false;
-      if (mounted) _scheduleConnectionRequest();
+      if (mounted) {
+        _scheduleConnectionRequest();
+        _scheduleUpdateDialog();
+      }
     }
   }
 

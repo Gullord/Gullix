@@ -45,9 +45,9 @@ Press `7` to open **Settings**, select **Local public key**, and press Enter to 
 
 ## 检查更新 / Check for updates
 
-按 `7` 打开设置，选中 **检查更新 / Check for updates** 后按 Enter，或运行 `:check-update`。终端从官网的 `SHA256SUMS` 选择与当前系统和 CPU 架构匹配的 TUI 包，并在发现新版本时显示下载地址。
+TUI 启动时会在后台检查更新。有新版本时，弹窗显示版本、下载地址和更新内容。也可以按 `7` 打开设置，选中 **检查更新 / Check for updates** 后按 Enter，或运行 `:check-update`。终端从官网的 `SHA256SUMS` 选择与当前系统和 CPU 架构匹配的 TUI 包。
 
-发布 TUI 时，在官网下载目录放置安装包及其 `SHA256SUMS` 记录。Windows 使用 `Gullix-TUI-VERSION-windows-ARCH-Setup.exe`，Linux 使用 `Gullix-node-VERSION-linux-ARCH.tar.gz`。
+发布 TUI 时，在官网下载目录放置安装包及其 `SHA256SUMS` 记录。Windows 使用 `Gullix-TUI-VERSION-windows-ARCH-Setup.exe`，Linux 使用 `Gullix-node-VERSION-linux-ARCH.tar.gz`。图形客户端和 TUI 可从官网 `/downloads/release.json` 读取与 `version` 对应的 `notes` 字符串，也可读取对应 `vVERSION` 标签的 GitHub Release 正文。
 
 ## 终端操作
 

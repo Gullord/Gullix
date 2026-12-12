@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io"
 	"net/http"
 	"regexp"
@@ -12,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"core/account"
 )
@@ -23,15 +25,64 @@ const (
 
 var releaseVersionPattern = regexp.MustCompile(`^[0-9]{1,6}\.[0-9]{1,6}(\.[0-9]{1,6})?$`)
 
-func (m *terminal) checkUpdate(cmd *command) {
+type updateCheckDone struct {
+	result tuiRelease
+	err    error
+}
+
+func (m *terminal) checkUpdate(manual bool) {
+	if manual {
+		m.updateCheckManual = true
+		m.pendingUpdate = nil
+		m.notice = tr("正在检查更新…", "Checking for updates…")
+	}
+	if m.jobs[checkUpdateCommand] {
+		return
+	}
+	m.jobs[checkUpdateCommand] = true
 	portal, version := account.PortalURL, m.version
-	m.launch(nil, cmd.name, cmd.title, "", func(ctx context.Context) (actionResult, error) {
-		return checkTUIRelease(ctx, portal, version, runtime.GOOS, runtime.GOARCH)
+	m.workers.Go(func() {
+		result, err := checkTUIRelease(m.ctx, portal, version, runtime.GOOS, runtime.GOARCH, fetchReleaseNotes)
+		post(m.ctx, m.updates, nil, updateCheckDone{result, err})
 	})
 }
 
-func checkTUIRelease(ctx context.Context, portal, installed, goos, goarch string) (actionResult, error) {
-	result := actionResult{detail: []message{tr("当前版本  %s", "Installed version  %s", installed)}}
+func (m *terminal) receiveUpdate(done updateCheckDone) {
+	delete(m.jobs, checkUpdateCommand)
+	manual := m.updateCheckManual
+	m.updateCheckManual = false
+	if done.err != nil {
+		if manual {
+			m.inform("ERROR", rpcMessage(done.err))
+		}
+		return
+	}
+	if manual {
+		m.inform("OK", done.result.message)
+	}
+	if manual || done.result.newer {
+		m.pendingUpdate = &done.result
+		m.showPendingUpdate()
+	}
+}
+
+func (m *terminal) showPendingUpdate() {
+	if m.overlay != nil || m.pendingUpdate == nil {
+		return
+	}
+	result := m.pendingUpdate
+	m.pendingUpdate = nil
+	m.showText(result.message.render(m.prefs.Language), renderLines(result.detail, m.prefs.Language))
+}
+
+type tuiRelease struct {
+	message message
+	detail  []message
+	newer   bool
+}
+
+func checkTUIRelease(ctx context.Context, portal, installed, goos, goarch string, loadNotes func(context.Context, string, string) string) (tuiRelease, error) {
+	result := tuiRelease{detail: []message{tr("当前版本  %s", "Installed version  %s", installed)}}
 	prefix, suffix := tuiPackagePattern(goos, goarch)
 	if prefix == "" {
 		result.message = tr("当前平台暂无发布包", "No package is published for this platform")
@@ -43,13 +94,13 @@ func checkTUIRelease(ctx context.Context, portal, installed, goos, goarch string
 		return result, tr("无法识别当前 TUI 版本号", "Could not recognize the installed TUI version")
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	checkCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	downloads := strings.TrimRight(portal, "/") + "/downloads/"
 	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloads+"SHA256SUMS", nil)
+	req, err := http.NewRequestWithContext(checkCtx, http.MethodGet, downloads+"SHA256SUMS", nil)
 	if err != nil {
 		return result, tr("官网下载地址无效", "Invalid official downloads address")
 	}
@@ -77,7 +128,7 @@ func checkTUIRelease(ctx context.Context, portal, installed, goos, goarch string
 	}
 
 	download := downloads + latest.filename
-	probe, err := http.NewRequestWithContext(ctx, http.MethodHead, download, nil)
+	probe, err := http.NewRequestWithContext(checkCtx, http.MethodHead, download, nil)
 	if err != nil {
 		return result, tr("TUI 安装包地址无效", "Invalid TUI package address")
 	}
@@ -94,8 +145,17 @@ func checkTUIRelease(ctx context.Context, portal, installed, goos, goarch string
 	result.detail = append(result.detail, tr("官网版本  %s", "Published version  %s", latest.version))
 	switch slices.Compare(latest.parts[:], localVersion[:]) {
 	case 1:
+		result.newer = true
 		result.message = tr("发现新版本 %s", "Update available · %s", latest.version)
-		result.detail = append(result.detail, result.message, literal(download))
+		result.detail = append(result.detail, literal(download), literal(""), tr("更新内容", "Release notes"))
+		notes := loadNotes(ctx, portal, latest.version)
+		if notes == "" {
+			result.detail = append(result.detail, tr("暂无发布说明。", "Release notes are unavailable."))
+		} else {
+			for line := range strings.SplitSeq(notes, "\n") {
+				result.detail = append(result.detail, literal(line))
+			}
+		}
 	case 0:
 		result.message = tr("已是最新版本", "You have the latest release")
 		result.detail = append(result.detail, result.message)
@@ -104,6 +164,71 @@ func checkTUIRelease(ctx context.Context, portal, installed, goos, goarch string
 		result.detail = append(result.detail, result.message)
 	}
 	return result, nil
+}
+
+const githubReleaseAPI = "https://api.github.com/repos/Gullix-Development-Team/Gullix/releases/tags/"
+
+func fetchReleaseNotes(ctx context.Context, portal, version string) string {
+	return readReleaseNotes(ctx, portal, githubReleaseAPI, version)
+}
+
+func readReleaseNotes(ctx context.Context, portal, githubAPI, version string) string {
+	var manifest struct {
+		Version string `json:"version"`
+		Notes   string `json:"notes"`
+	}
+	if releaseJSON(ctx, strings.TrimRight(portal, "/")+"/downloads/release.json", &manifest) && manifest.Version == version {
+		if notes := cleanReleaseNotes(manifest.Notes); notes != "" {
+			return notes
+		}
+	}
+	var github struct {
+		Tag        string `json:"tag_name"`
+		Body       string `json:"body"`
+		Draft      bool   `json:"draft"`
+		Prerelease bool   `json:"prerelease"`
+	}
+	tag := "v" + version
+	if releaseJSON(ctx, githubAPI+tag, &github) && github.Tag == tag && !github.Draft && !github.Prerelease {
+		return cleanReleaseNotes(github.Body)
+	}
+	return ""
+}
+
+func releaseJSON(ctx context.Context, address string, out any) bool {
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return false
+	}
+	response, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return false
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return false
+	}
+	body, err := io.ReadAll(io.LimitReader(response.Body, maxReleaseDocument+1))
+	return err == nil && len(body) <= maxReleaseDocument && json.Unmarshal(body, out) == nil
+}
+
+const maxReleaseDocument = 256 * 1024
+
+func cleanReleaseNotes(text string) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		switch r {
+		case '\n':
+			return r
+		case '\t':
+			return ' '
+		}
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, text))
 }
 
 func tuiPackagePattern(goos, goarch string) (prefix, suffix string) {

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -58,7 +59,9 @@ func TestCheckTUIRelease(t *testing.T) {
 			}))
 			defer server.Close()
 
-			result, err := checkTUIRelease(t.Context(), server.URL, tc.installed, tc.goos, tc.arch)
+			result, err := checkTUIRelease(t.Context(), server.URL, tc.installed, tc.goos, tc.arch, func(_ context.Context, _, _ string) string {
+				return "Improved device discovery"
+			})
 			if tc.wantError {
 				if err == nil || rpcMessage(err).render(english) != tc.want {
 					t.Fatalf("expected %q, got %v", tc.want, err)
@@ -68,8 +71,11 @@ func TestCheckTUIRelease(t *testing.T) {
 			if err != nil || result.message.render(english) != tc.want {
 				t.Fatalf("expected %q, got %q, %v", tc.want, result.message.render(english), err)
 			}
-			if strings.HasPrefix(tc.want, "Update available") && !strings.Contains(strings.Join(renderLines(result.detail, english), "\n"), server.URL+"/downloads/"+tc.download) {
-				t.Fatalf("result omits the matched TUI download: %+v", result.detail)
+			if strings.HasPrefix(tc.want, "Update available") {
+				details := strings.Join(renderLines(result.detail, english), "\n")
+				if !result.newer || !strings.Contains(details, server.URL+"/downloads/"+tc.download) || !strings.Contains(details, "Improved device discovery") {
+					t.Fatalf("result omits the matched TUI download or release notes: %s", details)
+				}
 			}
 		})
 	}
@@ -87,6 +93,8 @@ func TestSettingsRunsUpdateCheckWithoutCore(t *testing.T) {
 			_, _ = io.WriteString(w, checksumEntry(filename))
 		case r.Method == http.MethodHead && r.URL.Path == "/downloads/"+filename:
 			w.WriteHeader(http.StatusOK)
+		case r.Method == http.MethodGet && r.URL.Path == "/downloads/release.json":
+			_, _ = io.WriteString(w, `{"version":"0.7.10","notes":"Improved device discovery"}`)
 		default:
 			t.Errorf("unexpected request %s %s", r.Method, r.URL)
 			w.WriteHeader(http.StatusNotFound)
@@ -102,6 +110,7 @@ func TestSettingsRunsUpdateCheckWithoutCore(t *testing.T) {
 			s, m := simulatedTerminal(t, 116, 26)
 			m.ctx, m.updates, m.prefs.Language = t.Context(), make(chan update, 1), lang
 			defer m.workers.Wait()
+			m.checkUpdate(false)
 			press(m, tcell.KeyRune, '7')
 			press(m, tcell.KeyDown, 0)
 			m.draw(s)
@@ -121,9 +130,57 @@ func TestSettingsRunsUpdateCheckWithoutCore(t *testing.T) {
 			}
 			m.draw(s)
 			if screen := screenText(s); !strings.Contains(screen, lang.text("发现新版本 0.7.10", "Update available · 0.7.10")) ||
-				!strings.Contains(screen, server.URL+"/downloads/"+filename) {
+				!strings.Contains(screen, server.URL+"/downloads/"+filename) || !strings.Contains(screen, "Improved device discovery") {
 				t.Fatalf("settings did not display the matching update:\n%s", screen)
 			}
 		})
 	}
+}
+
+func TestStartupUpdateWaitsForCurrentDialog(t *testing.T) {
+	_, m := simulatedTerminal(t, 80, 26)
+	m.prefs.Language = english
+	m.showText("Existing dialog", []string{"Device information"})
+	m.receive(update{value: updateCheckDone{result: tuiRelease{
+		message: tr("发现新版本 26.2", "Update available · 26.2"),
+		detail:  []message{literal("Improved device discovery")},
+		newer:   true,
+	}}})
+	if m.overlay.title != "Existing dialog" {
+		t.Fatal("startup update replaced the open dialog")
+	}
+	press(m, tcell.KeyEsc, 0)
+	m.showPendingUpdate()
+	if m.overlay == nil || m.overlay.title != "Update available · 26.2" || !strings.Contains(strings.Join(m.overlay.lines, "\n"), "Improved device discovery") {
+		t.Fatal("startup update did not show the version and notes")
+	}
+	press(m, tcell.KeyEsc, 0)
+	m.receive(update{value: updateCheckDone{result: tuiRelease{message: literal("Current version")}}})
+	m.receive(update{value: updateCheckDone{err: literal("Network unavailable")}})
+	if m.overlay != nil || m.pendingUpdate != nil || m.notice.render(english) != "" {
+		t.Fatal("startup check notified without an update")
+	}
+}
+
+func TestReleaseNotesMatchThePackageVersion(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/downloads/release.json":
+			_, _ = io.WriteString(w, `{"version":"26.2","notes":"Portal notes"}`)
+		case "/releases/tags/v26.3", "/releases/tags/v26.4":
+			_, _ = io.WriteString(w, `{"tag_name":"v26.3","body":"GitHub notes\r\n- 修复问题\u001b"}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	check := func(version, want string) {
+		t.Helper()
+		if notes := readReleaseNotes(t.Context(), server.URL, server.URL+"/releases/tags/", version); notes != want {
+			t.Fatalf("release notes = %q, want %q", notes, want)
+		}
+	}
+	check("26.2", "Portal notes")
+	check("26.3", "GitHub notes\n- 修复问题")
+	check("26.4", "")
 }

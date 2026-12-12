@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/controller.dart';
 import 'core/diagnostics.dart';
 import 'core/gateway.dart';
+import 'core/release.dart';
 import 'ui/app.dart';
 import 'ui/desktop.dart';
 
@@ -50,8 +51,13 @@ Future<void> main() async {
 }
 
 class GullixApp extends StatelessWidget {
-  const GullixApp({super.key, required this.controller});
+  const GullixApp({
+    super.key,
+    required this.controller,
+    this.loadRelease = ReleaseInfo.fetch,
+  });
   final AppController controller;
+  final Future<ReleaseInfo> Function() loadRelease;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -70,7 +76,7 @@ class GullixApp extends StatelessWidget {
           : controller.theme == 'system'
           ? ThemeMode.system
           : ThemeMode.light,
-      home: GullixShell(controller: controller),
+      home: GullixShell(controller: controller, loadRelease: loadRelease),
     ),
   );
 }

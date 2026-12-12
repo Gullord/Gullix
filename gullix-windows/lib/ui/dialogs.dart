@@ -1313,14 +1313,6 @@ extension _Dialogs on _GullixShellState {
     ),
   );
 
-  Future<void> checkForUpdates() async {
-    final result = await showDialog<ReleaseInfo>(
-      context: context,
-      builder: (ctx) => _UpdateCheck(english: c.english),
-    );
-    if (result != null) await openWebAddress(ReleaseInfo.download.toString());
-  }
-
   Future<void> openAndroidVpnSettings() async {
     try {
       await const MethodChannel(

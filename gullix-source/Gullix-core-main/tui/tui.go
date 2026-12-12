@@ -59,6 +59,8 @@ type terminal struct {
 	rate                   rateSample
 	samples                []rateSample
 	jobs                   map[string]bool
+	updateCheckManual      bool
+	pendingUpdate          *tuiRelease
 	page                   int
 	tabs                   [7]int
 	filters                [7]string
@@ -129,9 +131,11 @@ func runScreen(ctx context.Context, s tcell.Screen, dir, binary, version string,
 	if m.prefs.AutoStart && m.id.key != "" {
 		m.invoke("start", nil, false)
 	}
+	m.checkUpdate(false)
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	for !m.quit {
+		m.showPendingUpdate()
 		m.draw(s)
 		select {
 		case <-ctx.Done():
@@ -187,6 +191,10 @@ func expired(now time.Time, req *pb.ConnEvent) bool {
 }
 
 func (m *terminal) receive(change update) {
+	if done, ok := change.value.(updateCheckDone); ok {
+		m.receiveUpdate(done)
+		return
+	}
 	if done, ok := change.value.(accountCheckDone); ok {
 		m.accountChecking = false
 		if done.err != nil {
@@ -441,7 +449,7 @@ func (m *terminal) runCommand(cmd *command, args []string) {
 		m.help()
 		return
 	case checkUpdateCommand:
-		m.checkUpdate(cmd)
+		m.checkUpdate(true)
 		return
 	case "exit":
 		m.quit = true
