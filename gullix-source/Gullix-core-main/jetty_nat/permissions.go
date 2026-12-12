@@ -125,9 +125,6 @@ func (a *AppConfig) SetPeerPermission(key, capability string, rule ForwardPermis
 		return errors.New("需要 64 位十六进制设备公钥")
 	}
 	key = strings.ToLower(key)
-	if !a.IsWhitelisted(key) {
-		return errors.New("只有白名单设备可以授予功能权限")
-	}
 	if capability != CapabilityTunJoin && capability != CapabilityForwardListen && capability != CapabilityForwardDial {
 		return errors.New("未知的功能权限")
 	}
@@ -146,6 +143,9 @@ func (a *AppConfig) SetPeerPermission(key, capability string, rule ForwardPermis
 	defer desktopConfigMu.Unlock()
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if _, trusted := a.Whitelist[key]; !trusted {
+		return errors.New("只有白名单设备可以授予功能权限")
+	}
 	next := clonePeerPermissions(a.PeerPermissions)
 	permission := next[key]
 	switch capability {

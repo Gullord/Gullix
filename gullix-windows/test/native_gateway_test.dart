@@ -64,12 +64,37 @@ void main() {
         final name = (await gateway.refresh()).published.single.name;
         await gateway.deletePublished(name);
         expect((await gateway.refresh()).published, isEmpty);
-        await gateway.trust('ab' * 32, 'Dart信任测试');
-        expect((await gateway.refresh()).trusted['ab' * 32], 'Dart信任测试');
+        final peer = 'ab' * 32;
+        await gateway.trust(peer, 'Dart信任测试');
+        expect((await gateway.refresh()).trusted[peer], 'Dart信任测试');
+        const tun = (
+          capability: 'tun.join',
+          network: '',
+          protocol: '',
+          portStart: 0,
+          portEnd: 0,
+        );
+        const forward = (
+          capability: 'forward.dial',
+          network: '127.0.0.1/32',
+          protocol: 'tcp',
+          portStart: 3000,
+          portEnd: 3010,
+        );
+        expect(await gateway.peerPermissions(peer), isEmpty);
+        await gateway.setPeerPermission(peer, tun);
+        await gateway.setPeerPermission(peer, forward);
         await gateway.saveName('Dart新名称');
         expect((await gateway.refresh()).name, 'Dart测试电脑');
         await gateway.restart();
         expect((await gateway.refresh()).name, 'Dart新名称');
+        expect(
+          await gateway.peerPermissions(peer),
+          unorderedEquals([tun, forward]),
+        );
+        await gateway.setPeerPermission(peer, forward, remove: true);
+        await gateway.setPeerPermission(peer, tun, remove: true);
+        expect(await gateway.peerPermissions(peer), isEmpty);
         await gateway.stop();
         expect(gateway.ownsProcess, isFalse);
       } finally {

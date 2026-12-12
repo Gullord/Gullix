@@ -187,6 +187,9 @@ class AppController extends ChangeNotifier {
   }
 
   bool closeToTray = true, autoStart = false;
+  bool startCoreOnLaunch = false;
+  bool get canStartCoreOnLaunch =>
+      !gateway.demo && gateway.initialized && gateway.activated;
   SharedPreferences? _prefs;
   Timer? _poll;
   StreamSubscription<CoreEvent>? _subscription;
@@ -198,6 +201,7 @@ class AppController extends ChangeNotifier {
       language = _prefs!.getString('language') == 'en' ? 'en' : 'zh';
       closeToTray = _prefs!.getBool('closeToTray') ?? true;
       autoStart = _prefs!.getBool('autoStart') ?? false;
+      startCoreOnLaunch = _prefs!.getBool('startCoreOnLaunch') ?? false;
       _overviewOrder = {
         ...(_prefs!.getStringList('overviewOrder') ?? []).where(
           overviewCards.contains,
@@ -220,6 +224,7 @@ class AppController extends ChangeNotifier {
       }
       favorites.addAll(_prefs!.getStringList('favorites') ?? []);
       await gateway.discover();
+      if (_disposed) return;
       _updateDiagnosticIdentity();
       _subscription = gateway.events.listen((e) {
         if (_disposed) return;
@@ -250,8 +255,18 @@ class AppController extends ChangeNotifier {
         if (e.message.isNotEmpty) addActivity(e.message, error: e.error);
         if (!_disposed) notifyListeners();
       });
-      await refresh();
-      _poll = Timer.periodic(const Duration(seconds: 4), (_) => refresh());
+      if (startCoreOnLaunch && canStartCoreOnLaunch) {
+        final failure = await run(
+          gateway.start,
+          success: tr('已自动启动本地核心', 'Local core started automatically'),
+        );
+        if (!connected && failure != null) error = failure;
+      } else {
+        await refresh();
+      }
+      if (!_disposed) {
+        _poll = Timer.periodic(const Duration(seconds: 4), (_) => refresh());
+      }
     } catch (e, stack) {
       _updateDiagnosticIdentity();
       error = readableError(e);
@@ -259,7 +274,7 @@ class AppController extends ChangeNotifier {
       diagnostics?.record(DiagnosticCode.appStart, error: e, stack: stack);
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -383,7 +398,17 @@ class AppController extends ChangeNotifier {
     await _prefs?.setBool('autoStart', value);
   }
 
+  Future<void> setStartCoreOnLaunch(bool value) async {
+    if (value && !canStartCoreOnLaunch) return;
+    startCoreOnLaunch = value;
+    notifyListeners();
+    await _prefs?.setBool('startCoreOnLaunch', value);
+  }
+
   String localizedError(Object error) {
+    if (error is GrpcError && error.code == StatusCode.unimplemented) {
+      return tr('核心版本过旧，请更新到配套核心。', 'Update to the bundled Gullix core.');
+    }
     if (error is CoreStartTimeout) {
       return tr(
         '核心未能及时启动，请查看活动日志后重试。',

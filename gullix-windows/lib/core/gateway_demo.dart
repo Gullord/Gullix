@@ -57,6 +57,7 @@ class DemoGateway implements CoreGateway {
     ),
   ];
   final Map<String, String> _trusted = {};
+  final _permissions = <String, Set<PeerPermission>>{};
   final Map<String, String> _blocked = {};
   @override
   bool usesCustomLighthouse = false;
@@ -171,8 +172,27 @@ class DemoGateway implements CoreGateway {
   Future<void> trust(String key, String label, {bool remove = false}) async {
     if (remove) {
       _trusted.remove(key);
+      _permissions.remove(key);
     } else {
       _trusted[key] = label;
+    }
+  }
+
+  @override
+  Future<List<PeerPermission>> peerPermissions(String key) async =>
+      List.of(_permissions[key] ?? const <PeerPermission>{});
+
+  @override
+  Future<void> setPeerPermission(
+    String key,
+    PeerPermission permission, {
+    bool remove = false,
+  }) async {
+    if (!_trusted.containsKey(key)) throw StateError('设备不在白名单中');
+    if (remove) {
+      _permissions[key]?.remove(permission);
+    } else {
+      _permissions.putIfAbsent(key, () => {}).add(permission);
     }
   }
 

@@ -31,6 +31,32 @@ class CoreVersionGateway extends UninitializedGateway {
   Future<String?> coreVersion() => version.future;
 }
 
+class StartupGateway extends UninitializedGateway {
+  StartupGateway({this.activated = true, this.startError});
+
+  @override
+  final bool activated;
+  final StateError? startError;
+  int starts = 0;
+  bool running = false;
+
+  @override
+  bool get initialized => true;
+
+  @override
+  Future<void> start() async {
+    starts++;
+    if (startError case final error?) throw error;
+    running = true;
+  }
+
+  @override
+  Future<CoreSnapshot> refresh() async {
+    if (!running) throw const CoreIdle();
+    return const CoreSnapshot();
+  }
+}
+
 class ApprovalDemoGateway extends DemoGateway {
   final incoming = StreamController<CoreEvent>();
   final answers = <String>[];
@@ -85,6 +111,91 @@ class AccountPeersDemoGateway extends DemoGateway {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  test('core launch setting is applied on reopen for linked devices', () async {
+    SharedPreferences.setMockInitialValues({'autoStart': true});
+    final first = AppController(StartupGateway());
+    addTearDown(first.shutdown);
+    await first.initialize();
+    expect(first.connected, isFalse);
+    await first.setStartCoreOnLaunch(true);
+    expect(first.connected, isFalse);
+
+    final gateway = StartupGateway();
+    final reopened = AppController(gateway);
+    addTearDown(reopened.shutdown);
+    await reopened.initialize();
+    expect(reopened.startCoreOnLaunch, isTrue);
+    expect(gateway.starts, 1);
+    expect(reopened.connected, isTrue);
+
+    final unlinked = StartupGateway(activated: false);
+    final skipped = AppController(unlinked);
+    addTearDown(skipped.shutdown);
+    await skipped.initialize();
+    expect(unlinked.starts, 0);
+  });
+
+  test('automatic startup failure is visible on launch', () async {
+    SharedPreferences.setMockInitialValues({'startCoreOnLaunch': true});
+    final gateway = StartupGateway(startError: StateError('Device revoked'));
+    final controller = AppController(gateway);
+    addTearDown(controller.shutdown);
+    await controller.initialize();
+    expect(gateway.starts, 1);
+    expect(controller.connected, isFalse);
+    expect(controller.error, contains('Device revoked'));
+  });
+
+  testWidgets('trusted device permissions can be granted and revoked', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final gateway = DemoGateway();
+    final key = 'a' * 64;
+    await gateway.trust(key, 'NAS');
+    final controller = AppController(gateway);
+    addTearDown(controller.shutdown);
+    await controller.initialize();
+    await tester.pumpWidget(GullixApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('设备').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('管理信任').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('设备权限'));
+    await tester.pumpAndSettle();
+
+    final tun = find.widgetWithText(SwitchListTile, '允许 TUN 组网');
+    expect(tester.widget<SwitchListTile>(tun).value, isFalse);
+    await tester.tap(tun);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(tun).value, isTrue);
+
+    await tester.tap(find.text('添加转发权限'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('转发类型'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('连接本机侧的目标').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '::1/128');
+    await tester.enterText(find.byType(TextFormField).at(1), '8000-8100');
+    await tester.tap(find.text('授权'));
+    await tester.pumpAndSettle();
+    expect(find.text('::1/128 · TCP · 8000–8100'), findsOneWidget);
+    expect((await gateway.peerPermissions(key)).length, 2);
+
+    await tester.tap(find.byTooltip('撤销转发权限'));
+    await tester.pumpAndSettle();
+    await tester.tap(tun);
+    await tester.pumpAndSettle();
+    expect(await gateway.peerPermissions(key), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(controller.shutdown);
+  });
+
   testWidgets('settings show the installed version with the core offline', (
     tester,
   ) async {

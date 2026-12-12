@@ -2799,6 +2799,366 @@ class TrustPeerRequest extends $pb.GeneratedMessage {
   void clearRemove() => $_clearField(3);
 }
 
+class PeerPermissionGrant extends $pb.GeneratedMessage {
+  factory PeerPermissionGrant({
+    $core.String? capability,
+    $core.String? network,
+    $core.String? protocol,
+    $core.int? portStart,
+    $core.int? portEnd,
+  }) {
+    final result = PeerPermissionGrant._();
+    if (capability != null) result.capability = capability;
+    if (network != null) result.network = network;
+    if (protocol != null) result.protocol = protocol;
+    if (portStart != null) result.portStart = portStart;
+    if (portEnd != null) result.portEnd = portEnd;
+    return result;
+  }
+
+  PeerPermissionGrant._();
+
+  factory PeerPermissionGrant.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PeerPermissionGrant()..mergeFromBuffer(data, registry);
+  factory PeerPermissionGrant.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      PeerPermissionGrant()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PeerPermissionGrant',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: PeerPermissionGrant.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'Capability', protoName: 'Capability')
+    ..aOS(2, _omitFieldNames ? '' : 'Network', protoName: 'Network')
+    ..aOS(3, _omitFieldNames ? '' : 'Protocol', protoName: 'Protocol')
+    ..aI(4, _omitFieldNames ? '' : 'PortStart',
+        protoName: 'PortStart', fieldType: $pb.PbFieldType.OU3)
+    ..aI(5, _omitFieldNames ? '' : 'PortEnd',
+        protoName: 'PortEnd', fieldType: $pb.PbFieldType.OU3)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PeerPermissionGrant clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PeerPermissionGrant copyWith(void Function(PeerPermissionGrant) updates) =>
+      super.copyWith((message) => updates(message as PeerPermissionGrant))
+          as PeerPermissionGrant;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use PeerPermissionGrant() / PeerPermissionGrant.new instead')
+  static PeerPermissionGrant create() => PeerPermissionGrant._();
+  static $pb.GeneratedMessage $_createMessage() => PeerPermissionGrant._();
+  @$core.override
+  PeerPermissionGrant createEmptyInstance() => PeerPermissionGrant._();
+  @$core.pragma('dart2js:noInline')
+  static PeerPermissionGrant getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<PeerPermissionGrant>(
+          PeerPermissionGrant.$_createMessage);
+  static PeerPermissionGrant? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get capability => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set capability($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCapability() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCapability() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get network => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set network($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasNetwork() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearNetwork() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get protocol => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set protocol($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasProtocol() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearProtocol() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get portStart => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set portStart($core.int value) => $_setUnsignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPortStart() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPortStart() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get portEnd => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set portEnd($core.int value) => $_setUnsignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPortEnd() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPortEnd() => $_clearField(5);
+}
+
+class GetPeerPermissionsRequest extends $pb.GeneratedMessage {
+  factory GetPeerPermissionsRequest({
+    $core.String? publicKey,
+  }) {
+    final result = GetPeerPermissionsRequest._();
+    if (publicKey != null) result.publicKey = publicKey;
+    return result;
+  }
+
+  GetPeerPermissionsRequest._();
+
+  factory GetPeerPermissionsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetPeerPermissionsRequest()..mergeFromBuffer(data, registry);
+  factory GetPeerPermissionsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetPeerPermissionsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetPeerPermissionsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetPeerPermissionsRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'PublicKey', protoName: 'PublicKey')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetPeerPermissionsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetPeerPermissionsRequest copyWith(
+          void Function(GetPeerPermissionsRequest) updates) =>
+      super.copyWith((message) => updates(message as GetPeerPermissionsRequest))
+          as GetPeerPermissionsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetPeerPermissionsRequest() / GetPeerPermissionsRequest.new instead')
+  static GetPeerPermissionsRequest create() => GetPeerPermissionsRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetPeerPermissionsRequest._();
+  @$core.override
+  GetPeerPermissionsRequest createEmptyInstance() =>
+      GetPeerPermissionsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetPeerPermissionsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetPeerPermissionsRequest>(
+          GetPeerPermissionsRequest.$_createMessage);
+  static GetPeerPermissionsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get publicKey => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set publicKey($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPublicKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPublicKey() => $_clearField(1);
+}
+
+class GetPeerPermissionsResponse extends $pb.GeneratedMessage {
+  factory GetPeerPermissionsResponse({
+    $core.Iterable<PeerPermissionGrant>? grants,
+  }) {
+    final result = GetPeerPermissionsResponse._();
+    if (grants != null) result.grants.addAll(grants);
+    return result;
+  }
+
+  GetPeerPermissionsResponse._();
+
+  factory GetPeerPermissionsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetPeerPermissionsResponse()..mergeFromBuffer(data, registry);
+  factory GetPeerPermissionsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetPeerPermissionsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetPeerPermissionsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: GetPeerPermissionsResponse.$_createMessage)
+    ..pPM<PeerPermissionGrant>(1, _omitFieldNames ? '' : 'Grants',
+        protoName: 'Grants', subBuilder: PeerPermissionGrant.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetPeerPermissionsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetPeerPermissionsResponse copyWith(
+          void Function(GetPeerPermissionsResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetPeerPermissionsResponse))
+          as GetPeerPermissionsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetPeerPermissionsResponse() / GetPeerPermissionsResponse.new instead')
+  static GetPeerPermissionsResponse create() => GetPeerPermissionsResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetPeerPermissionsResponse._();
+  @$core.override
+  GetPeerPermissionsResponse createEmptyInstance() =>
+      GetPeerPermissionsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetPeerPermissionsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetPeerPermissionsResponse>(
+          GetPeerPermissionsResponse.$_createMessage);
+  static GetPeerPermissionsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<PeerPermissionGrant> get grants => $_getList(0);
+}
+
+class SetPeerPermissionRequest extends $pb.GeneratedMessage {
+  factory SetPeerPermissionRequest({
+    $core.String? publicKey,
+    $core.String? capability,
+    $core.String? network,
+    $core.String? protocol,
+    $core.int? portStart,
+    $core.int? portEnd,
+    $core.bool? remove,
+  }) {
+    final result = SetPeerPermissionRequest._();
+    if (publicKey != null) result.publicKey = publicKey;
+    if (capability != null) result.capability = capability;
+    if (network != null) result.network = network;
+    if (protocol != null) result.protocol = protocol;
+    if (portStart != null) result.portStart = portStart;
+    if (portEnd != null) result.portEnd = portEnd;
+    if (remove != null) result.remove = remove;
+    return result;
+  }
+
+  SetPeerPermissionRequest._();
+
+  factory SetPeerPermissionRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetPeerPermissionRequest()..mergeFromBuffer(data, registry);
+  factory SetPeerPermissionRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetPeerPermissionRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetPeerPermissionRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'JettyNat'),
+      createEmptyInstance: SetPeerPermissionRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'PublicKey', protoName: 'PublicKey')
+    ..aOS(2, _omitFieldNames ? '' : 'Capability', protoName: 'Capability')
+    ..aOS(3, _omitFieldNames ? '' : 'Network', protoName: 'Network')
+    ..aOS(4, _omitFieldNames ? '' : 'Protocol', protoName: 'Protocol')
+    ..aI(5, _omitFieldNames ? '' : 'PortStart',
+        protoName: 'PortStart', fieldType: $pb.PbFieldType.OU3)
+    ..aI(6, _omitFieldNames ? '' : 'PortEnd',
+        protoName: 'PortEnd', fieldType: $pb.PbFieldType.OU3)
+    ..aOB(7, _omitFieldNames ? '' : 'Remove', protoName: 'Remove')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetPeerPermissionRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetPeerPermissionRequest copyWith(
+          void Function(SetPeerPermissionRequest) updates) =>
+      super.copyWith((message) => updates(message as SetPeerPermissionRequest))
+          as SetPeerPermissionRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SetPeerPermissionRequest() / SetPeerPermissionRequest.new instead')
+  static SetPeerPermissionRequest create() => SetPeerPermissionRequest._();
+  static $pb.GeneratedMessage $_createMessage() => SetPeerPermissionRequest._();
+  @$core.override
+  SetPeerPermissionRequest createEmptyInstance() =>
+      SetPeerPermissionRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SetPeerPermissionRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SetPeerPermissionRequest>(
+          SetPeerPermissionRequest.$_createMessage);
+  static SetPeerPermissionRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get publicKey => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set publicKey($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPublicKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPublicKey() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get capability => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set capability($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCapability() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCapability() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get network => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set network($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasNetwork() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearNetwork() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get protocol => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set protocol($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasProtocol() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearProtocol() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get portStart => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set portStart($core.int value) => $_setUnsignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPortStart() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPortStart() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get portEnd => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set portEnd($core.int value) => $_setUnsignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasPortEnd() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearPortEnd() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.bool get remove => $_getBF(6);
+  @$pb.TagNumber(7)
+  set remove($core.bool value) => $_setBool(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasRemove() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearRemove() => $_clearField(7);
+}
+
 class NetworkDiagnosticDTO extends $pb.GeneratedMessage {
   factory NetworkDiagnosticDTO({
     $core.String? state,

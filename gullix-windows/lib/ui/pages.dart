@@ -1131,8 +1131,8 @@ extension _Pages on _GullixShellState {
                 'Map a remote service to a local port and access it at the local address.',
               )
             : c.tr(
-                '发布后，已连接并通过授权的设备可以请求访问这项本地服务。',
-                'Connected and trusted devices can request access after you publish the service.',
+                '发布后，在设备权限中授予对方访问该目标地址和端口的权限。',
+                'After publishing, grant the peer permission to connect to the target address and port in Device permissions.',
               ),
         serviceTab == 0 ? Icons.login_rounded : Icons.share_outlined,
       ),
@@ -1622,6 +1622,28 @@ extension _Pages on _GullixShellState {
           children: [
             sectionTitle(c.tr('核心与信任', 'Core and trust')),
             const SizedBox(height: 14),
+            if (!kIsWeb && !c.gateway.demo) ...[
+              settingRow(
+                Icons.power_settings_new_rounded,
+                c.tr('打开 Gullix 时启动核心', 'Start core when opening Gullix'),
+                c.canStartCoreOnLaunch
+                    ? c.tr(
+                        '打开应用时验证设备绑定并启动核心',
+                        'Verify the linked device and start the core on launch',
+                      )
+                    : c.tr(
+                        '激活本机设备后可开启',
+                        'Activate this device to enable automatic startup',
+                      ),
+                Switch(
+                  value: c.startCoreOnLaunch,
+                  onChanged: c.canStartCoreOnLaunch || c.startCoreOnLaunch
+                      ? c.setStartCoreOnLaunch
+                      : null,
+                ),
+              ),
+              const Divider(),
+            ],
             settingRow(
               Icons.cell_tower_outlined,
               c.tr('自动寻址', 'Device discovery'),

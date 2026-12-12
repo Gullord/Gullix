@@ -52,7 +52,7 @@ var commands = []command{
 	{"remove", tr("断开并移除设备", "Disconnect and remove device"), true, []field{deviceInput}},
 	{"trust", tr("永久信任设备", "Trust device permanently"), true, []field{publicKeyInput, noteInput}},
 	{"untrust", tr("移除设备信任", "Remove device trust"), true, []field{publicKeyInput}},
-	{"permissions", tr("查看设备功能权限", "View peer permissions"), false, []field{publicKeyInput}},
+	{"permissions", tr("管理设备权限", "Manage device permissions"), false, []field{publicKeyInput}},
 	{"grant", tr("授予设备功能权限", "Grant a peer capability"), true, []field{
 		publicKeyInput,
 		input(tr("能力 tun.join / forward.listen / forward.dial", "Capability tun.join / forward.listen / forward.dial")),
@@ -178,6 +178,7 @@ type actionResult struct {
 	message        message
 	detail         []message
 	remote         *inventory
+	permissions    *permissionInventory
 	account        *account.Status
 	accountChecked bool
 	refresh        bool
@@ -283,22 +284,14 @@ func execute(ctx context.Context, host *localCore, c *control, name string, args
 	case "trust", "untrust":
 		return set(c.TrustPeer(ctx, &pb.TrustPeerRequest{PublicKey: strings.ToLower(args[0]), Label: arg(args, 1), Remove: name == "untrust"}))
 	case "permissions":
-		r, err := c.GetPeerPermissions(ctx, &pb.GetPeerPermissionsRequest{PublicKey: strings.ToLower(args[0])})
+		key := strings.ToLower(args[0])
+		r, err := c.GetPeerPermissions(ctx, &pb.GetPeerPermissionsRequest{PublicKey: key})
 		if err != nil {
 			return result, err
 		}
-		if len(r.GetGrants()) == 0 {
-			result.detail = []message{tr("该白名单设备当前没有功能权限", "This allowlisted peer has no capabilities granted")}
-		} else {
-			for _, grant := range r.GetGrants() {
-				line := grant.GetCapability()
-				if grant.GetNetwork() != "" {
-					line += " " + grant.GetProtocol() + " " + grant.GetNetwork() + ":" + strconv.FormatUint(uint64(grant.GetPortStart()), 10) + "-" + strconv.FormatUint(uint64(grant.GetPortEnd()), 10)
-				}
-				result.detail = append(result.detail, literal(line))
-			}
-		}
+		result.permissions = &permissionInventory{key: key, grants: r.GetGrants()}
 		result.message = tr("已读取设备权限", "Peer permissions loaded")
+		result.refresh = false
 		return result, nil
 	case "grant", "revoke":
 		request, err := permissionRequest(args, name == "revoke")

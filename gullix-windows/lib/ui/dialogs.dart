@@ -716,13 +716,13 @@ extension _Dialogs on _GullixShellState {
               Text(
                 !c.snapshot.tunEnabled
                     ? c.tr(
-                        '请先在设置中开启 TUN 模式组网；双方都需开启',
-                        'Enable TUN networking in Settings on both devices',
+                        '两端都需要在设置中开启 TUN，并授予对方组网权限。',
+                        'Enable TUN in Settings and grant each device networking permission on both ends.',
                       )
                     : d.tun.isEmpty
                     ? c.tr(
-                        '已允许组网，等待双方就绪；当前尚未分配虚拟地址',
-                        'TUN is enabled. Waiting for both devices before assigning an address.',
+                        '本机 TUN 已开启。双方授权后可建立虚拟组网。',
+                        'TUN is enabled locally. Grant permission on both devices to link them.',
                       )
                     : c.tr('对端虚拟地址：${d.tun}', 'Peer virtual address: ${d.tun}'),
                 style: const TextStyle(fontSize: 12),
@@ -770,6 +770,14 @@ extension _Dialogs on _GullixShellState {
                       : c.tr('虚拟组网已开启', 'Virtual networking enabled'),
                 ),
               ),
+              if (c.snapshot.trustedDevices.containsKey(d.key))
+                TextButton.icon(
+                  onPressed: c.connected && !c.busy
+                      ? () => managePeerPermissions(d.key, d.name)
+                      : null,
+                  icon: const Icon(Icons.admin_panel_settings_outlined),
+                  label: Text(c.tr('设备权限', 'Device permissions')),
+                ),
             ],
           ),
         ),
@@ -1521,24 +1529,48 @@ extension _Dialogs on _GullixShellState {
                       shortKey(entry.key),
                       style: const TextStyle(fontSize: 11),
                     ),
-                    trailing: IconButton(
-                      tooltip: c.tr('撤销信任', 'Revoke trust'),
-                      onPressed: c.busy
-                          ? null
-                          : () => confirmAction(
-                              c.tr(
-                                '撤销此设备的信任？',
-                                'Revoke trust for this device?',
-                              ),
-                              c.tr(
-                                '移除此公钥的手动授权。同账号设备仍按账号授权处理。已有连接可在设备页断开。',
-                                'Remove manual trust for this key. Same-account devices keep their account trust. You can end existing connections in Devices.',
-                              ),
-                              () =>
-                                  c.gateway.trust(entry.key, '', remove: true),
-                              c.tr('已撤销设备信任', 'Device trust revoked'),
-                            ),
-                      icon: const Icon(Icons.delete_outline, size: 19),
+                    onTap: c.connected && !c.busy
+                        ? () => managePeerPermissions(entry.key, entry.value)
+                        : null,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: c.tr('设备权限', 'Device permissions'),
+                          onPressed: c.connected && !c.busy
+                              ? () => managePeerPermissions(
+                                  entry.key,
+                                  entry.value,
+                                )
+                              : null,
+                          icon: const Icon(
+                            Icons.admin_panel_settings_outlined,
+                            size: 19,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: c.tr('撤销信任', 'Revoke trust'),
+                          onPressed: c.busy || !c.connected
+                              ? null
+                              : () => confirmAction(
+                                  c.tr(
+                                    '撤销此设备的信任？',
+                                    'Revoke trust for this device?',
+                                  ),
+                                  c.tr(
+                                    '移除此公钥的手动授权。同账号设备仍按账号授权处理。已有连接可在设备页断开。',
+                                    'Remove manual trust for this key. Same-account devices keep their account trust. You can end existing connections in Devices.',
+                                  ),
+                                  () => c.gateway.trust(
+                                    entry.key,
+                                    '',
+                                    remove: true,
+                                  ),
+                                  c.tr('已撤销设备信任', 'Device trust revoked'),
+                                ),
+                          icon: const Icon(Icons.delete_outline, size: 19),
+                        ),
+                      ],
                     ),
                   ),
               ],

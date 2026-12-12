@@ -40,6 +40,14 @@ class PublishedService {
   final String name, address, protocol, note;
 }
 
+typedef PeerPermission = ({
+  String capability,
+  String network,
+  String protocol,
+  int portStart,
+  int portEnd,
+});
+
 class ActiveService {
   const ActiveService(
     this.name,
@@ -259,6 +267,12 @@ abstract class CoreGateway {
   Future<void> connectAddress(String address, {String? expectedKey});
   Future<void> connectKey(String key);
   Future<void> trust(String key, String label, {bool remove = false});
+  Future<List<PeerPermission>> peerPermissions(String key);
+  Future<void> setPeerPermission(
+    String key,
+    PeerPermission permission, {
+    bool remove = false,
+  });
   Future<void> respondToConnection(
     String id, {
     required bool allow,

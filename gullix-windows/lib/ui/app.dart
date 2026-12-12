@@ -14,6 +14,7 @@ part 'pages.dart';
 part 'dialogs.dart';
 part 'network_map.dart';
 part 'connection_approval.dart';
+part 'peer_permissions.dart';
 
 const blue = Color(0xFF3778EE), green = Color(0xFF23A77C);
 

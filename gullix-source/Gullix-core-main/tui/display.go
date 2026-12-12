@@ -182,11 +182,16 @@ func (m *terminal) deviceRows() []row {
 			if p.GetRelayPublicKey() != "" {
 				label += l.text(" · 中继", " · Relay")
 			}
-			out = append(out, row{key, name, label + "  " + value(p.GetDelay()), tone, renderLines(peerDetails(p), l), []choice{
+			choices := []choice{
 				m.option("peer", []string{key}, true), m.option("remote", []string{key}, true), m.option("peers", []string{key}, true),
 				m.option("favorite", []string{key}, true), m.option("reconnect", []string{key}, true), m.option("disconnect", []string{key}, true),
 				m.option("tun", []string{key}, true), m.option("trust", []string{key, p.GetName()}, false), m.option("pause", []string{key, p.GetName()}, true),
-				m.option("block", []string{key, p.GetName()}, true), m.option("remove", []string{key}, true)}})
+				m.option("block", []string{key, p.GetName()}, true), m.option("remove", []string{key}, true),
+			}
+			if _, allowed := trusted[key]; allowed {
+				choices = append([]choice{m.option("permissions", []string{key}, true)}, choices...)
+			}
+			out = append(out, row{key, name, label + "  " + value(p.GetDelay()), tone, renderLines(peerDetails(p), l), choices})
 		}
 	case 1:
 		for _, p := range s.history {
@@ -212,7 +217,7 @@ func (m *terminal) deviceRows() []row {
 			if !blocked && discoveryRole(label) {
 				continue
 			}
-			choices := []choice{m.option("connect", []string{key, ""}, true), m.option("untrust", []string{key}, true), m.option("block", []string{key, label}, true)}
+			choices := []choice{m.option("permissions", []string{key}, true), m.option("connect", []string{key, ""}, true), m.option("untrust", []string{key}, true), m.option("block", []string{key, label}, true)}
 			if blocked {
 				choices = []choice{m.option("unblock", []string{key}, true)}
 			}
@@ -503,7 +508,7 @@ func (m *terminal) settingsRows() []row {
 		{id: "local-public-key", name: l.text("本机公钥", "Local public key"), info: keyStatus, tone: "blue", detail: keyDetail},
 		{"core", l.text("核心进程", "Core process"), coreStatus, "blue", []string{l.text("控制接口  ", "Control interface  ") + value(m.id.address), value(m.problem.render(l)), l.text("核心日志  logs/core.log", "Core log  logs/core.log")}, coreCommands},
 		{"account", l.text("账号绑定", "Account binding"), login, "blue", accountDetail, []choice{m.option("activate", nil, false), m.option("account", nil, true)}},
-		{"tun", l.text("TUN 虚拟组网", "TUN virtual network"), onOffLabel(l, cfg.GetTunOn()), "muted", []string{l.text("双方开启并互信后可建立虚拟链路。", "Both devices must enable TUN and trust each other."), l.text("需以管理员身份启动核心，Windows 需要对应架构 Wintun。", "Start the core with elevated privileges. On Windows, use Wintun for your architecture.")}, []choice{m.option("tun-mode", []string{onOffValue(!cfg.GetTunOn())}, true)}},
+		{"tun", l.text("TUN 虚拟组网", "TUN virtual network"), onOffLabel(l, cfg.GetTunOn()), "muted", []string{l.text("双方都需开启 TUN，并在设备权限中允许对方组网。", "Enable TUN and allow each device in the peer permissions on both ends."), l.text("需以管理员身份启动核心，Windows 需要对应架构 Wintun。", "Start the core with elevated privileges. On Windows, use Wintun for your architecture.")}, []choice{m.option("tun-mode", []string{onOffValue(!cfg.GetTunOn())}, true)}},
 		{"ipv6", l.text("IPv6 发现优先", "Prefer IPv6 discovery"), onOffLabel(l, ipv6), "muted", []string{l.text("优先尝试可用的 IPv6 发现路径。", "Try available IPv6 discovery routes first.")}, []choice{m.option("ipv6", []string{onOffValue(!ipv6)}, true)}},
 		{"discovery", l.text("自动灯塔发现", "Automatic lighthouse discovery"), onOffLabel(l, discovery), "muted", []string{l.text("自动探测候选灯塔和本机注册状态。", "Probe candidate lighthouses and local registration automatically."), l.text("设备 → 灯塔可添加固定公钥的自定义灯塔。", "Use Devices → Lighthouses to add a custom lighthouse with a pinned key.")}, []choice{m.option("discovery", []string{onOffValue(!discovery)}, true), m.option("lighthouse", nil, false)}},
 		{"auto", l.text("启动终端时启动核心", "Start core with terminal"), onOffLabel(l, m.prefs.AutoStart), "muted", nil, []choice{m.option("autostart", []string{onOffValue(!m.prefs.AutoStart)}, true)}},

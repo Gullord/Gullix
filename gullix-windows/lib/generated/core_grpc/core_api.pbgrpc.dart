@@ -104,6 +104,20 @@ class CoreEngineClient extends $grpc.Client {
     return $createUnaryCall(_$trustPeer, request, options: options);
   }
 
+  $grpc.ResponseFuture<$0.GetPeerPermissionsResponse> getPeerPermissions(
+    $0.GetPeerPermissionsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getPeerPermissions, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.BaseResponse> setPeerPermission(
+    $0.SetPeerPermissionRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$setPeerPermission, request, options: options);
+  }
+
   /// 状态查询类
   $grpc.ResponseFuture<$0.GetViewInfoResponse> getViewInfo(
     $0.NullRequest request, {
@@ -358,6 +372,16 @@ class CoreEngineClient extends $grpc.Client {
           '/JettyNat.CoreEngine/TrustPeer',
           ($0.TrustPeerRequest value) => value.writeToBuffer(),
           $0.BaseResponse.fromBuffer);
+  static final _$getPeerPermissions = $grpc.ClientMethod<
+          $0.GetPeerPermissionsRequest, $0.GetPeerPermissionsResponse>(
+      '/JettyNat.CoreEngine/GetPeerPermissions',
+      ($0.GetPeerPermissionsRequest value) => value.writeToBuffer(),
+      $0.GetPeerPermissionsResponse.fromBuffer);
+  static final _$setPeerPermission =
+      $grpc.ClientMethod<$0.SetPeerPermissionRequest, $0.BaseResponse>(
+          '/JettyNat.CoreEngine/SetPeerPermission',
+          ($0.SetPeerPermissionRequest value) => value.writeToBuffer(),
+          $0.BaseResponse.fromBuffer);
   static final _$getViewInfo =
       $grpc.ClientMethod<$0.NullRequest, $0.GetViewInfoResponse>(
           '/JettyNat.CoreEngine/GetViewInfo',
@@ -574,6 +598,24 @@ abstract class CoreEngineServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.TrustPeerRequest.fromBuffer(value),
         ($0.BaseResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.GetPeerPermissionsRequest,
+            $0.GetPeerPermissionsResponse>(
+        'GetPeerPermissions',
+        getPeerPermissions_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.GetPeerPermissionsRequest.fromBuffer(value),
+        ($0.GetPeerPermissionsResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.SetPeerPermissionRequest, $0.BaseResponse>(
+            'SetPeerPermission',
+            setPeerPermission_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.SetPeerPermissionRequest.fromBuffer(value),
+            ($0.BaseResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.NullRequest, $0.GetViewInfoResponse>(
         'GetViewInfo',
         getViewInfo_Pre,
@@ -883,6 +925,23 @@ abstract class CoreEngineServiceBase extends $grpc.Service {
 
   $async.Future<$0.BaseResponse> trustPeer(
       $grpc.ServiceCall call, $0.TrustPeerRequest request);
+
+  $async.Future<$0.GetPeerPermissionsResponse> getPeerPermissions_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetPeerPermissionsRequest> $request) async {
+    return getPeerPermissions($call, await $request);
+  }
+
+  $async.Future<$0.GetPeerPermissionsResponse> getPeerPermissions(
+      $grpc.ServiceCall call, $0.GetPeerPermissionsRequest request);
+
+  $async.Future<$0.BaseResponse> setPeerPermission_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.SetPeerPermissionRequest> $request) async {
+    return setPeerPermission($call, await $request);
+  }
+
+  $async.Future<$0.BaseResponse> setPeerPermission(
+      $grpc.ServiceCall call, $0.SetPeerPermissionRequest request);
 
   $async.Future<$0.GetViewInfoResponse> getViewInfo_Pre(
       $grpc.ServiceCall $call, $async.Future<$0.NullRequest> $request) async {

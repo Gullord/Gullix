@@ -83,18 +83,22 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
         prefs.getString('dataDirectory') ??
         '$basePath${Platform.pathSeparator}Gullix';
     _initialized = await File('$_directory/config/core.ini').exists();
-    if (_initialized) {
-      try {
-        final config = _parseIni(
-          await File('$_directory/config/core.ini').readAsString(),
-        );
-        _devicePublicKey = config['KeyConfig']?['PublicKey'] ?? '';
-      } on Exception {
-        _devicePublicKey = '';
-      }
-    }
+    await _readDevicePublicKey();
     await _discoverAccount();
     await loadLighthouseConfiguration();
+  }
+
+  Future<void> _readDevicePublicKey() async {
+    _devicePublicKey = '';
+    if (!_initialized) return;
+    try {
+      final config = _parseIni(
+        await File('$_directory/config/core.ini').readAsString(),
+      );
+      _devicePublicKey = config['KeyConfig']?['PublicKey'] ?? '';
+    } on Exception {
+      // Discovery can continue with an unreadable configuration.
+    }
   }
 
   Future<void> _discoverAccount() async {
@@ -188,9 +192,16 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     final data = jsonDecode(result) as Map<String, dynamic>;
     final publicKey = data['publicKey'] as String? ?? '';
     final username = data['username'] as String? ?? '';
-    _activated = publicKey.isNotEmpty && publicKey == _devicePublicKey && username.isNotEmpty;
+    _activated =
+        publicKey.isNotEmpty &&
+        publicKey == _devicePublicKey &&
+        username.isNotEmpty;
     _accountName = _activated ? username : '';
     _accountVerified = _activated;
+    if (!_accountVerified) {
+      _clearAccountPeers();
+      throw StateError('官网认证响应与本机身份不匹配');
+    }
   }
 
   @override
@@ -249,14 +260,14 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     }
     final cert = File('$_directory/config/control-cert.pem');
     if (!await cert.exists()) throw StateError('核心尚未启动，未找到本地控制证书');
+    final certificates = await cert.readAsBytes();
     await _closeChannel();
+    if (_disposed) return;
     _channel = ClientChannel(
       host,
       port: int.parse(endpoint.substring(split + 1)),
       options: ChannelOptions(
-        credentials: ChannelCredentials.secure(
-          certificates: await cert.readAsBytes(),
-        ),
+        credentials: ChannelCredentials.secure(certificates: certificates),
       ),
     );
     _client = rpc.CoreEngineClient(
@@ -275,6 +286,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       await _closeChannel();
       rethrow;
     }
+    if (_disposed) return;
     _ipcKey = key;
     _subscribe(key);
     _subscribeApprovals();
@@ -568,6 +580,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     if (result.exitCode != 0) throw StateError(result.stderr.toString().trim());
     _initialized = await File('$_directory/config/core.ini').exists();
     if (!_initialized) throw StateError('身份初始化未完成');
+    await _readDevicePublicKey();
   }
 
   @override
@@ -583,14 +596,7 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     await _closeChannel();
     _directory = path;
     _initialized = true;
-    try {
-      final config = _parseIni(
-        await File('$path/config/core.ini').readAsString(),
-      );
-      _devicePublicKey = config['KeyConfig']?['PublicKey'] ?? '';
-    } on Exception {
-      _devicePublicKey = '';
-    }
+    await _readDevicePublicKey();
     await _discoverAccount();
     await loadLighthouseConfiguration();
     final prefs = await SharedPreferences.getInstance();
@@ -602,12 +608,14 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     _stoppedIntentionally = false;
     if (!_initialized) throw StateError('请先创建或选择本机身份');
     if (requireActivation) await _accountAction('check');
+    if (_disposed) return;
     if (!Platform.isAndroid) {
       try {
         await _attach();
         return;
       } catch (_) {}
     }
+    if (_disposed) return;
     if (_process != null) throw StateError('核心进程仍在运行，请查看日志或先停止核心');
     final restoreVpn =
         Platform.isAndroid &&
@@ -628,6 +636,10 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
       runInShell: false,
       mode: ProcessStartMode.normal,
     );
+    if (_disposed) {
+      process.kill();
+      return;
+    }
     _process = process;
     // Drain both pipes; raw process text may contain sensitive operational data.
     final ready = Completer<bool>();
@@ -817,6 +829,44 @@ class NativeGateway with LighthouseManagement implements CoreGateway {
     _check(
       await api.trustPeer(
         rpc.TrustPeerRequest(publicKey: key, label: label, remove: remove),
+      ),
+    );
+  }
+
+  @override
+  Future<List<PeerPermission>> peerPermissions(String key) async {
+    final response = await api.getPeerPermissions(
+      rpc.GetPeerPermissionsRequest(publicKey: key.toLowerCase()),
+    );
+    return [
+      for (final grant in response.grants)
+        (
+          capability: grant.capability,
+          network: grant.network,
+          protocol: grant.protocol,
+          portStart: grant.portStart,
+          portEnd: grant.portEnd,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> setPeerPermission(
+    String key,
+    PeerPermission permission, {
+    bool remove = false,
+  }) async {
+    _check(
+      await api.setPeerPermission(
+        rpc.SetPeerPermissionRequest(
+          publicKey: key.toLowerCase(),
+          capability: permission.capability,
+          network: permission.network,
+          protocol: permission.protocol,
+          portStart: permission.portStart,
+          portEnd: permission.portEnd,
+          remove: remove,
+        ),
       ),
     );
   }

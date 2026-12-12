@@ -187,6 +187,65 @@ func (r approvalRecorder) SetPeerBlock(_ context.Context, req *pb.SetPeerBlockRe
 	return &pb.BaseResponse{Success: true}, nil
 }
 
+type permissionRecorder struct {
+	pb.CoreEngineClient
+	updates chan *pb.SetPeerPermissionRequest
+}
+
+func (r permissionRecorder) GetPeerPermissions(_ context.Context, _ *pb.GetPeerPermissionsRequest, _ ...grpc.CallOption) (*pb.GetPeerPermissionsResponse, error) {
+	return &pb.GetPeerPermissionsResponse{Grants: []*pb.PeerPermissionGrant{
+		{Capability: "forward.listen", Network: "::1/128", Protocol: "udp", PortStart: 8000, PortEnd: 8100},
+	}}, nil
+}
+
+func (r permissionRecorder) SetPeerPermission(_ context.Context, req *pb.SetPeerPermissionRequest, _ ...grpc.CallOption) (*pb.BaseResponse, error) {
+	r.updates <- req
+	return &pb.BaseResponse{Success: true}, nil
+}
+
+func TestTrustedDeviceMenuRevokesExactForwardingGrant(t *testing.T) {
+	_, m := simulatedTerminal(t, 100, 26)
+	key := strings.Repeat("a", 64)
+	m.prefs.Language = english
+	m.tabs[devicesPage] = 2
+	m.snapshot = &snapshot{config: &pb.AppConfigDTO{Whitelist: map[string]string{key: "Test peer"}}}
+	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Second)
+	t.Cleanup(func() { cancel(); m.workers.Wait() })
+	stub := permissionRecorder{updates: make(chan *pb.SetPeerPermissionRequest, 1)}
+	m.ctx, m.updates = ctx, make(chan update, 1)
+	m.client = &control{CoreEngineClient: stub, ctx: ctx}
+	m.deviceRows()[0].choices[0].run()
+	select {
+	case change := <-m.updates:
+		m.receive(change)
+	case <-ctx.Done():
+		t.Fatal("permission menu did not load")
+	}
+	if m.overlay == nil || m.overlay.kind != "menu" {
+		t.Fatal("permission menu is missing")
+	}
+	index := slices.IndexFunc(m.overlay.choices, func(c choice) bool {
+		return strings.HasPrefix(c.label, "Revoke ") && strings.Contains(c.label, "::1/128 · UDP · 8000-8100")
+	})
+	if index < 0 {
+		t.Fatal("the existing forwarding grant is missing")
+	}
+	m.overlay.index = index
+	press(m, tcell.KeyEnter, 0)
+	if m.overlay == nil || m.overlay.kind != "confirm" {
+		t.Fatal("revocation needs confirmation")
+	}
+	press(m, tcell.KeyEnter, 0)
+	select {
+	case req := <-stub.updates:
+		if !req.GetRemove() || req.GetPublicKey() != key || req.GetCapability() != "forward.listen" || req.GetNetwork() != "::1/128" || req.GetProtocol() != "udp" || req.GetPortStart() != 8000 || req.GetPortEnd() != 8100 {
+			t.Fatalf("unexpected revocation: %v", req)
+		}
+	case <-ctx.Done():
+		t.Fatal("revocation did not reach the core")
+	}
+}
+
 func TestEnglishApprovalChoicesPreserveDecisions(t *testing.T) {
 	for _, tc := range []struct {
 		label          string

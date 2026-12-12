@@ -664,6 +664,80 @@ final $typed_data.Uint8List trustPeerRequestDescriptor = $convert.base64Decode(
     'ChBUcnVzdFBlZXJSZXF1ZXN0EhwKCVB1YmxpY0tleRgBIAEoCVIJUHVibGljS2V5EhQKBUxhYm'
     'VsGAIgASgJUgVMYWJlbBIWCgZSZW1vdmUYAyABKAhSBlJlbW92ZQ==');
 
+@$core.Deprecated('Use peerPermissionGrantDescriptor instead')
+const PeerPermissionGrant$json = {
+  '1': 'PeerPermissionGrant',
+  '2': [
+    {'1': 'Capability', '3': 1, '4': 1, '5': 9, '10': 'Capability'},
+    {'1': 'Network', '3': 2, '4': 1, '5': 9, '10': 'Network'},
+    {'1': 'Protocol', '3': 3, '4': 1, '5': 9, '10': 'Protocol'},
+    {'1': 'PortStart', '3': 4, '4': 1, '5': 13, '10': 'PortStart'},
+    {'1': 'PortEnd', '3': 5, '4': 1, '5': 13, '10': 'PortEnd'},
+  ],
+};
+
+/// Descriptor for `PeerPermissionGrant`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List peerPermissionGrantDescriptor = $convert.base64Decode(
+    'ChNQZWVyUGVybWlzc2lvbkdyYW50Eh4KCkNhcGFiaWxpdHkYASABKAlSCkNhcGFiaWxpdHkSGA'
+    'oHTmV0d29yaxgCIAEoCVIHTmV0d29yaxIaCghQcm90b2NvbBgDIAEoCVIIUHJvdG9jb2wSHAoJ'
+    'UG9ydFN0YXJ0GAQgASgNUglQb3J0U3RhcnQSGAoHUG9ydEVuZBgFIAEoDVIHUG9ydEVuZA==');
+
+@$core.Deprecated('Use getPeerPermissionsRequestDescriptor instead')
+const GetPeerPermissionsRequest$json = {
+  '1': 'GetPeerPermissionsRequest',
+  '2': [
+    {'1': 'PublicKey', '3': 1, '4': 1, '5': 9, '10': 'PublicKey'},
+  ],
+};
+
+/// Descriptor for `GetPeerPermissionsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getPeerPermissionsRequestDescriptor =
+    $convert.base64Decode(
+        'ChlHZXRQZWVyUGVybWlzc2lvbnNSZXF1ZXN0EhwKCVB1YmxpY0tleRgBIAEoCVIJUHVibGljS2'
+        'V5');
+
+@$core.Deprecated('Use getPeerPermissionsResponseDescriptor instead')
+const GetPeerPermissionsResponse$json = {
+  '1': 'GetPeerPermissionsResponse',
+  '2': [
+    {
+      '1': 'Grants',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.JettyNat.PeerPermissionGrant',
+      '10': 'Grants'
+    },
+  ],
+};
+
+/// Descriptor for `GetPeerPermissionsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getPeerPermissionsResponseDescriptor =
+    $convert.base64Decode(
+        'ChpHZXRQZWVyUGVybWlzc2lvbnNSZXNwb25zZRI1CgZHcmFudHMYASADKAsyHS5KZXR0eU5hdC'
+        '5QZWVyUGVybWlzc2lvbkdyYW50UgZHcmFudHM=');
+
+@$core.Deprecated('Use setPeerPermissionRequestDescriptor instead')
+const SetPeerPermissionRequest$json = {
+  '1': 'SetPeerPermissionRequest',
+  '2': [
+    {'1': 'PublicKey', '3': 1, '4': 1, '5': 9, '10': 'PublicKey'},
+    {'1': 'Capability', '3': 2, '4': 1, '5': 9, '10': 'Capability'},
+    {'1': 'Network', '3': 3, '4': 1, '5': 9, '10': 'Network'},
+    {'1': 'Protocol', '3': 4, '4': 1, '5': 9, '10': 'Protocol'},
+    {'1': 'PortStart', '3': 5, '4': 1, '5': 13, '10': 'PortStart'},
+    {'1': 'PortEnd', '3': 6, '4': 1, '5': 13, '10': 'PortEnd'},
+    {'1': 'Remove', '3': 7, '4': 1, '5': 8, '10': 'Remove'},
+  ],
+};
+
+/// Descriptor for `SetPeerPermissionRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List setPeerPermissionRequestDescriptor = $convert.base64Decode(
+    'ChhTZXRQZWVyUGVybWlzc2lvblJlcXVlc3QSHAoJUHVibGljS2V5GAEgASgJUglQdWJsaWNLZX'
+    'kSHgoKQ2FwYWJpbGl0eRgCIAEoCVIKQ2FwYWJpbGl0eRIYCgdOZXR3b3JrGAMgASgJUgdOZXR3'
+    'b3JrEhoKCFByb3RvY29sGAQgASgJUghQcm90b2NvbBIcCglQb3J0U3RhcnQYBSABKA1SCVBvcn'
+    'RTdGFydBIYCgdQb3J0RW5kGAYgASgNUgdQb3J0RW5kEhYKBlJlbW92ZRgHIAEoCFIGUmVtb3Zl');
+
 @$core.Deprecated('Use networkDiagnosticDTODescriptor instead')
 const NetworkDiagnosticDTO$json = {
   '1': 'NetworkDiagnosticDTO',

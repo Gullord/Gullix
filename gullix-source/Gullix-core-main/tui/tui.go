@@ -257,6 +257,9 @@ func (m *terminal) receive(change update) {
 			m.tabs[servicesPage] = 2
 			m.filters[servicesPage] = ""
 		}
+		if done.result.permissions != nil && m.overlay == nil {
+			m.choose(m.peerPermissionRow(done.result.permissions))
+		}
 		if len(done.result.detail) != 0 {
 			if m.overlay == nil {
 				m.showText(done.title.render(m.prefs.Language), renderLines(done.result.detail, m.prefs.Language))
@@ -457,7 +460,7 @@ func (m *terminal) runCommand(cmd *command, args []string) {
 		c, group = nil, "lifecycle"
 	case "init", "activate":
 		c, group = nil, "identity"
-	case "rename", "tun-mode", "trust", "untrust", "lighthouse":
+	case "rename", "tun-mode", "trust", "untrust", "lighthouse", "grant", "revoke":
 		group = "config"
 	}
 	m.launch(c, group, cmd.title, "", func(ctx context.Context) (actionResult, error) { return execute(ctx, m.host, c, cmd.name, args) })
