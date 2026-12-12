@@ -5,6 +5,7 @@ import (
 	"context"
 	pb "core/core_grpc"
 	"core/desktopinit"
+	JettyNat "core/jetty_nat"
 	"core/tun"
 	"crypto/tls"
 	"crypto/x509"
@@ -16,6 +17,7 @@ import (
 	"gopkg.in/ini.v1"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,8 +30,8 @@ type node struct {
 	api      pb.CoreEngineClient
 	ctx      context.Context
 	pub, udp string
-	done     chan error
-	cmd      *exec.Cmd
+	done     chan struct{}
+	waitErr  error
 	conn     *grpc.ClientConn
 }
 
@@ -76,14 +78,17 @@ func startNode(t *testing.T, binary, name string, customize ...func(*ini.File)) 
 	if e = cmd.Start(); e != nil {
 		t.Fatal(e)
 	}
-	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
-	n := &node{pub: r.PublicKey, udp: udp, done: done, cmd: cmd}
+	n := &node{pub: r.PublicKey, udp: udp, done: make(chan struct{})}
+	go func() {
+		n.waitErr = cmd.Wait()
+		close(n.done)
+	}()
 	t.Cleanup(func() {
 		if n.conn != nil {
 			n.conn.Close()
 		}
 		cmd.Process.Kill()
+		<-n.done
 		if t.Failed() {
 			t.Logf("%s stderr: %s", name, diagnostics.String())
 			for _, line := range strings.Split(output.String(), "\n") {
@@ -97,6 +102,11 @@ func startNode(t *testing.T, binary, name string, customize ...func(*ini.File)) 
 	n.ctx = metadata.AppendToOutgoingContext(context.Background(), "x-gullix-key", pass)
 	deadline := time.Now().Add(12 * time.Second)
 	for time.Now().Before(deadline) {
+		select {
+		case <-n.done:
+			t.Fatalf("%s exited before becoming ready: %v", name, n.waitErr)
+		default:
+		}
 		pem, err := os.ReadFile(filepath.Join(dir, "config/control-cert.pem"))
 		if err == nil {
 			roots := x509.NewCertPool()
@@ -129,6 +139,26 @@ func must(t *testing.T, r *pb.BaseResponse, e error) {
 		t.Fatalf("operation rejected: %v", r)
 	}
 }
+
+func grantForwardPermission(t *testing.T, local, peer *node, capability, address, protocol string) {
+	t.Helper()
+	endpoint, err := netip.ParseAddrPort(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := local.api.SetPeerPermission(local.ctx, &pb.SetPeerPermissionRequest{
+		PublicKey: peer.pub, Capability: capability, Network: endpoint.Addr().String(), Protocol: protocol,
+		PortStart: uint32(endpoint.Port()), PortEnd: uint32(endpoint.Port()),
+	})
+	must(t, r, err)
+}
+
+func grantForwarding(t *testing.T, consumer, publisher *node, listenAddr, serviceAddr, protocol string) {
+	t.Helper()
+	grantForwardPermission(t, consumer, publisher, JettyNat.CapabilityForwardListen, listenAddr, protocol)
+	grantForwardPermission(t, publisher, consumer, JettyNat.CapabilityForwardDial, serviceAddr, protocol)
+}
+
 func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	binary := os.Getenv("GULLIX_TEST_BINARY")
 	if binary == "" {
@@ -269,13 +299,21 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = a.api.OpenForward(a.ctx, &pb.OpenForwardRequest{TargetName: peer.Name, ForwardName: services.List[0].Name, ListenAddr: occupied.Addr().String()})
+	defer occupied.Close()
+	occupiedRequest := &pb.OpenForwardRequest{TargetName: peer.Name, ForwardName: services.List[0].Name, ListenAddr: occupied.Addr().String()}
+	_, err = a.api.OpenForward(a.ctx, occupiedRequest)
+	if status.Code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "对端未获准在此地址和端口监听") {
+		t.Fatalf("expected the forwarding permission gate: %v", err)
+	}
+	grantForwardPermission(t, a, b, JettyNat.CapabilityForwardListen, occupiedRequest.ListenAddr, "tcp")
+	_, err = a.api.OpenForward(a.ctx, occupiedRequest)
 	occupied.Close()
-	if err == nil {
-		t.Fatal("occupied port reported success")
+	if status.Code(err) != codes.FailedPrecondition || !strings.Contains(err.Error(), "bind:") {
+		t.Fatalf("expected the occupied port to fail at bind: %v", err)
 	}
 	_, listenPort, _ := net.SplitHostPort(freeTCP(t))
 	listen := net.JoinHostPort("0.0.0.0", listenPort)
+	grantForwarding(t, a, b, listen, echo.Addr().String(), "tcp")
 	// Connect through a real interface rather than loopback when the test
 	// host has a LAN address. A loopback-only bind must fail this round trip.
 	interfaceIP := "127.0.0.1"
@@ -364,6 +402,7 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 	}
 	udpListen := udpSlot.LocalAddr().String()
 	udpSlot.Close()
+	grantForwarding(t, a, b, udpListen, udpEcho.LocalAddr().String(), "udp")
 	r, e = a.api.OpenForward(a.ctx, &pb.OpenForwardRequest{TargetName: peer.Name, ForwardName: udpService, ListenAddr: udpListen})
 	must(t, r, e)
 	packet, e := net.Dial("udp", udpListen)
@@ -402,9 +441,9 @@ func TestDesktopTLSAuthAndTCPRoundTrip(t *testing.T) {
 		r, e = n.api.CloseCore(n.ctx, &pb.GetAllConnectionsRequest{})
 		must(t, r, e)
 		select {
-		case err := <-n.done:
-			if err != nil {
-				t.Fatal(err)
+		case <-n.done:
+			if n.waitErr != nil {
+				t.Fatal(n.waitErr)
 			}
 		case <-time.After(8 * time.Second):
 			t.Fatal("core did not exit after CloseCore")

@@ -43,6 +43,10 @@ func TestUnknownPeerApprovalViaDiscoveryAndRelay(t *testing.T) {
 				r, err = n.api.Connect(n.ctx, request)
 				must(t, r, err)
 			}
+			// The requester trusts the receiver locally. The receiver still needs to
+			// decide whether to admit the requester, and grants only this session.
+			r, err := a.api.TrustPeer(a.ctx, &pb.TrustPeerRequest{PublicKey: b.pub, Label: "receiver"})
+			must(t, r, err)
 			ctx, cancel := context.WithTimeout(b.ctx, 18*time.Second)
 			defer cancel()
 			approvals, err := b.api.BindConnectEvent(ctx)
@@ -63,9 +67,24 @@ func TestUnknownPeerApprovalViaDiscoveryAndRelay(t *testing.T) {
 				_, err := a.api.Connect(dial, &pb.ConnectRequest{Target: b.pub})
 				result <- err
 			}()
-			event, err := approvals.Recv()
-			if err != nil || event.GetConnId() != a.pub || event.GetClosed() {
-				t.Fatalf("expected the verified source to request approval: %v, %v", event, err)
+			type approvalResult struct {
+				event *pb.ConnEvent
+				err   error
+			}
+			pending := make(chan approvalResult, 1)
+			go func() {
+				event, err := approvals.Recv()
+				pending <- approvalResult{event, err}
+			}()
+			var event *pb.ConnEvent
+			select {
+			case err := <-result:
+				t.Fatalf("connection completed before the approval event: %v", err)
+			case received := <-pending:
+				event = received.event
+				if received.err != nil || event.GetConnId() != a.pub || event.GetClosed() {
+					t.Fatalf("expected the verified source to request approval: %v, %v", event, received.err)
+				}
 			}
 			select {
 			case err := <-result:
@@ -95,7 +114,7 @@ func TestUnknownPeerApprovalViaDiscoveryAndRelay(t *testing.T) {
 			if err != nil || stats.GetBytesSent() == 0 || stats.GetBytesReceived() == 0 {
 				t.Fatalf("missing session counters: %v, %v", stats, err)
 			}
-			r, err := b.api.SetPeerBlock(ctx, &pb.SetPeerBlockRequest{PublicKey: a.pub, Label: "test block"})
+			r, err = b.api.SetPeerBlock(ctx, &pb.SetPeerBlockRequest{PublicKey: a.pub, Label: "test block"})
 			must(t, r, err)
 			blocked, err := b.api.GetPeerBlacklist(ctx, &pb.NullRequest{})
 			if err != nil || blocked.GetPeers()[a.pub] != "test block" {
