@@ -1,7 +1,7 @@
 # Multi-platform releases
 
-Gullix 0.7.5 distributes desktop clients, an Android APK, node packages with
-TUI, V3s software and Docker TUI images. Keep the account and web portal source
+Gullix 0.7.5 distributes desktop clients, Linux deb/rpm/Arch packages, an
+Android APK, node packages with TUI, V3s software and Docker TUI images. Keep the account and web portal source
 private and publish reviewed binary packages and license notices to the download
 server.
 
@@ -53,6 +53,53 @@ Build headless Linux amd64/arm64/armv7 archives with:
 
 These contain a network core, initializer and TUI, not a graphical client.
 Unix executable permissions are explicitly set when packaging on Windows.
+
+### Linux distro packages
+
+Linux release artifacts also include `deb`, `rpm` and Arch Linux
+`pkg.tar.zst` packages built with nFPM `v2.49.1`. The desktop package `gullix`
+wraps the existing Flutter bundle, while `gullix-node` wraps the headless core,
+initializer and TUI. Build them from the already-produced bundles:
+
+```bash
+go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.1
+export PATH="$(go env GOPATH)/bin:$PATH"
+
+bash packaging/linux/build-packages.sh \
+  --component desktop --version 26.1.0 --arch amd64 \
+  --bundle gullix-windows/dist/Gullix-26.1.0-linux-amd64.tar.gz
+
+bash packaging/linux/build-packages.sh \
+  --component node --version 0.7.5 --arch amd64 \
+  --node-dir gullix-source/Gullix-core-main/dist/node/Gullix-node-0.7.5-linux-amd64
+```
+
+The desktop package installs the bundle under `/opt/gullix`, a launcher at
+`/usr/bin/gullix`, the desktop entry, the icon and a systemd **user** unit
+`gullix-core.service`. The post-install script runs
+`systemctl --global enable gullix-core.service`, so the unit starts for each
+user at login after
+`~/.local/share/top.t2t.gullix.gullix_desktop/Gullix/config/core.ini` exists.
+The service shares the GUI's per-user identity. It runs without root and
+therefore cannot enable TUN; use the node package for a persistent TUN-capable
+node. When the user service is running, the GUI attaches to it instead of
+starting another core.
+
+The node package installs under `/usr/lib/gullix` and exposes
+`gullix-core`, `gullix-init` and `gullix-tui` in `/usr/bin`. Its post-install
+script creates a root-owned identity in `/var/lib/gullix` (unless one already
+exists) and enables and starts the system unit `gullix-core.service`. Removal
+disables and stops the service but preserves `/var/lib/gullix`. The two package
+names conflict because both would bind `127.0.0.1:9000`.
+
+Builds upload packages and `SHA256SUMS` as workflow artifacts; the workflows do
+not create GitHub Releases. The release workflow checks deb/rpm/Arch metadata,
+installs the desktop `.deb` on Ubuntu, launches the installed `/usr/bin/gullix`
+on Xvfb, and checks that removal cleans up `/opt/gullix` and the global user-unit
+enablement. The TUI workflow does the same structural checks for node packages,
+then installs the node `.deb`, verifies the service and TUI status, checks that
+reinstalling preserves the identity, and checks that removal stops the service
+while keeping the data directory.
 
 ## Android
 
@@ -140,8 +187,11 @@ platforms. Never turn a placeholder into a link before its artifact exists.
 ## Distribution interfaces
 
 Release bundles must include architecture information, licenses and SHA-256
-checksums. Desktop applications, headless nodes and container archives have
-separate installation requirements. The V3s opkg architecture is
+checksums. Linux deb/rpm/Arch assets keep `amd64`/`arm64` in their file names
+while package metadata uses native names (`x86_64`/`aarch64` for RPM and Arch).
+Desktop applications, headless nodes, distro packages and container archives
+have separate installation requirements. The `gullix` and `gullix-node`
+packages must not be installed together. The V3s opkg architecture is
 `v3s_armv7_glibc`; the package and tarball install the same ARMv7 runtime.
 
 `scripts/build-image-registry.py` in the website module generates a read-only

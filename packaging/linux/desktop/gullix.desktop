@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Gullix
+GenericName=Gullix Client
+Comment=Gullix desktop client and local network core
+Exec=/usr/bin/gullix
+TryExec=/usr/bin/gullix
+Icon=gullix
+Terminal=false
+Categories=Network;Utility;
+Keywords=gullix;network;tunnel;
+StartupNotify=true
+StartupWMClass=top.t2t.gullix.gullix_desktop

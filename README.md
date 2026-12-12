@@ -87,12 +87,34 @@ sh install.sh --name MyNode
 | --- | --- | --- |
 | Windows 10 及以上 | 图形客户端安装程序或便携 ZIP（amd64 / arm64）；TUI 安装程序（amd64 / arm64） | Snapdragon 等 ARM 设备选择 arm64；TUI 节点包为 0.7.5 系列。 |
 | macOS 13 及以上 | Universal DMG | 支持 Apple Silicon 和 Intel，首次启动说明见下方发布指南。 |
-| Linux | 图形客户端 tar.gz（amd64 / arm64）；TUI 节点包（amd64 / arm64 / armv7） | 图形客户端托盘需要 AppIndicator；节点包包含核心、TUI 和安装脚本。 |
+| Linux | 图形客户端 tar.gz、deb、rpm、pkg.tar.zst（amd64 / arm64）；TUI 节点包（amd64 / arm64 / armv7；deb/rpm/pkg 为 amd64 / arm64） | 图形客户端托盘需要 AppIndicator；deb/rpm/pkg 安装后自动注册 systemd 服务。 |
 | Android 7.0 及以上 | APK | 支持 arm64-v8a 与 x86_64；请从官网下载已签名的正式安装包。 |
 | 全志 V3s | ARMv7 tar.gz 或 opkg 包 | TUI 节点版本为 0.7.5 系列，附带 BusyBox 服务支持。 |
 | Docker | TUI 镜像归档（amd64 / arm64） | 使用 `docker load` 导入镜像。 |
 
 桌面和 Android 客户端当前版本为 **26.1**，TUI 节点与 Docker 包为 **0.7.5**。各平台文件、最新版本和 SHA-256 校验值以官网下载页为准。macOS 首次启动、Linux 托盘依赖等细节见[多平台发布说明](docs/MULTIPLATFORM_RELEASES.md)。
+
+### Linux 安装包
+
+Linux 桌面客户端提供 `deb`、`rpm` 和 `pkg.tar.zst`。从 [Build release packages](https://github.com/Gullord/Gullix/actions/workflows/release.yml) 的 `desktop-linux-amd64` 或 `desktop-linux-arm64` 产物下载对应架构的安装包：
+
+~~~sh
+sudo apt install ./Gullix-<version>-linux-amd64.deb
+sudo dnf install ./Gullix-<version>-linux-amd64.rpm
+sudo pacman -U ./Gullix-<version>-linux-amd64.pkg.tar.zst
+~~~
+
+桌面包装入 `/opt/gullix`，并提供 `/usr/bin/gullix`、应用菜单项和 systemd **用户**服务 `gullix-core.service`。安装脚本会全局启用该服务；首次在客户端创建身份后，服务在下次登录时启动，当前会话也可执行 `systemctl --user start gullix-core.service`。用户服务与 GUI 共用 `~/.local/share/top.t2t.gullix.gullix_desktop/Gullix`，但以普通用户运行，TUN 组网仍需管理员权限。若服务正在运行，GUI 会直接连接，停止核心请使用 `systemctl --user stop gullix-core.service`。
+
+无图形界面的节点包提供同名格式的 `gullix-node` 包。从 [Build and verify Gullix TUI](https://github.com/Gullord/Gullix/actions/workflows/tui.yml) 的 `gullix-tui-linux` 产物下载：
+
+~~~sh
+sudo apt install ./Gullix-node-<version>-linux-amd64.deb
+sudo systemctl status gullix-core.service
+sudo gullix-tui --data-dir /var/lib/gullix --status
+~~~
+
+节点包装入 `/usr/lib/gullix`，首次安装会在 `/var/lib/gullix` 创建 root 身份并启用、启动系统级服务 `gullix-core.service`。卸载会停止并禁用服务，但保留 `/var/lib/gullix`。桌面包与节点包都会监听 `127.0.0.1:9000`，因此互相冲突；需要 TUN 常驻组网时使用节点包。
 
 <p>
   <a href="https://2t2t.top/download.html"><img alt="从 Gullix 官网下载" src="https://img.shields.io/badge/下载-Gullix%20官网-1F6FEB?style=for-the-badge" height="36"></a>

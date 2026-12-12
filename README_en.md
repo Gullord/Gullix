@@ -87,12 +87,34 @@ Get Gullix from the [official download page](https://2t2t.top/download.html), wh
 | --- | --- | --- |
 | Windows 10 and later | Graphical installer or portable ZIP (amd64 / arm64); TUI installer (amd64 / arm64) | Choose arm64 for Snapdragon and other ARM devices. TUI node packages remain on the 0.7.5 series. |
 | macOS 13 and later | Universal DMG | Supports Apple Silicon and Intel. See the release guide below for first-launch details. |
-| Linux | Graphical client tar.gz (amd64 / arm64); TUI node packages (amd64 / arm64 / armv7) | The graphical client's tray icon needs AppIndicator. Node packages include the core, TUI and installer script. |
+| Linux | Graphical client tar.gz, deb, rpm and pkg.tar.zst (amd64 / arm64); TUI node packages (amd64 / arm64 / armv7; deb/rpm/pkg for amd64 / arm64) | The graphical client's tray icon needs AppIndicator. deb/rpm/pkg installations register a systemd service automatically. |
 | Android 7.0 and later | APK | Supports arm64-v8a and x86_64. Download the signed release APK from the official download page. |
 | Allwinner V3s | ARMv7 tar.gz or opkg package | TUI node packages remain on the 0.7.5 series and include BusyBox service support. |
 | Docker | TUI image archive (amd64 / arm64) | Import the image with `docker load`. |
 
 The graphical and Android clients are currently **26.1**. TUI node and Docker packages are on **0.7.5**. See the official download page for available files, the latest version and SHA-256 checksums. Platform details such as the macOS first launch and Linux tray dependency are in [Multi-platform releases](docs/MULTIPLATFORM_RELEASES.md).
+
+### Linux packages
+
+The Linux desktop client is available as `deb`, `rpm` and `pkg.tar.zst`. Download the matching architecture from the `desktop-linux-amd64` or `desktop-linux-arm64` artifact of [Build release packages](https://github.com/Gullord/Gullix/actions/workflows/release.yml):
+
+~~~sh
+sudo apt install ./Gullix-<version>-linux-amd64.deb
+sudo dnf install ./Gullix-<version>-linux-amd64.rpm
+sudo pacman -U ./Gullix-<version>-linux-amd64.pkg.tar.zst
+~~~
+
+The desktop package installs under `/opt/gullix` and provides `/usr/bin/gullix`, an application menu entry and the systemd **user** unit `gullix-core.service`. The post-install script enables the unit globally. After the client creates its identity, the unit starts at the next login; start it in the current session with `systemctl --user start gullix-core.service`. The user service shares `~/.local/share/top.t2t.gullix.gullix_desktop/Gullix` with the GUI but runs as the normal user, so TUN still needs administrator privileges. While the service is running the GUI attaches to it; stop the core with `systemctl --user stop gullix-core.service`.
+
+The headless node package is `gullix-node`, available in the same three formats. Download it from the `gullix-tui-linux` artifact of [Build and verify Gullix TUI](https://github.com/Gullord/Gullix/actions/workflows/tui.yml):
+
+~~~sh
+sudo apt install ./Gullix-node-<version>-linux-amd64.deb
+sudo systemctl status gullix-core.service
+sudo gullix-tui --data-dir /var/lib/gullix --status
+~~~
+
+The node package installs under `/usr/lib/gullix`. On first install it creates a root-owned identity in `/var/lib/gullix` and enables and starts the system service `gullix-core.service`. Removal stops and disables the service but keeps `/var/lib/gullix`. The desktop and node packages conflict because both listen on `127.0.0.1:9000`; use the node package for a persistent TUN-capable node.
 
 <p>
   <a href="https://2t2t.top/download.html"><img alt="Download from the Gullix website" src="https://img.shields.io/badge/Download-Gullix%20website-1F6FEB?style=for-the-badge" height="36"></a>

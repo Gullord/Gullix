@@ -1,0 +1,15 @@
+[Unit]
+Description=Gullix Core (desktop user service)
+Documentation=https://2t2t.top
+ConditionPathExists=%h/.local/share/top.t2t.gullix.gullix_desktop/Gullix/config/core.ini
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/gullix/runtime/gullix-core --data-dir "%h/.local/share/top.t2t.gullix.gullix_desktop/Gullix" --no-pause
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target
