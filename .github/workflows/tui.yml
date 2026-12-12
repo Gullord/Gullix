@@ -199,10 +199,14 @@ jobs:
           wait "$pid"
           trap - EXIT
       - name: Install the node deb and verify its service
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          NEEDRESTART_MODE: l
         run: |
           set -euo pipefail
+          trap 'sudo systemctl status gullix-core.service --no-pager || true; sudo journalctl -u gullix-core.service -n 80 --no-pager || true' ERR
           package="gullix-source/Gullix-core-main/dist/node/Gullix-node-${TUI_VERSION}-linux-amd64.deb"
-          sudo apt-get install -y "$(realpath "$package")"
+          sudo --preserve-env=DEBIAN_FRONTEND,NEEDRESTART_MODE apt-get install -y "$(realpath "$package")"
           systemctl is-enabled --quiet gullix-core.service
           for _ in $(seq 1 20); do
             if systemctl is-active --quiet gullix-core.service; then break; fi
@@ -220,10 +224,10 @@ jobs:
           done
           test "$ok" = true
           before=$(sudo sha256sum /var/lib/gullix/config/core.ini)
-          sudo apt-get install --reinstall -y "$(realpath "$package")"
+          sudo --preserve-env=DEBIAN_FRONTEND,NEEDRESTART_MODE apt-get install --reinstall -y "$(realpath "$package")"
           test "$before" = "$(sudo sha256sum /var/lib/gullix/config/core.ini)"
-          sudo apt-get remove -y gullix-node
-          test -f /var/lib/gullix/config/core.ini
+          sudo --preserve-env=DEBIAN_FRONTEND,NEEDRESTART_MODE apt-get remove -y gullix-node
+          test "$before" = "$(sudo sha256sum /var/lib/gullix/config/core.ini)"
           if systemctl is-active --quiet gullix-core.service; then
             echo "gullix-core.service is still active after removal" >&2
             exit 1
