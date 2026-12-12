@@ -212,5 +212,7 @@ if sys.argv[2]:
 print('Public key:', cfg['KeyConfig']['PublicKey'])
 print('UDP listening port:', cfg['CommonConfig']['listenPort'])
 if cfg['LighthouseConfig'].get('CommunityAddress'):
+    print('New public lighthouses require administrator approval before joining the relay pool.')
+    print('Please email the name, public UDP address and lighthouse public key above to admin@2t2t.top.')
     print('Check journalctl -u gullix-lighthouse for public directory enrollment status.')
 PY

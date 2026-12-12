@@ -145,7 +145,7 @@ $env:GULLIX_PORTAL_URL = 'https://portal.example.com'
 
 ### 灯塔
 
-自建灯塔需要一台有公网 UDP 入口的 Linux 主机：安装脚本会写入服务配置、启动服务并打印本机公钥，随后把「地址 + 公钥」登记到官网的[公共灯塔池](https://2t2t.top/lighthouse-pool.html)。客户端会校验固定公钥，并按探测结果选择发现服务。部署步骤、限速与故障排查见 [灯塔部署手册](gullix-source/Gullix-core-main/deploy/lighthouse/README.md)。
+自建灯塔需要一台有公网 UDP 入口的 Linux 主机。安装脚本启动服务并打印灯塔信息。请将名称、公网 UDP 地址和灯塔公钥发送至 **admin@2t2t.top**。管理员审核通过后，灯塔会加入官网的[公共灯塔池](https://2t2t.top/lighthouse-pool.html)。部署步骤、限速与故障排查见 [灯塔部署手册](gullix-source/Gullix-core-main/deploy/lighthouse/README.md)。
 
 ## 系统架构
 

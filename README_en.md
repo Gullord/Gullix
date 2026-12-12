@@ -145,7 +145,7 @@ Loopback HTTP is accepted for development only; every other address must use HTT
 
 ### Lighthouses
 
-Running a lighthouse needs a Linux host with a public UDP entry point: the install script writes the service configuration, starts the service and prints its public key, after which the address and key are registered with the [public lighthouse pool](https://2t2t.top/lighthouse-pool.html). Clients pin the public key and pick a discovery service from their probe results. Deployment steps, rate limits and troubleshooting are in the [lighthouse guide](gullix-source/Gullix-core-main/deploy/lighthouse/README.md).
+Running a lighthouse requires a Linux host with a public UDP endpoint. The install script starts the service and prints its details. Email the lighthouse name, public UDP address, and public key to **admin@2t2t.top**. The lighthouse joins the [public lighthouse pool](https://2t2t.top/lighthouse-pool.html) after administrator approval. See the [lighthouse guide](gullix-source/Gullix-core-main/deploy/lighthouse/README.md) for deployment steps, rate limits, and troubleshooting.
 
 ## Architecture
 

@@ -32,6 +32,8 @@ type lighthouseRegistry struct {
 
 type lighthouseHTTPError struct{ status int }
 
+var errLighthousePendingReview = errors.New("自建灯塔已登记，等待管理员审核。请将灯塔名称、公网 UDP 地址和灯塔公钥发送至 admin@2t2t.top。")
+
 func (e lighthouseHTTPError) Error() string {
 	return fmt.Sprintf("灯塔控制服务 HTTP %d", e.status)
 }
@@ -141,9 +143,15 @@ func (r *lighthouseRegistry) refresh(ctx context.Context, cfg *AppConfig) error 
 	}
 	if err != nil {
 		var status lighthouseHTTPError
-		if errors.As(err, &status) && (status.status == http.StatusUnauthorized || status.status == http.StatusForbidden ||
-			r.community && status.status == http.StatusConflict) {
-			cfg.setFederationRoster(nil)
+		if errors.As(err, &status) {
+			switch {
+			case r.community && status.status == http.StatusAccepted:
+				cfg.setFederationRoster(nil)
+				return errLighthousePendingReview
+			case status.status == http.StatusUnauthorized, status.status == http.StatusForbidden,
+				r.community && status.status == http.StatusConflict:
+				cfg.setFederationRoster(nil)
+			}
 		}
 		return err
 	}

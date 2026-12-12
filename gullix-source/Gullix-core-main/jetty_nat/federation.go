@@ -106,7 +106,9 @@ func (m *NatInfoManager) startFederation() {
 				err := m.registry.refresh(m.Ctx, m.Config)
 				if m.registry.community && m.Ctx.Err() == nil {
 					message := "自建灯塔已接入公共灯塔池"
-					if err != nil {
+					if errors.Is(err, errLighthousePendingReview) {
+						message = err.Error()
+					} else if err != nil {
 						message = "自建灯塔登记未成功，将自动重试: " + err.Error()
 					}
 					if message != lastEnrollment {
