@@ -21,6 +21,7 @@ import (
 	"context"
 	"core/tun"
 	"core/tun/tunnel"
+	"crypto/subtle"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -56,6 +57,13 @@ func (j *jettyControlServer) Test(context.Context, *jetty_grpc.BaseRespown) (*je
 }
 
 func (j *jettyControlServer) GetPeerInfo(context.Context, *jetty_grpc.Null) (*jetty_grpc.GetPeerInfoRespown, error) {
+	j.info.authMu.Lock()
+	defer j.info.authMu.Unlock()
+	if j.info.peerInfoSent {
+		return nil, errors.New("握手信息已获取")
+	}
+	j.info.peerInfoSent = true
+
 	masterName := ""
 	j.info.mu.Lock()
 	defer j.info.mu.Unlock()
@@ -72,18 +80,39 @@ func (j *jettyControlServer) GetPeerInfo(context.Context, *jetty_grpc.Null) (*je
 }
 
 func (j *jettyControlServer) AuthChallenge(c context.Context, r *jetty_grpc.AuthChallengeRequest) (*jetty_grpc.AuthChallengeRespown, error) {
-	challengeBytes, err := hex.DecodeString(r.Code)
-	if err != nil {
+	payload, err := hex.DecodeString(r.Code)
+	if err != nil || len(payload) != authPayloadSize {
 		return &jetty_grpc.AuthChallengeRespown{Success: false}, errors.New("非法的挑战码格式")
+	}
+	j.info.authMu.Lock()
+	defer j.info.authMu.Unlock()
+	if !j.info.peerInfoSent {
+		return &jetty_grpc.AuthChallengeRespown{Success: false}, errors.New("握手信息尚未获取")
+	}
+	if len(j.info.authChallenge) != 0 {
+		if subtle.ConstantTimeCompare(payload, j.info.authChallenge) == 1 {
+			return &jetty_grpc.AuthChallengeRespown{Success: true, RemoteSig: j.info.authSignature}, nil
+		}
+		return &jetty_grpc.AuthChallengeRespown{Success: false}, errors.New("此连接已处理过身份挑战")
 	}
 
 	cfg := NatInfoMgr.GetConfig()
 	myPrivateKey := cfg.Key.PrivateKey
+	exporter, err := j.info.authExporter()
+	if err != nil || subtle.ConstantTimeCompare(payload[authChallengeSize:authChallengeSize+authExporterSize], exporter) != 1 {
+		return &jetty_grpc.AuthChallengeRespown{Success: false}, errors.New("挑战码与当前连接不匹配")
+	}
+	digest, err := authChallengeDigest(payload, cfg.Key.PublicKey)
+	if err != nil {
+		return &jetty_grpc.AuthChallengeRespown{Success: false}, errors.New("非法的挑战码格式")
+	}
 
-	signature, err := auth.SignChallenge(myPrivateKey, challengeBytes)
+	signature, err := auth.SignChallenge(myPrivateKey, digest)
 	if err != nil {
 		return &jetty_grpc.AuthChallengeRespown{Success: false}, errors.New("内部签名计算失败")
 	}
+	j.info.authChallenge = append([]byte(nil), payload...)
+	j.info.authSignature = signature
 
 	return &jetty_grpc.AuthChallengeRespown{Success: true, RemoteSig: signature}, nil
 }

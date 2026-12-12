@@ -70,6 +70,10 @@ type Info struct {
 
 	mu              sync.Mutex
 	reconnectMu     sync.Mutex
+	authMu          sync.Mutex
+	peerInfoSent    bool
+	authChallenge   []byte
+	authSignature   string
 	discoveryWindow time.Time
 	discoveryCount  int
 	discoveryHealth discoveryHealth

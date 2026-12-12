@@ -214,7 +214,7 @@ func MsgHandler(info *Info, msg Msg) Msg {
 		resp := forwardServersMsg(msg)
 		return resp
 	case AuthChallenge:
-		replyMsg := HandleAuthChallenge(msg.Message)
+		replyMsg := HandleAuthChallenge(info, msg.Message)
 		replyMsg.Type = Response
 		return replyMsg
 	default:
