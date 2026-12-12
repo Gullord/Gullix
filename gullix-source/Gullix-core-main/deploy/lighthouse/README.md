@@ -78,7 +78,7 @@ sudo sh ./install.sh --community --private \
 
 安装器会自动创建独立的 `gullix-lighthouse` 服务账户、生成灯塔身份并启用 systemd 开机启动。记下安装器输出的 **Name**（名称）、**Address**（UDP 地址）和 **Public key**（64 个十六进制字符）。保存这些信息供客户端配置，私钥留在服务器上。
 
-## 5. 检查运行状态和公共登记
+## 5. 检查运行状态并申请入池
 
 ```sh
 sudo systemctl status gullix-lighthouse --no-pager
@@ -90,11 +90,21 @@ timedatectl status
 
 确认服务显示 `active (running)`、开机启动为 `enabled`，并在预期的 UDP 端口监听。若指定了 `--listen-port`，将上面的 `5504` 换成该端口。手动配置模式可直接用客户端验证地址和灯塔公钥。
 
-### 核对公共目录
+### 提交审核申请
 
-公开灯塔会自动提交名称、地址、公钥和签名。目录通过入站 QUIC 握手验证它确实在公网地址上提供服务，并持有相应的私钥。`journalctl` 出现 **「自建灯塔已接入公共灯塔池」** 后，可在目录里查找自己的灯塔公钥。
+公共模式会自动提交灯塔登记。目录通过公网 UDP 上的 QUIC 握手验证地址和公钥，通过后显示「待审核」（HTTP 202）。
 
-新灯塔通过验证后会显示待审核。请将安装器输出的灯塔名称、公网 UDP 地址和灯塔公钥发送至 **admin@2t2t.top**，或直接联系 Gullix 管理员。管理员在控制台确认后，灯塔将在下一次成功登记时加入公共中继池。
+安装完成后，点击 [admin@2t2t.top](mailto:admin@2t2t.top) 发邮件，或直接联系 Gullix 管理员。邮件主题可用「Gullix 灯塔入池申请」，正文填入安装器输出的名称、地址和公钥。
+
+- **灯塔名称（Name）**
+- **公网 UDP 地址（Address）**，包含端口
+- **灯塔公钥（Public key）**，共 64 位十六进制字符
+
+请将私钥和配置文件留在服务器上。等待期间保持灯塔运行和公网 UDP 端口开放。管理员在控制台审核通过后，灯塔会在下一次成功签入时加入公共中继池。
+
+### 确认已入池
+
+当 `journalctl` 显示 **「自建灯塔已接入公共灯塔池」**，到[公开灯塔池](https://2t2t.top/lighthouse-pool.html)的「社区自建灯塔」中按公钥核对节点。
 
 ```sh
 curl -fsS 'https://2t2t.top/api/lighthouses?paged=1' | python3 -m json.tool
